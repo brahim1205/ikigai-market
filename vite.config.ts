@@ -73,9 +73,14 @@ export default defineConfig({
         display: "standalone",
         icons: [
           {
-            src: "/vite.svg",
+            src: "/ikigai-logo.png",
             sizes: "192x192",
-            type: "image/svg+xml",
+            type: "image/png",
+          },
+          {
+            src: "/ikigai-logo.png",
+            sizes: "512x512",
+            type: "image/png",
           },
         ],
       },
