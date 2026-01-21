@@ -249,7 +249,7 @@ export default function ContactPage() {
               <div className="bg-white rounded-xl shadow-md overflow-hidden">
                 <div className="w-full h-full min-h-96">
                   <iframe
-                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3858.8!2d-17.4677!3d14.7645!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTTCsDQ1JzUyLjIiTiAxN8KwMjgnMDMuNyJX!5e0!3m2!1sfr!2ssn!4v1234567890"
+                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3858.8!2d-17.370306!3d14.790972!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTTCsDQ3JzI3LjYiTiAxN8KwMjInMTkuMSJX!5e0!3m2!1sfr!2ssn!4v1234567890"
                     width="100%"
                     height="100%"
                     style={{ border: 0, minHeight: '600px' }}

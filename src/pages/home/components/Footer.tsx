@@ -10,7 +10,7 @@ export default function Footer() {
           <div>
             <h3 className="text-lg font-bold mb-4">À propos</h3>
             <p className="text-white/90 text-sm leading-relaxed mb-3">
-              IKIGAÏ Market, votre supermarché en ligne à Guediawaye Cité Serigne Saliou. 
+              IKIGAÏ Market, votre supermarché en ligne à Guediawaye Cité Serigne Saliou.
               Produits frais et de qualité livrés chez vous.
             </p>
             <div className="flex items-start gap-2 text-sm text-white/90">
@@ -69,16 +69,40 @@ export default function Footer() {
           <div>
             <h3 className="text-lg font-bold mb-4">Suivez-nous</h3>
             <div className="flex gap-3 mb-4">
-              <a href="#" className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center transition-colors cursor-pointer">
+              <a
+                href="https://www.facebook.com/profile.php?id=61585606950069"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="Facebook"
+              >
                 <Facebook className="text-xl" />
               </a>
-              <a href="#" className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center transition-colors cursor-pointer">
+              <a
+                href="https://www.instagram.com/ikigai_market01/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="Instagram"
+              >
                 <Instagram className="text-xl" />
               </a>
-              <a href="#" className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center transition-colors cursor-pointer">
-                <Twitter className="text-xl" />
+              <a
+                href="https://www.tiktok.com/@ikigai_market"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="TikTok"
+              >
+                <i className="ri-tiktok-line text-xl"></i>
               </a>
-              <a href="#" className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center transition-colors cursor-pointer">
+              <a
+                href="https://wa.me/221774543741"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="WhatsApp"
+              >
                 <i className="ri-whatsapp-line text-xl"></i>
               </a>
             </div>
