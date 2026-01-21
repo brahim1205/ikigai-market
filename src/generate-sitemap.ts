@@ -8,14 +8,10 @@ const relatedProducts: any[] = [];
 // Routes statiques
 const staticRoutes = [
   '/',
-  '/account',
-  '/cart',
-  '/checkout',
-  '/wishlist',
   '/promotions',
   '/contact',
-
 ];
+
 
 function generateSitemap() {
   // Pour Vite, utiliser import.meta.env au lieu de process.env
