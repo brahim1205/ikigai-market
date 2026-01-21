@@ -1,0 +1,219 @@
+// Types pour les réponses API backend
+export interface ApiResponse<T = any> {
+  success: boolean;
+  code: number;
+  message: string;
+  data?: T;
+  errors?: Array<{ field: string; message: string }>;
+}
+
+export interface LoginRequest {
+  phone: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  phone: string;
+  password: string;
+  full_name: string;
+  email?: string;
+}
+
+export interface AuthTokens {
+  accessToken: string;
+}
+
+export interface User {
+  id: string;
+  phone: string;
+  firstName: string;
+  lastName: string;
+  role: 'ADMIN' | 'USER' | 'MANAGER';
+  email?: string;
+}
+
+export interface LoginResponse {
+  user: User;
+  tokens: AuthTokens;
+}
+
+export interface RegisterResponse {
+  user: User;
+  tokens: AuthTokens;
+}
+
+// Classe pour gérer les erreurs d'API
+export class ApiError extends Error {
+  public code: number;
+  public fieldErrors: Record<string, string>;
+
+  constructor(message: string, code: number = 500, fieldErrors: Record<string, string> = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.code = code;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+// Service d'authentification
+class AuthService {
+  private baseUrl: string;
+  private getAccessToken: () => string | null;
+  private getRefreshToken: () => string | null;
+  private refreshAccessToken: () => Promise<{ error: ApiError | null }>;
+
+  constructor(
+    getAccessToken: () => string | null,
+    getRefreshToken: () => string | null,
+    refreshAccessToken: () => Promise<{ error: ApiError | null }>
+  ) {
+    this.baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+    this.getAccessToken = getAccessToken;
+    this.getRefreshToken = getRefreshToken;
+    this.refreshAccessToken = refreshAccessToken;
+  }
+
+  // Méthode utilitaire pour faire des requêtes HTTP
+  private async request<T>(
+    endpoint: string,
+    options: RequestInit = {}
+  ): Promise<ApiResponse<T>> {
+    const url = `${this.baseUrl}${endpoint}`;
+
+    // Obtenir le token d'accès
+    const accessToken = this.getAccessToken();
+
+    const config: RequestInit = {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(accessToken && { 'Authorization': `Bearer ${accessToken}` }),
+        ...options.headers,
+      },
+      ...options,
+    };
+
+    try {
+      const response = await fetch(url, config);
+      const data: ApiResponse<T> = await response.json();
+
+      if (!response.ok || !data.success) {
+        // Gérer le refresh automatique pour les erreurs 401 (token expiré)
+        // Ne pas essayer de refresh pour l'endpoint /refresh lui-même
+        if (response.status === 401 && accessToken && !endpoint.includes('/refresh')) {
+          // Essayer de rafraîchir le token
+          try {
+            const refreshResult = await this.refreshAccessToken();
+            if (!refreshResult.error) {
+              // Retry avec le nouveau token
+              const newAccessToken = this.getAccessToken();
+              const retryConfig: RequestInit = {
+                ...config,
+                headers: {
+                  ...config.headers,
+                  'Authorization': `Bearer ${newAccessToken}`,
+                },
+              };
+              const retryResponse = await fetch(url, retryConfig);
+              const retryData: ApiResponse<T> = await retryResponse.json();
+
+              if (retryResponse.ok && retryData.success) {
+                return retryData;
+              }
+            }
+          } catch (refreshError) {
+            // Refresh échoué, continuer avec l'erreur originale
+          }
+        }
+
+        // Extraire les erreurs de champ
+        const fieldErrors: Record<string, string> = {};
+        if (data.errors) {
+          data.errors.forEach(error => {
+            fieldErrors[error.field] = error.message;
+          });
+        }
+
+        throw new ApiError(data.message || 'Erreur API', data.code || response.status, fieldErrors);
+      }
+
+      return data;
+    } catch (error) {
+      if (error instanceof ApiError) {
+        throw error;
+      }
+
+      // Erreur réseau ou parsing
+      throw new ApiError('Erreur de connexion au serveur', 0);
+    }
+  }
+
+  // Login
+  async login(credentials: LoginRequest): Promise<LoginResponse> {
+    const response = await this.request<LoginResponse>('/login', {
+      method: 'POST',
+      body: JSON.stringify(credentials),
+    });
+
+    if (!response.data) {
+      throw new ApiError('Données de connexion manquantes');
+    }
+
+    return response.data;
+  }
+
+  // Register
+  async register(userData: RegisterRequest): Promise<RegisterResponse> {
+    const response = await this.request<RegisterResponse>('/register', {
+      method: 'POST',
+      body: JSON.stringify(userData),
+    });
+
+    if (!response.data) {
+      throw new ApiError('Données d\'inscription manquantes');
+    }
+
+    return response.data;
+  }
+
+  // Logout
+  async logout(): Promise<void> {
+    // Le refresh token devrait être envoyé dans les headers ou body selon l'implémentation backend
+    // Pour l'instant, on fait une requête simple
+    await this.request('/logout', {
+      method: 'POST',
+    });
+  }
+
+  // Refresh token
+  async refreshToken(): Promise<AuthTokens> {
+    const response = await this.request<{ user: User; tokens: AuthTokens }>('/refresh', {
+      method: 'POST',
+    });
+
+    if (!response.data) {
+      throw new ApiError('Tokens manquants');
+    }
+
+    return response.data.tokens;
+  }
+}
+
+// Instance singleton - sera initialisée plus tard
+let authService: AuthService;
+
+// Fonction d'initialisation
+export function initializeAuthService(
+  getAccessToken: () => string | null,
+  getRefreshToken: () => string | null,
+  refreshAccessToken: () => Promise<{ error: ApiError | null }>
+) {
+  authService = new AuthService(getAccessToken, getRefreshToken, refreshAccessToken);
+}
+
+// Getter pour l'instance
+export function getAuthService(): AuthService {
+  if (!authService) {
+    throw new Error('AuthService not initialized. Call initializeAuthService first.');
+  }
+  return authService;
+}

@@ -1,0 +1,543 @@
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import { useCartStore } from '../../store/useCartStore';
+import { useWishlistStore } from '../../store/useWishlistStore';
+import SEOHead from '../../components/SEOHead';
+import CommonNavbar from '../../components/CommonNavbar';
+import Footer from '../home/components/Footer';
+
+// API utility functions
+const API_BASE = 'http://localhost:5000/api/v1';
+
+const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
+  const response = await fetch(`${API_BASE}${endpoint}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+    ...options,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ message: 'Erreur réseau' }));
+    throw new Error(error.message || `Erreur ${response.status}`);
+  }
+
+  return response.json();
+};
+
+// Product interface
+interface Product {
+  id: number;
+  name: string;
+  description?: string;
+  price: number;
+  original_price?: number;
+  discount?: number;
+  image: string;
+  images?: Array<{
+    id: number;
+    path: string;
+    is_main: boolean;
+  }>;
+  category?: {
+    id: number;
+    name: string;
+  };
+  category_id?: number;
+  unit: string;
+  stock: number;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+
+export default function ProductPage() {
+  const { id } = useParams();
+  const { addItem } = useCartStore();
+  const { isInWishlist, toggleItem } = useWishlistStore();
+  const [product, setProduct] = useState<Product | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [quantity, setQuantity] = useState(1);
+  const [selectedImage, setSelectedImage] = useState(0);
+  const [notification, setNotification] = useState<string | null>(null);
+  const [stockError, setStockError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadProduct();
+  }, [id]);
+
+  const loadProduct = async () => {
+    if (!id) return;
+
+    try {
+      setLoading(true);
+      const response = await apiRequest(`/products/public/${id}`);
+      setProduct(response.data);
+    } catch (error) {
+      console.error('Erreur lors du chargement du produit:', error);
+      // Could show error state here
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const siteUrl = import.meta.env.VITE_SITE_URL || 'https://example.com';
+
+  const productSchema = product ? {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: product.description || `${product.name} - Produit frais de qualité disponible chez IKIGAÏ Market`,
+    image: product.image,
+    brand: {
+      '@type': 'Brand',
+      name: 'IKIGAÏ Market'
+    },
+    offers: {
+      '@type': 'Offer',
+      url: `${siteUrl}/product/${id}`,
+      priceCurrency: 'XOF',
+      price: product.price,
+      availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      seller: {
+        '@type': 'Organization',
+        name: 'IKIGAÏ Market'
+      }
+    }
+  } : null;
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  const handleAddToCart = async () => {
+    if (!product) return;
+
+    if (product.stock <= 0) {
+      setStockError('Ce produit est en rupture de stock');
+      return;
+    }
+
+    if (quantity > product.stock) {
+      setStockError(`Stock insuffisant. Maximum disponible: ${product.stock}`);
+      return;
+    }
+
+    setStockError(null);
+
+    const productData = {
+      product_id: product.id,
+      product_name: product.name,
+      product_price: product.price,
+      product_image: product.image,
+      product_category: product.category?.name || '',
+      product_unit: product.unit,
+      quantity: quantity
+    };
+
+    try {
+      await addItem(productData, quantity);
+      setNotification(`${quantity} ${product.name} ajouté${quantity > 1 ? 's' : ''} au panier !`);
+      setTimeout(() => setNotification(null), 3000);
+    } catch (error) {
+      setStockError('Erreur lors de l\'ajout au panier. Veuillez réessayer.');
+      console.error('Error adding to cart:', error);
+    }
+  };
+
+  const handleBuyNow = async () => {
+    if (!product) return;
+
+    // Ajouter au panier
+    const productData = {
+      product_id: product.id,
+      product_name: product.name,
+      product_price: product.price,
+      product_image: product.image,
+      product_category: product.category?.name || '',
+      product_unit: product.unit,
+      quantity: quantity
+    };
+
+    await addItem(productData, quantity);
+
+    // Rediriger vers la page de paiement
+    window.location.href = '/checkout';
+  };
+
+  const handleQuantityChange = (delta: number) => {
+    const newQuantity = quantity + delta;
+    if (newQuantity >= 1 && newQuantity <= product.stock) {
+      setQuantity(newQuantity);
+    }
+  };
+
+  const toggleFavorite = async () => {
+    if (!product) return;
+
+    const productData = {
+      product_id: product.id,
+      product_name: product.name,
+      product_price: product.price,
+      product_image: product.image,
+      product_category: product.category?.name || ''
+    };
+
+    await toggleItem(productData);
+    const currentlyInWishlist = isInWishlist(product.id);
+    setNotification(currentlyInWishlist ? 'Retiré des favoris' : 'Ajouté aux favoris !');
+    setTimeout(() => setNotification(null), 3000);
+  };
+
+
+  if (loading) {
+    return (
+      <>
+        <SEOHead
+          title="Chargement... - IKIGAÏ Market"
+          description="Chargement du produit..."
+          canonical={`${siteUrl}/product/${id}`}
+        />
+        <div className="min-h-screen bg-gray-50">
+          <CommonNavbar />
+          <div className="pt-20 sm:pt-24 lg:pt-28 max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-8">
+            <div className="animate-pulse">
+              <div className="h-8 bg-gray-200 rounded w-1/3 mb-8"></div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div className="bg-white rounded-lg h-96"></div>
+                <div className="bg-white rounded-lg h-96"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  if (!product) {
+    return (
+      <>
+        <SEOHead
+          title="Produit non trouvé - IKIGAÏ Market"
+          description="Le produit demandé n'existe pas ou n'est plus disponible."
+          canonical={`${siteUrl}/product/${id}`}
+        />
+        <div className="min-h-screen bg-gray-50">
+          <CommonNavbar />
+          <div className="pt-20 sm:pt-24 lg:pt-28 max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-16">
+            <div className="text-center">
+              <i className="ri-shopping-bag-3-line text-6xl text-gray-300 mb-4"></i>
+              <h1 className="text-2xl font-bold text-gray-800 mb-2">Produit non trouvé</h1>
+              <p className="text-gray-600 mb-6">Le produit que vous recherchez n'existe pas ou n'est plus disponible.</p>
+              <a href="/" className="inline-flex items-center gap-2 bg-[#FF6B35] text-white px-6 py-3 rounded-lg hover:bg-[#E56F03] transition-colors">
+                <i className="ri-arrow-left-line"></i>
+                Retour à l'accueil
+              </a>
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <SEOHead
+        title={`${product.name} - IKIGAÏ Market | ${product.price.toLocaleString()} CFA`}
+        description={product.description || `Achetez ${product.name} en ligne sur IKIGAÏ Market. Produit frais de qualité à ${product.price.toLocaleString()} CFA. Livraison rapide à domicile.`}
+        keywords={`${product.name}, ${product.category?.name || ''}, produits frais, épicerie en ligne, acheter en ligne`}
+        canonical={`${siteUrl}/product/${id}`}
+        ogType="product"
+        ogImage={product.image}
+        schema={productSchema}
+      />
+      
+      <div className="min-h-screen bg-gray-50">
+        <CommonNavbar />
+
+        {notification && (
+          <div className="fixed top-20 sm:top-24 lg:top-28 right-3 sm:right-6 bg-[#FF6B35] text-white px-4 sm:px-6 py-2 sm:py-3 rounded-lg shadow-lg z-50 animate-slide-in-right max-w-xs sm:max-w-none">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <i className="ri-check-line text-lg sm:text-xl"></i>
+              <span className="font-medium text-sm sm:text-base">{notification}</span>
+            </div>
+          </div>
+        )}
+
+        <main className="pt-20 sm:pt-24 lg:pt-28">
+          <div className="px-3 sm:px-4 lg:px-8 max-w-7xl mx-auto py-4 sm:py-8">
+            <nav className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-gray-600 mb-4 sm:mb-6 overflow-x-auto">
+              <a href="/" className="hover:text-[#FF6B35] cursor-pointer whitespace-nowrap">Accueil</a>
+              <i className="ri-arrow-right-s-line"></i>
+              <a href={`/catalog?category=${product.category_id}`} className="hover:text-[#FF6B35] cursor-pointer whitespace-nowrap">{product.category?.name}</a>
+              <i className="ri-arrow-right-s-line"></i>
+              <span className="text-gray-800 font-medium whitespace-nowrap truncate">{product.name}</span>
+            </nav>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-8 mb-8 sm:mb-12">
+              <div>
+                <div className="bg-white rounded-lg sm:rounded-xl shadow-md overflow-hidden mb-3 sm:mb-4">
+                  <div className="relative w-full h-64 sm:h-80 lg:h-96">
+                    <img
+                      src={product.images && product.images[selectedImage] ? product.images[selectedImage].path : product.image}
+                      alt={product.name}
+                      className="w-full h-full object-cover object-top group-hover:brightness-110 transition-all duration-300"
+                    />
+                    {product.discount && product.discount > 0 && (
+                      <div className="absolute top-3 sm:top-4 left-3 sm:left-4 bg-red-500 text-white px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap">
+                        -{product.discount}%
+                      </div>
+                    )}
+                  </div>
+     
+               </div>
+                {product.images && product.images.length > 1 && (
+                  <div className="grid grid-cols-4 gap-2 sm:gap-3">
+                    {product.images.map((image, index: number) => (
+                      <button
+                        key={image.id}
+                        onClick={() => setSelectedImage(index)}
+                        className={`relative w-full h-16 sm:h-24 bg-white rounded-lg overflow-hidden cursor-pointer transition-all ${
+                          selectedImage === index ? 'ring-2 ring-[#FF6B35]' : 'hover:ring-2 hover:ring-gray-300'
+                        }`}
+                      >
+                        <img
+                          src={image.path}
+                          alt={`${product.name} ${index + 1}`}
+                          className="w-full h-full object-cover object-top group-hover:brightness-110 transition-all duration-300"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-white rounded-lg sm:rounded-xl shadow-md p-4 sm:p-6">
+                <div className="flex items-start justify-between mb-3 sm:mb-4">
+                  <div>
+                    <h1 className="text-xl sm:text-3xl font-bold text-gray-800 mb-1 sm:mb-2">{product.name}</h1>
+                    <p className="text-sm sm:text-base text-gray-600">{product.unit}</p>
+                  </div>
+                  <button
+                    onClick={toggleFavorite}
+                    className="w-10 h-10 sm:w-12 sm:h-12 bg-gray-100 rounded-full flex items-center justify-center hover:bg-red-50 transition-colors cursor-pointer flex-shrink-0"
+                  >
+                    <i className={`${isInWishlist(product.id) ? 'ri-heart-fill text-red-500' : 'ri-heart-line text-gray-700'} text-xl sm:text-2xl`}></i>
+                  </button>
+                </div>
+
+
+                <div className="border-t border-b border-gray-200 py-3 sm:py-4 mb-4 sm:mb-6">
+                  <div className="flex items-baseline gap-2 sm:gap-3 mb-1 sm:mb-2">
+                    <span className="text-2xl sm:text-4xl font-bold text-[#FF6B35]">{product.price.toLocaleString()} CFA</span>
+                    {product.original_price && product.original_price > product.price && (
+                      <span className="text-base sm:text-xl text-gray-400 line-through">{product.original_price.toLocaleString()} CFA</span>
+                    )}
+                  </div>
+                  <p className="text-xs sm:text-sm text-gray-600">Prix au {product.unit}</p>
+                </div>
+
+                <div className="mb-4 sm:mb-6">
+                  <div className="flex items-center gap-2 mb-3 sm:mb-4">
+                    <i className="ri-checkbox-circle-fill text-green-500 text-lg sm:text-xl"></i>
+                    <span className="text-green-600 font-medium text-sm sm:text-base">En stock ({product.stock} disponibles)</span>
+                  </div>
+
+                  <div className="flex items-center gap-2 mb-2 text-sm sm:text-base">
+                    <i className="ri-truck-line text-[#FF6B35] text-lg sm:text-xl"></i>
+                    <span className="text-gray-700">Livraison disponible</span>
+                  </div>
+
+                  <div className="flex items-center gap-2 text-sm sm:text-base">
+                    <i className="ri-time-line text-[#FF6B35] text-lg sm:text-xl"></i>
+                    <span className="text-gray-700">Livraison sous 24-48h</span>
+                  </div>
+                </div>
+
+                <div className="mb-4 sm:mb-6">
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">Quantité</label>
+                  <div className="flex items-center gap-3 sm:gap-4">
+                    <div className="flex items-center border border-gray-300 rounded-lg">
+                      <button
+                        onClick={() => handleQuantityChange(-1)}
+                        disabled={quantity <= 1}
+                        className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+                      >
+                        <i className="ri-subtract-line text-lg sm:text-xl"></i>
+                      </button>
+                      <input
+                        type="text"
+                        value={quantity}
+                        readOnly
+                        className="w-12 sm:w-16 h-9 sm:h-10 text-center border-x border-gray-300 font-semibold text-sm sm:text-base"
+                      />
+                      <button
+                        onClick={() => handleQuantityChange(1)}
+                        disabled={quantity >= product.stock}
+                        className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+                      >
+                        <i className="ri-add-line text-lg sm:text-xl"></i>
+                      </button>
+                    </div>
+                    <span className="text-xs sm:text-sm text-gray-600">Max: {product.stock}</span>
+                  </div>
+                </div>
+
+                {stockError && (
+                  <div className="mb-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <p className="text-red-600 text-sm">{stockError}</p>
+                      {stockError.includes('Erreur') && (
+                        <button
+                          onClick={handleAddToCart}
+                          className="ml-2 px-3 py-1 bg-red-100 text-red-700 text-sm rounded hover:bg-red-200 transition-colors cursor-pointer"
+                        >
+                          <i className="ri-refresh-line mr-1"></i>
+                          Réessayer
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+                <button
+                  onClick={handleAddToCart}
+                  disabled={product.stock <= 0}
+                  className="w-full bg-[#FF6B35] text-white py-3 sm:py-4 rounded-lg hover:bg-[#E56F03] disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-semibold text-sm sm:text-lg mb-2 sm:mb-3 cursor-pointer whitespace-nowrap"
+                >
+                  <i className="ri-shopping-cart-line mr-1 sm:mr-2"></i>
+                  <span className="hidden sm:inline">
+                    {product.stock <= 0 ? 'Rupture de stock' : `Ajouter au panier - ${(product.price * quantity).toLocaleString()} CFA`}
+                  </span>
+                  <span className="sm:hidden">
+                    {product.stock <= 0 ? 'Rupture de stock' : `Ajouter - ${(product.price * quantity).toLocaleString()} CFA`}
+                  </span>
+                </button>
+
+                <button 
+                  onClick={handleBuyNow}
+                  className="w-full bg-gray-100 text-gray-800 py-3 sm:py-4 rounded-lg hover:bg-gray-200 transition-colors font-semibold cursor-pointer whitespace-nowrap text-sm sm:text-base"
+                >
+                  <i className="ri-flashlight-line mr-1 sm:mr-2"></i>
+                  Acheter maintenant
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </main>
+
+        {/* Product Details Section */}
+        <div className="bg-gradient-to-br from-[#FF6B35]/5 via-white to-[#FF6B35]/5 py-12 sm:py-16 border-t border-[#FF6B35]/10">
+          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
+            <div className="text-center mb-8 sm:mb-10">
+              <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-[#FF6B35] to-[#E56F03] rounded-2xl mb-4 shadow-lg">
+                <i className="ri-information-line text-white text-2xl"></i>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-3">
+                Détails du produit
+              </h2>
+              <p className="text-gray-600 text-sm sm:text-base max-w-2xl mx-auto">
+                Découvrez toutes les informations importantes sur ce produit
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+              {/* Product Info Card */}
+              <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="w-12 h-12 bg-[#FF6B35]/10 rounded-xl flex items-center justify-center">
+                    <i className="ri-shopping-bag-3-line text-[#FF6B35] text-xl"></i>
+                  </div>
+                  <h3 className="text-lg font-bold text-gray-800">Informations</h3>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600">Prix unitaire</span>
+                    <span className="font-semibold text-[#FF6B35]">{product.price.toLocaleString()} CFA</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600">Stock disponible</span>
+                    <span className="font-semibold text-green-600">{product.stock} unités</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600">Catégorie</span>
+                    <span className="font-semibold">{product.category?.name}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600">Unité de vente</span>
+                    <span className="font-semibold">{product.unit}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Delivery Info Card */}
+              <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="w-12 h-12 bg-blue-500/10 rounded-xl flex items-center justify-center">
+                    <i className="ri-truck-line text-blue-500 text-xl"></i>
+                  </div>
+                  <h3 className="text-lg font-bold text-gray-800">Livraison</h3>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3">
+                    <i className="ri-check-line text-green-500"></i>
+                    <span className="text-sm text-gray-700">Service de livraison disponible</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <i className="ri-check-line text-green-500"></i>
+                    <span className="text-sm text-gray-700">Livraison sous 24-48h</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <i className="ri-check-line text-green-500"></i>
+                    <span className="text-sm text-gray-700">Zone de livraison: Dakar et environs</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Quality Assurance Card */}
+              <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="w-12 h-12 bg-green-500/10 rounded-xl flex items-center justify-center">
+                    <i className="ri-shield-check-line text-green-500 text-xl"></i>
+                  </div>
+                  <h3 className="text-lg font-bold text-gray-800">Qualité</h3>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3">
+                    <i className="ri-check-line text-green-500"></i>
+                    <span className="text-sm text-gray-700">Produits frais et de qualité</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <i className="ri-check-line text-green-500"></i>
+                    <span className="text-sm text-gray-700">Contrôle qualité rigoureux</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <i className="ri-check-line text-green-500"></i>
+                    <span className="text-sm text-gray-700">Agriculture durable</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Description Section */}
+            {product.description && (
+              <div className="mt-8 bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="w-12 h-12 bg-purple-500/10 rounded-xl flex items-center justify-center">
+                    <i className="ri-file-text-line text-purple-500 text-xl"></i>
+                  </div>
+                  <h3 className="text-lg font-bold text-gray-800">Description du produit</h3>
+                </div>
+                <p className="text-gray-700 leading-relaxed">{product.description}</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <Footer />
+      </div>
+    </>
+  );
+}

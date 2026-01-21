@@ -1,0 +1,150 @@
+
+import { lazy } from 'react';
+import { RouteObject, Outlet } from 'react-router-dom';
+import AdminLayout from '../components/AdminLayout';
+
+const HomePage = lazy(() => import('../pages/home/page'));
+const LoginPage = lazy(() => import('../pages/login/page'));
+const RegisterPage = lazy(() => import('../pages/register/page'));
+const UnauthorizedPage = lazy(() => import('../pages/unauthorized/page'));
+const ResetPasswordPage = lazy(() => import('../pages/reset-password/page'));
+const AccountPage = lazy(() => import('../pages/account/page'));
+const CartPage = lazy(() => import('../pages/cart/page'));
+const CheckoutPage = lazy(() => import('../pages/checkout/page'));
+const WishlistPage = lazy(() => import('../pages/wishlist/page'));
+const ProductPage = lazy(() => import('../pages/product/page'));
+const PromotionsPage = lazy(() => import('../pages/promotions/page'));
+const CatalogPage = lazy(() => import('../pages/catalog/page'));
+const ContactPage = lazy(() => import('../pages/contact/page'));
+const OrderDetailsPage = lazy(() => import('../pages/order-details/page'));
+const AdminPage = lazy(() => import('../pages/admin/page'));
+const AdminSalesPage = lazy(() => import('../pages/admin/sales/page'));
+const AdminInboxPage = lazy(() => import('../pages/admin/inbox/page'));
+const AdminCatalogPage = lazy(() => import('../pages/admin/catalog/page'));
+const AdminCategoriesPage = lazy(() => import('../pages/admin/categories/page'));
+const AdminCustomersPage = lazy(() => import('../pages/admin/customers/page'));
+const AdminPaymentsPage = lazy(() => import('../pages/admin/payments/page'));
+const AdminMarketingPage = lazy(() => import('../pages/admin/marketing/page'));
+const AdminAnalyticsPage = lazy(() => import('../pages/admin/analytics/page'));
+const AdminSettingsPage = lazy(() => import('../pages/admin/settings/page'));
+const NotFoundPage = lazy(() => import('../pages/NotFound'));
+
+// Layout partagé pour les pages admin
+function AdminLayoutWrapper() {
+  return (
+    <AdminLayout>
+      <Outlet />
+    </AdminLayout>
+  );
+}
+
+const routes: RouteObject[] = [
+  {
+    path: '/',
+    element: <HomePage />,
+  },
+  {
+    path: '/login',
+    element: <LoginPage />,
+  },
+  {
+    path: '/register',
+    element: <RegisterPage />,
+  },
+  {
+    path: '/unauthorized',
+    element: <UnauthorizedPage />,
+  },
+  {
+    path: '/reset-password',
+    element: <ResetPasswordPage />,
+  },
+  {
+    path: '/account',
+    element: <AccountPage />,
+  },
+  {
+    path: '/cart',
+    element: <CartPage />,
+  },
+  {
+    path: '/checkout',
+    element: <CheckoutPage />,
+  },
+  {
+    path: '/wishlist',
+    element: <WishlistPage />,
+  },
+  {
+    path: '/product/:id',
+    element: <ProductPage />,
+  },
+  {
+    path: '/promotions',
+    element: <PromotionsPage />,
+  },
+  {
+    path: '/catalog',
+    element: <CatalogPage />,
+  },
+  {
+    path: '/contact',
+    element: <ContactPage />,
+  },
+  {
+    path: '/order/:id',
+    element: <OrderDetailsPage />,
+  },
+  {
+    path: '/admin',
+    element: <AdminLayoutWrapper />,
+    children: [
+      {
+        index: true,
+        element: <AdminPage />,
+      },
+      {
+        path: 'sales',
+        element: <AdminSalesPage />,
+      },
+      {
+        path: 'inbox',
+        element: <AdminInboxPage />,
+      },
+      {
+        path: 'catalog',
+        element: <AdminCatalogPage />,
+      },
+      {
+        path: 'categories',
+        element: <AdminCategoriesPage />,
+      },
+      {
+        path: 'customers',
+        element: <AdminCustomersPage />,
+      },
+      {
+        path: 'payments',
+        element: <AdminPaymentsPage />,
+      },
+      {
+        path: 'marketing',
+        element: <AdminMarketingPage />,
+      },
+      {
+        path: 'analytics',
+        element: <AdminAnalyticsPage />,
+      },
+      {
+        path: 'settings',
+        element: <AdminSettingsPage />,
+      },
+    ],
+  },
+  {
+    path: '*',
+    element: <NotFoundPage />,
+  },
+];
+
+export default routes;

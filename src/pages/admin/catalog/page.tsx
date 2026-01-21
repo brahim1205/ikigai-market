@@ -1,0 +1,1331 @@
+
+import { useState, useEffect } from 'react';
+import { useAdminCheck } from 'lib/useAdminCheck';
+import { useAuthStore } from 'store/useAuthStore';
+import { AdminLoadingState, AdminTable } from 'components/admin';
+import Modal, { ConfirmDialog, SuccessDialog, ErrorDialog } from 'components/ui/Modal';
+
+// API utility functions
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+
+const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
+  const token = useAuthStore.getState().accessToken;
+  const response = await fetch(`${API_BASE}${endpoint}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...options.headers,
+    },
+    ...options,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ message: 'Erreur réseau' }));
+    throw new Error(error.message || `Erreur ${response.status}`);
+  }
+
+  return response.json();
+};
+
+interface Product {
+  id: number;
+  name: string;
+  description?: string;
+  price: number;
+  original_price?: number;
+  discount?: number;
+  image: string;
+  category: string;
+  category_id?: number;
+  unit: string;
+  stock: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at?: string;
+}
+
+interface Category {
+  id: number;
+  name: string;
+  slug?: string;
+  is_active?: boolean;
+  display_order?: number;
+  product_count?: number;
+}
+
+export default function AdminCatalogPage() {
+  const { isAdmin, loading } = useAdminCheck();
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [dbCategories, setDbCategories] = useState<Category[]>([]);
+  const [selectedProducts, setSelectedProducts] = useState<number[]>([]);
+
+  // États des filtres avancés
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('Tous les articles');
+  const [statusFilter, setStatusFilter] = useState('Tous');
+  const [stockFilter, setStockFilter] = useState('Tous');
+  const [priceRange, setPriceRange] = useState({ min: '', max: '' });
+  const [sortBy, setSortBy] = useState('created_at');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(20);
+  const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+  const [showProductModal, setShowProductModal] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+
+  // États pour les dialogues
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<() => void>(() => {});
+  const [confirmTitle, setConfirmTitle] = useState('');
+  const [confirmMessage, setConfirmMessage] = useState('');
+
+  const [showSuccessDialog, setShowSuccessDialog] = useState(false);
+  const [successTitle, setSuccessTitle] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+
+  const [showErrorDialog, setShowErrorDialog] = useState(false);
+  const [errorTitle, setErrorTitle] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [selectedCategoryId, setSelectedCategoryId] = useState('');
+
+  const [productFormData, setProductFormData] = useState({
+    name: '',
+    description: '',
+    price: '',
+    original_price: '',
+    discount: '',
+    images: [] as File[],
+    imagePreviews: [] as string[],
+    category_id: '',
+    unit: 'pièce',
+    stock: '',
+    is_active: true
+  });
+
+
+  // Charger les catégories et les produits
+  useEffect(() => {
+    if (isAdmin) {
+      loadCategories();
+      loadProducts();
+    }
+  }, [isAdmin]);
+
+  const loadCategories = async () => {
+    try {
+      setCategoriesLoading(true);
+      const response = await apiRequest('/categories');
+      setDbCategories(response.data || []);
+    } catch (err) {
+      console.error('Erreur lors du chargement des catégories:', err);
+      // Fallback to empty array if API fails
+      setDbCategories([]);
+    } finally {
+      setCategoriesLoading(false);
+    }
+  };
+
+  const loadProducts = async () => {
+    try {
+      // Build query parameters for filtering
+      const params = new URLSearchParams({
+        page: currentPage.toString(),
+        limit: '50', // Load more products for admin
+        ...(searchQuery && { search: searchQuery }),
+        ...(selectedCategory !== 'Tous les articles' && {
+          category_id: dbCategories.find(c => c.name === selectedCategory)?.id?.toString()
+        }),
+        ...(statusFilter !== 'Tous' && {
+          is_active: statusFilter === 'Actif' ? 'true' : 'false'
+        }),
+        ...(stockFilter === 'En stock' && { min_stock: '1' }),
+        ...(stockFilter === 'Rupture' && { max_stock: '0' }),
+        ...(stockFilter === 'Faible' && { min_stock: '1', max_stock: '10' }),
+        ...(priceRange.min && { min_price: priceRange.min }),
+        ...(priceRange.max && { max_price: priceRange.max }),
+        ...(sortBy && { sort: sortBy }),
+        ...(sortOrder && { order: sortOrder }),
+      });
+
+      const response = await apiRequest(`/products?${params}`);
+      setProducts(response.data || []);
+    } catch (err) {
+      console.error('Erreur lors du chargement des produits:', err);
+      // Fallback to empty array if API fails
+      setProducts([]);
+    } finally {
+      setProductsLoading(false);
+    }
+  };
+
+  // Gestion des actions en lot
+  const handleBulkActivate = async () => {
+    if (selectedProducts.length === 0) return;
+    try {
+      await apiRequest('/products/bulk/activate', {
+        method: 'POST',
+        body: JSON.stringify({ product_ids: selectedProducts }),
+      });
+
+      // Update local state
+      setProducts(prev => prev.map(p =>
+        selectedProducts.includes(p.id) ? { ...p, is_active: true } : p
+      ));
+      setSuccessTitle('Activation réussie');
+      setSuccessMessage('Les produits ont été activés avec succès.');
+      setShowSuccessDialog(true);
+      setSelectedProducts([]);
+    } catch (err: any) {
+      console.error('Erreur:', err);
+      setErrorTitle('Erreur d\'activation');
+      setErrorMessage(err.message || 'Une erreur s\'est produite lors de l\'activation.');
+      setShowErrorDialog(true);
+    }
+  };
+
+  const handleBulkDeactivate = async () => {
+    if (selectedProducts.length === 0) return;
+    try {
+      await apiRequest('/products/bulk/deactivate', {
+        method: 'POST',
+        body: JSON.stringify({ product_ids: selectedProducts }),
+      });
+
+      // Update local state
+      setProducts(prev => prev.map(p =>
+        selectedProducts.includes(p.id) ? { ...p, is_active: false } : p
+      ));
+      setSuccessTitle('Désactivation réussie');
+      setSuccessMessage('Les produits ont été désactivés avec succès.');
+      setShowSuccessDialog(true);
+      setSelectedProducts([]);
+    } catch (err: any) {
+      console.error('Erreur:', err);
+      setErrorTitle('Erreur de désactivation');
+      setErrorMessage(err.message || 'Une erreur s\'est produite lors de la désactivation.');
+      setShowErrorDialog(true);
+    }
+  };
+
+  const toggleProductActive = async (product: Product) => {
+    try {
+      await apiRequest(`/products/${product.id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ is_active: !product.is_active }),
+      });
+
+      // Update local state
+      setProducts(prev => prev.map(p =>
+        p.id === product.id ? { ...p, is_active: !p.is_active } : p
+      ));
+
+      setSuccessTitle('Modification réussie');
+      setSuccessMessage(`Le produit a été ${!product.is_active ? 'activé' : 'désactivé'} avec succès.`);
+      setShowSuccessDialog(true);
+    } catch (err: any) {
+      console.error('Erreur:', err);
+      setErrorTitle('Erreur de modification');
+      setErrorMessage(err.message || 'Une erreur s\'est produite lors de la modification.');
+      setShowErrorDialog(true);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedProducts.length === 0) return;
+    setConfirmTitle('Confirmer la suppression');
+    setConfirmMessage(`Êtes-vous sûr de vouloir supprimer ${selectedProducts.length} produit(s) ? Cette action est irréversible.`);
+    setConfirmAction(() => async () => {
+      setShowConfirmDialog(false);
+
+      try {
+        await apiRequest('/products/bulk/delete', {
+          method: 'POST',
+          body: JSON.stringify({ product_ids: selectedProducts }),
+        });
+
+        // Update local state
+        setProducts(prev => prev.filter(p => !selectedProducts.includes(p.id)));
+        setSuccessTitle('Suppression réussie');
+        setSuccessMessage('Les produits ont été supprimés avec succès.');
+        setShowSuccessDialog(true);
+        setSelectedProducts([]);
+      } catch (err: any) {
+        console.error('Erreur:', err);
+        setErrorTitle('Erreur de suppression');
+        setErrorMessage(err.message || 'Une erreur s\'est produite lors de la suppression.');
+        setShowErrorDialog(true);
+      }
+    });
+    setShowConfirmDialog(true);
+  };
+
+  const handleBulkChangeCategory = async () => {
+    if (selectedProducts.length === 0) return;
+    setSelectedCategoryId('');
+    setShowCategoryModal(true);
+  };
+
+  const confirmBulkChangeCategory = async () => {
+    if (!selectedCategoryId) return;
+    setShowCategoryModal(false);
+
+    try {
+      await apiRequest('/products/bulk/change-category', {
+        method: 'POST',
+        body: JSON.stringify({
+          product_ids: selectedProducts,
+          category_id: Number.parseInt(selectedCategoryId)
+        }),
+      });
+
+      // Update local state
+      setProducts(prev => prev.map(p =>
+        selectedProducts.includes(p.id) ? { ...p, category_id: Number.parseInt(selectedCategoryId) } : p
+      ));
+      setSuccessTitle('Modification réussie');
+      setSuccessMessage('La catégorie des produits a été mise à jour avec succès.');
+      setShowSuccessDialog(true);
+      setSelectedProducts([]);
+    } catch (err: any) {
+      console.error('Erreur:', err);
+      setErrorTitle('Erreur de modification');
+      setErrorMessage(err.message || 'Une erreur s\'est produite lors de la modification de la catégorie.');
+      setShowErrorDialog(true);
+    }
+  };
+
+  // Gestion du formulaire produit
+  const handleProductInputChange = (field: string, value: string | boolean | number) => {
+    setProductFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleProductSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProductsLoading(true);
+
+    try {
+      if (editingProduct) {
+        // Update existing product - use JSON
+        const productData = {
+          name: productFormData.name,
+          description: productFormData.description || undefined,
+          price: Number.parseFloat(productFormData.price),
+          original_price: productFormData.original_price ? Number.parseFloat(productFormData.original_price) : undefined,
+          discount: productFormData.discount ? Number.parseFloat(productFormData.discount) : undefined,
+          category_id: productFormData.category_id ? Number.parseInt(productFormData.category_id) : undefined,
+          unit: productFormData.unit,
+          stock: Number.parseInt(productFormData.stock),
+          is_active: productFormData.is_active
+        };
+
+        await apiRequest(`/products/${editingProduct.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(productData),
+        });
+        setSuccessTitle('Produit mis à jour');
+        setSuccessMessage('Le produit a été mis à jour avec succès.');
+        setShowSuccessDialog(true);
+      } else {
+        // Create new product - use FormData for images
+        const formData = new FormData();
+        formData.append('name', productFormData.name);
+        if (productFormData.description) formData.append('description', productFormData.description);
+        formData.append('price', productFormData.price);
+        if (productFormData.original_price) formData.append('original_price', productFormData.original_price);
+        if (productFormData.discount) formData.append('discount', productFormData.discount);
+        if (productFormData.category_id) formData.append('category_id', productFormData.category_id);
+        formData.append('unit', productFormData.unit);
+        formData.append('stock', productFormData.stock);
+        formData.append('is_active', productFormData.is_active.toString());
+
+        // Add images
+        productFormData.images.forEach((file) => {
+          if (file) {
+            formData.append('images', file);
+          }
+        });
+
+        const token = useAuthStore.getState().accessToken;
+        const response = await fetch(`${API_BASE}/products`, {
+          method: 'POST',
+          headers: {
+            ...(token && { Authorization: `Bearer ${token}` }),
+          },
+          body: formData,
+        });
+
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({ message: 'Erreur réseau' }));
+          throw new Error(error.message || `Erreur ${response.status}`);
+        }
+
+        setSuccessTitle('Produit créé');
+        setSuccessMessage('Le produit a été créé avec succès.');
+        setShowSuccessDialog(true);
+      }
+
+      // Refresh products list
+      await loadProducts();
+
+      setShowProductModal(false);
+      setEditingProduct(null);
+      resetProductForm();
+    } catch (err: any) {
+      console.error('Erreur:', err);
+      setErrorTitle('Erreur d\'enregistrement');
+      setErrorMessage(err.message || 'Une erreur s\'est produite lors de l\'enregistrement.');
+      setShowErrorDialog(true);
+    } finally {
+      setProductsLoading(false);
+    }
+  };
+
+  const handleEditProduct = (product: Product) => {
+    setEditingProduct(product);
+    setProductFormData({
+      name: product.name,
+      description: product.description || '',
+      price: product.price.toString(),
+      original_price: product.original_price?.toString() || '',
+      discount: product.discount?.toString() || '',
+      images: [],
+      imagePreviews: [product.image],
+      category_id: product.category_id?.toString() || '',
+      unit: product.unit,
+      stock: product.stock.toString(),
+      is_active: product.is_active
+    });
+    openProductModal();
+  };
+
+  const openProductModal = () => {
+    // Ensure categories are loaded when opening the modal
+    if (dbCategories.length === 0 && !categoriesLoading) {
+      loadCategories();
+    }
+    setShowProductModal(true);
+  };
+
+
+  const resetProductForm = () => {
+    // Clean up object URLs to prevent memory leaks
+    productFormData.imagePreviews.forEach(preview => {
+      if (preview && preview.startsWith('blob:')) {
+        URL.revokeObjectURL(preview);
+      }
+    });
+
+    setProductFormData({
+      name: '',
+      description: '',
+      price: '',
+      original_price: '',
+      discount: '',
+      images: [],
+      imagePreviews: [],
+      category_id: '',
+      unit: 'pièce',
+      stock: '',
+      is_active: true
+    });
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const newImages = [...productFormData.images];
+      const newPreviews = [...productFormData.imagePreviews];
+
+      // Clean up previous blob URL if exists
+      if (newPreviews[index] && newPreviews[index].startsWith('blob:')) {
+        URL.revokeObjectURL(newPreviews[index]);
+      }
+
+      newImages[index] = file;
+      newPreviews[index] = URL.createObjectURL(file);
+
+      setProductFormData(prev => ({
+        ...prev,
+        images: newImages,
+        imagePreviews: newPreviews
+      }));
+    }
+  };
+
+  const removeImage = (index: number) => {
+    const newImages = [...productFormData.images];
+    const newPreviews = [...productFormData.imagePreviews];
+
+    // Clean up blob URL
+    if (newPreviews[index] && newPreviews[index].startsWith('blob:')) {
+      URL.revokeObjectURL(newPreviews[index]);
+    }
+
+    newImages[index] = null as any;
+    newPreviews[index] = '';
+
+    setProductFormData(prev => ({
+      ...prev,
+      images: newImages,
+      imagePreviews: newPreviews
+    }));
+  };
+
+  // Gestion des sélections
+  const toggleSelectProduct = (id: number) => {
+    setSelectedProducts(prev =>
+      prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]
+    );
+  };
+
+
+  // Filtrage et tri des produits
+  const filteredProducts = products.filter(product => {
+    const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         product.description?.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory =
+      selectedCategory === 'Tous les articles' ||
+      (product.category_id &&
+        dbCategories.find(c => c.id === product.category_id)?.name === selectedCategory);
+    const matchesStatus =
+      statusFilter === 'Tous' ||
+      (statusFilter === 'Actif' && product.is_active) ||
+      (statusFilter === 'Inactif' && !product.is_active);
+    const matchesStock =
+      stockFilter === 'Tous' ||
+      (stockFilter === 'En stock' && product.stock > 0) ||
+      (stockFilter === 'Rupture' && product.stock === 0) ||
+      (stockFilter === 'Faible' && product.stock > 0 && product.stock <= 10);
+    const matchesPrice =
+      (!priceRange.min || Number.parseFloat(product.price.toString()) >= Number.parseFloat(priceRange.min)) &&
+      (!priceRange.max || Number.parseFloat(product.price.toString()) <= Number.parseFloat(priceRange.max));
+
+    return matchesSearch && matchesCategory && matchesStatus && matchesStock && matchesPrice;
+  }).sort((a, b) => {
+    let aValue: any = a[sortBy as keyof Product];
+    let bValue: any = b[sortBy as keyof Product];
+
+    if (sortBy === 'created_at') {
+      aValue = new Date(aValue).getTime();
+      bValue = new Date(bValue).getTime();
+    } else if (sortBy === 'price') {
+      aValue = Number.parseFloat(aValue.toString()) || 0;
+      bValue = Number.parseFloat(bValue.toString()) || 0;
+    }
+
+    if (sortOrder === 'asc') {
+      return aValue > bValue ? 1 : -1;
+    } else {
+      return aValue < bValue ? 1 : -1;
+    }
+  });
+
+  // Pagination
+  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+  const paginatedProducts = filteredProducts.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  // Options pour les filtres
+  const filterCategories = [
+    'Tous les articles',
+    ...dbCategories.map(cat => cat.name)
+  ];
+
+  const statusOptions = ['Tous', 'Actif', 'Inactif'];
+  const stockOptions = ['Tous', 'En stock', 'Faible', 'Rupture'];
+  const sortOptions = [
+    { value: 'created_at', label: 'Date de création' },
+    { value: 'name', label: 'Nom' },
+    { value: 'price', label: 'Prix' },
+    { value: 'stock', label: 'Stock' }
+  ];
+
+  if (loading) {
+    return <AdminLoadingState message="Chargement du catalogue..." />;
+  }
+
+  if (!isAdmin) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Section de bienvenue */}
+      <div className="bg-gradient-to-r from-[#FE7C04] to-[#E56D03] rounded-xl p-8 text-white shadow-lg">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold mb-2">Catalogue 📦</h1>
+            <p className="text-orange-100 text-lg">Gérez votre inventaire et vos produits</p>
+          </div>
+          <div className="hidden md:block">
+            <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center">
+              <i className="ri-shopping-bag-line text-4xl text-white"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Métriques */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Total produits</p>
+              <p className="text-2xl font-bold text-gray-900">{products.length}</p>
+            </div>
+            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+              <i className="ri-shopping-bag-line text-2xl text-blue-600"></i>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Produits actifs</p>
+              <p className="text-2xl font-bold text-gray-900">
+                {products.filter(p => p.is_active).length}
+              </p>
+            </div>
+            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+              <i className="ri-check-line text-2xl text-green-600"></i>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">En rupture</p>
+              <p className="text-2xl font-bold text-gray-900">
+                {products.filter(p => p.stock === 0).length}
+              </p>
+            </div>
+            <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+              <i className="ri-alert-line text-2xl text-red-600"></i>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Valeur totale</p>
+              <p className="text-2xl font-bold text-gray-900">
+                {products.reduce((sum, p) => sum + ((Number.parseFloat(p.price.toString()) || 0) * p.stock), 0).toFixed(0)} FCFA
+              </p>
+            </div>
+            <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+              <i className="ri-money-dollar-circle-line text-2xl text-purple-600"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Actions principales */}
+      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-gray-600">
+              {filteredProducts.length} produit(s) • {selectedProducts.length} sélectionné(s)
+            </span>
+          </div>
+          <button
+            onClick={() => {
+              setEditingProduct(null);
+              resetProductForm();
+              openProductModal();
+            }}
+            className="px-6 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-semibold cursor-pointer whitespace-nowrap flex items-center gap-2"
+          >
+            <i className="ri-add-line text-lg"></i> Nouvel article
+          </button>
+        </div>
+      </div>
+
+      {/* Filtres et recherche */}
+      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-4 mb-6">
+          {/* Recherche */}
+          <div className="xl:col-span-2">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Recherche</label>
+            <div className="relative">
+              <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-lg"></i>
+              <input
+                type="text"
+                placeholder="Nom ou description..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
+              />
+            </div>
+          </div>
+
+          {/* Catégorie */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Catégorie</label>
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm cursor-pointer"
+            >
+              {filterCategories.map(cat => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Statut */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Statut</label>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm cursor-pointer"
+            >
+              {statusOptions.map(option => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Stock */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Stock</label>
+            <select
+              value={stockFilter}
+              onChange={(e) => setStockFilter(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm cursor-pointer"
+            >
+              {stockOptions.map(option => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Prix min/max */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Prix (FCFA)</label>
+            <div className="flex gap-1">
+              <input
+                type="number"
+                placeholder="Min"
+                value={priceRange.min}
+                onChange={(e) => setPriceRange(prev => ({ ...prev, min: e.target.value }))}
+                className="w-full px-2 py-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
+              />
+              <input
+                type="number"
+                placeholder="Max"
+                value={priceRange.max}
+                onChange={(e) => setPriceRange(prev => ({ ...prev, max: e.target.value }))}
+                className="w-full px-2 py-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Tri et actions */}
+        <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <label className="text-sm font-medium text-gray-700">Trier par:</label>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="px-3 py-1 border border-gray-300 rounded text-sm cursor-pointer"
+              >
+                {sortOptions.map(option => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+              <button
+                onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
+                className="p-1 border border-gray-300 rounded hover:bg-gray-50"
+              >
+                <i className={`ri-sort-${sortOrder === 'asc' ? 'asc' : 'desc'} text-sm`}></i>
+              </button>
+            </div>
+
+            {/* Mode d'affichage */}
+            <div className="flex items-center gap-1 border border-gray-300 rounded">
+              <button
+                onClick={() => setViewMode('table')}
+                className={`p-2 ${viewMode === 'table' ? 'bg-[#FE7C04] text-white' : 'hover:bg-gray-50'}`}
+              >
+                <i className="ri-list-check text-sm"></i>
+              </button>
+              <button
+                onClick={() => setViewMode('grid')}
+                className={`p-2 ${viewMode === 'grid' ? 'bg-[#FE7C04] text-white' : 'hover:bg-gray-50'}`}
+              >
+                <i className="ri-layout-grid-line text-sm"></i>
+              </button>
+            </div>
+          </div>
+
+          {/* Actions en lot */}
+          {selectedProducts.length > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-gray-600">{selectedProducts.length} sélectionné(s)</span>
+              <div className="flex gap-1">
+                <button
+                  onClick={handleBulkActivate}
+                  className="px-3 py-1 bg-green-500 text-white rounded text-sm hover:bg-green-600 transition-colors"
+                >
+                  Activer
+                </button>
+                <button
+                  onClick={handleBulkDeactivate}
+                  className="px-3 py-1 bg-yellow-500 text-white rounded text-sm hover:bg-yellow-600 transition-colors"
+                >
+                  Désactiver
+                </button>
+                <button
+                  onClick={handleBulkChangeCategory}
+                  className="px-3 py-1 bg-blue-500 text-white rounded text-sm hover:bg-blue-600 transition-colors"
+                >
+                  Changer cat.
+                </button>
+                <button
+                  onClick={handleBulkDelete}
+                  className="px-3 py-1 bg-red-500 text-white rounded text-sm hover:bg-red-600 transition-colors"
+                >
+                  Supprimer
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Liste des produits */}
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        {productsLoading ? (
+          <div className="p-8">
+            <div className="animate-pulse space-y-4">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <div key={`skeleton-${index}`} className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-gray-200 rounded"></div>
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 bg-gray-200 rounded w-1/4"></div>
+                    <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                  </div>
+                  <div className="w-20 h-8 bg-gray-200 rounded"></div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : paginatedProducts.length === 0 ? (
+          <div className="p-12 text-center">
+            <i className="ri-shopping-bag-line text-6xl text-gray-300 mb-4"></i>
+            <h3 className="text-xl font-bold text-gray-800 mb-2">Aucun produit trouvé</h3>
+            <p className="text-gray-600 mb-6">Aucun produit ne correspond à vos critères de recherche.</p>
+            <button
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedCategory('Tous les articles');
+                setStatusFilter('Tous');
+                setStockFilter('Tous');
+                setPriceRange({ min: '', max: '' });
+              }}
+              className="px-6 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-semibold cursor-pointer whitespace-nowrap"
+            >
+              Réinitialiser les filtres
+            </button>
+          </div>
+        ) : viewMode === 'table' ? (
+          <AdminTable
+            columns={[
+              { key: 'select', header: '', render: (_: any, item: any) => (
+                <input
+                  type="checkbox"
+                  checked={selectedProducts.includes(item.id)}
+                  onChange={() => toggleSelectProduct(item.id)}
+                  className="w-4 h-4 text-[#FE7C04] border-gray-300 rounded focus:ring-[#FE7C04] cursor-pointer"
+                />
+              )},
+              { key: 'name', header: 'Nom', render: (_: any, item: any) => (
+                <div className="flex items-center gap-3">
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="w-12 h-12 object-cover rounded"
+                  />
+                  <div>
+                    <div className="text-sm font-medium text-gray-800">{item.name}</div>
+                    <div className="text-xs text-gray-500">{item.description?.slice(0, 50)}...</div>
+                  </div>
+                </div>
+              )},
+              { key: 'category', header: 'Catégorie', render: (_: any, item: any) => (
+                dbCategories.find(c => c.id === item.category_id)?.name || 'N/A'
+              )},
+              { key: 'price', header: 'Prix', render: (_: any, item: any) => (
+                <div>
+                  <div className="text-sm font-semibold text-gray-800">{(Number.parseFloat(item.price) || 0).toFixed(2)} FCFA</div>
+                  {item.discount && (
+                    <div className="text-xs text-green-600">-{Number.parseFloat(item.discount) || 0}%</div>
+                  )}
+                </div>
+              )},
+              { key: 'stock', header: 'Stock', render: (_: any, item: any) => (
+                <span className={`text-sm font-medium ${
+                  item.stock === 0 ? 'text-red-600' :
+                  item.stock <= 10 ? 'text-yellow-600' : 'text-green-600'
+                }`}>
+                  {item.stock} {item.unit}
+                </span>
+              )},
+              { key: 'status', header: 'Statut', render: (_: any, item: any) => (
+                <button
+                  onClick={() => toggleProductActive(item)}
+                  className={`px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                    item.is_active
+                      ? 'bg-green-100 text-green-800 hover:bg-green-200'
+                      : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
+                  }`}
+                >
+                  {item.is_active ? 'Actif' : 'Inactif'}
+                </button>
+              )},
+              { key: 'actions', header: '', render: (_: any, item: any) => (
+                <button
+                  onClick={() => handleEditProduct(item)}
+                  className="w-8 h-8 flex items-center justify-center hover:bg-blue-100 text-blue-600 rounded transition-colors cursor-pointer"
+                  title="Modifier le produit"
+                >
+                  <i className="ri-edit-line"></i>
+                </button>
+              )}
+            ]}
+            data={paginatedProducts}
+          />
+        ) : (
+          /* Vue grille */
+          <div className="p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {paginatedProducts.map(product => (
+                <div
+                  key={product.id}
+                  className="bg-gray-50 rounded-lg border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow"
+                >
+                  <div className="relative">
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                      className="w-full h-48 object-cover"
+                    />
+                    <input
+                      type="checkbox"
+                      checked={selectedProducts.includes(product.id)}
+                      onChange={() => toggleSelectProduct(product.id)}
+                      className="absolute top-2 left-2 w-4 h-4 text-[#FE7C04] border-gray-300 rounded focus:ring-[#FE7C04] cursor-pointer"
+                    />
+                  </div>
+                  <div className="p-4">
+                    <h4 className="font-semibold text-gray-800 mb-1">{product.name}</h4>
+                    <p className="text-lg font-bold text-[#FE7C04] mb-2">{(Number.parseFloat(product.price.toString()) || 0).toFixed(2)} FCFA</p>
+                    <div className="flex items-center justify-between text-sm mb-3">
+                      <span className={`${product.is_active ? 'text-green-600' : 'text-red-600'} font-medium`}>
+                        {product.is_active ? 'Actif' : 'Inactif'}
+                      </span>
+                      <span className="text-gray-500">Stock: {product.stock}</span>
+                    </div>
+                    <button
+                      onClick={() => handleEditProduct(product)}
+                      className="w-full px-4 py-2 bg-white hover:bg-gray-50 text-gray-700 rounded-lg transition-colors text-sm font-medium cursor-pointer border border-gray-200"
+                    >
+                      Modifier
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 mt-6">
+          <div className="flex items-center justify-between">
+            <div className="text-sm text-gray-600">
+              Affichage de {(currentPage - 1) * itemsPerPage + 1} à {Math.min(currentPage * itemsPerPage, filteredProducts.length)} sur {filteredProducts.length} produits
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                disabled={currentPage === 1}
+                className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
+              >
+                Précédent
+              </button>
+              <span className="text-sm text-gray-600 px-3">
+                Page {currentPage} sur {totalPages}
+              </span>
+              <button
+                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                disabled={currentPage === totalPages}
+                className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
+              >
+                Suivant
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Produit */}
+      {showProductModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4 overflow-y-auto py-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full p-6 my-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-[#FE7C04] rounded-lg flex items-center justify-center">
+                  <i className="ri-shopping-bag-line text-white text-xl"></i>
+                </div>
+                <h3 className="text-2xl font-bold text-gray-800">
+                  {editingProduct ? 'Modifier le produit' : 'Créer un produit'}
+                </h3>
+              </div>
+              <button
+                onClick={() => {
+                  setShowProductModal(false);
+                  setEditingProduct(null);
+                  resetProductForm();
+                }}
+                className="w-10 h-10 flex items-center justify-center text-gray-500 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+              >
+                <i className="ri-close-line text-2xl"></i>
+              </button>
+            </div>
+
+            <form onSubmit={handleProductSubmit} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Informations de base */}
+                <div className="md:col-span-2">
+                  <div className="bg-gray-50 rounded-lg p-4 mb-4">
+                    <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                      <i className="ri-information-line text-[#FE7C04]"></i> Informations de base
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                          <i className="ri-price-tag-3-line text-gray-500"></i> Nom du produit *
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Ex: iPhone 15 Pro Max"
+                          value={productFormData.name}
+                          onChange={(e) => handleProductInputChange('name', e.target.value)}
+                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                          <i className="ri-archive-line text-gray-500"></i> Stock *
+                        </label>
+                        <input
+                          type="number"
+                          placeholder="Ex: 50"
+                          value={productFormData.stock}
+                          onChange={(e) => handleProductInputChange('stock', e.target.value)}
+                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Prix et remises */}
+                <div className="bg-blue-50 rounded-lg p-4">
+                  <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                    <i className="ri-money-dollar-circle-line text-blue-600"></i> Prix et remises
+                  </h4>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Prix de vente (FCFA) *</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        placeholder="Ex: 150000"
+                        value={productFormData.price}
+                        onChange={(e) => handleProductInputChange('price', e.target.value)}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Prix original (FCFA)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        placeholder="Ex: 180000"
+                        value={productFormData.original_price}
+                        onChange={(e) => handleProductInputChange('original_price', e.target.value)}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Remise (%)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        placeholder="Ex: 15"
+                        value={productFormData.discount}
+                        onChange={(e) => handleProductInputChange('discount', e.target.value)}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Catégorie et unité */}
+                <div className="bg-green-50 rounded-lg p-4">
+                  <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                    <i className="ri-folder-line text-green-600"></i>
+                    Organisation
+                  </h4>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Catégorie</label>
+                      <select
+                        value={productFormData.category_id}
+                        onChange={(e) => handleProductInputChange('category_id', e.target.value)}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm cursor-pointer"
+                        disabled={categoriesLoading}
+                      >
+                        <option value="">
+                          {categoriesLoading ? 'Chargement des catégories...' : 'Sélectionner une catégorie'}
+                        </option>
+                        {dbCategories.map(cat => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Unité de mesure</label>
+                      <select
+                        value={productFormData.unit}
+                        onChange={(e) => handleProductInputChange('unit', e.target.value)}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm cursor-pointer"
+                      >
+                        <option value="pièce">Pièce</option>
+                        <option value="kg">Kilogramme</option>
+                        <option value="litre">Litre</option>
+                        <option value="pack">Pack</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Description */}
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                    <i className="ri-file-text-line text-gray-500"></i>
+                    Description du produit
+                  </label>
+                  <textarea
+                    placeholder="Décrivez les caractéristiques, avantages et spécifications de votre produit..."
+                    value={productFormData.description}
+                    onChange={(e) => handleProductInputChange('description', e.target.value)}
+                    rows={4}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
+                  />
+                </div>
+
+                {/* Images du produit */}
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-4 flex items-center gap-2">
+                    <i className="ri-image-line text-gray-500"></i>
+                    Photos du produit *
+                  </label>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {[0, 1, 2, 3].map((index) => (
+                      <div key={`image-slot-${index}`} className="relative">
+                        <div className="aspect-square border-2 border-dashed border-gray-300 rounded-lg overflow-hidden hover:border-[#FE7C04] transition-colors">
+                          {productFormData.imagePreviews[index] ? (
+                            <div className="relative h-full">
+                              <img
+                                src={productFormData.imagePreviews[index]}
+                                alt={`Photo ${index + 1}`}
+                                className="w-full h-full object-cover"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => removeImage(index)}
+                                className="absolute top-2 right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
+                              >
+                                <i className="ri-close-line text-xs"></i>
+                              </button>
+                              {index === 0 && (
+                                <div className="absolute bottom-2 left-2 bg-[#FE7C04] text-white text-xs px-2 py-1 rounded">
+                                  Principale
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <label className="w-full h-full flex flex-col items-center justify-center cursor-pointer text-gray-400 hover:text-[#FE7C04] transition-colors">
+                              <i className="ri-camera-line text-2xl mb-2"></i>
+                              <span className="text-xs text-center">
+                                {index === 0 ? 'Photo principale *' : `Photo ${index + 1} (optionnel)`}
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => handleImageChange(e, index)}
+                                className="hidden"
+                                required={index === 0 && !editingProduct}
+                              />
+                            </label>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-gray-500 mt-2">
+                    Formats acceptés: JPG, PNG, GIF. Taille maximale: 5MB par image.
+                  </p>
+                </div>
+
+                {/* Statut */}
+                <div className="md:col-span-2">
+                  <div className="bg-gray-50 rounded-lg p-4">
+                    <label className="flex items-center gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={productFormData.is_active}
+                        onChange={(e) => handleProductInputChange('is_active', e.target.checked)}
+                        className="w-5 h-5 text-[#FE7C04] border-gray-300 rounded focus:ring-[#FE7C04] cursor-pointer"
+                      />
+                      <div className="flex items-center gap-2">
+                        <i className="ri-eye-line text-gray-500"></i>
+                        <span className="text-sm font-medium text-gray-700">Produit visible sur la boutique</span>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-4 pt-6 border-t border-gray-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowProductModal(false);
+                    setEditingProduct(null);
+                    resetProductForm();
+                  }}
+                  className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-semibold cursor-pointer whitespace-nowrap flex items-center justify-center gap-2"
+                >
+                  <i className="ri-close-line"></i> Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={productsLoading}
+                  className="flex-1 px-6 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {productsLoading ? (
+                    <>
+                      <i className="ri-loader-4-line animate-spin"></i> Enregistrement...
+                    </>
+                  ) : (
+                    <>
+                      <i className="ri-save-line"></i> {editingProduct ? 'Mettre à jour' : 'Créer le produit'}
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Dialogues */}
+      <ConfirmDialog
+        isOpen={showConfirmDialog}
+        onClose={() => setShowConfirmDialog(false)}
+        onConfirm={confirmAction}
+        title={confirmTitle}
+        message={confirmMessage}
+        variant="danger"
+        confirmText="Confirmer"
+        cancelText="Annuler"
+      />
+
+      <SuccessDialog
+        isOpen={showSuccessDialog}
+        onClose={() => setShowSuccessDialog(false)}
+        title={successTitle}
+        message={successMessage}
+      />
+
+      <ErrorDialog
+        isOpen={showErrorDialog}
+        onClose={() => setShowErrorDialog(false)}
+        title={errorTitle}
+        message={errorMessage}
+      />
+
+      {/* Modal de sélection de catégorie */}
+      {showCategoryModal && (
+        <Modal
+          isOpen={showCategoryModal}
+          onClose={() => setShowCategoryModal(false)}
+          title="Changer la catégorie"
+          size="md"
+        >
+          <div className="space-y-4">
+            <p className="text-gray-600">
+              Sélectionnez la nouvelle catégorie pour les {selectedProducts.length} produit(s) sélectionné(s).
+            </p>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Nouvelle catégorie
+              </label>
+              <select
+                value={selectedCategoryId}
+                onChange={(e) => setSelectedCategoryId(e.target.value)}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm cursor-pointer"
+              >
+                <option value="">
+                  {categoriesLoading ? 'Chargement des catégories...' : 'Sélectionner une catégorie'}
+                </option>
+                {dbCategories.map(cat => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex gap-4 pt-4">
+              <button
+                onClick={() => setShowCategoryModal(false)}
+                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={confirmBulkChangeCategory}
+                disabled={!selectedCategoryId}
+                className="flex-1 px-4 py-2 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                Changer la catégorie
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
