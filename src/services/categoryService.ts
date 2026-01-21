@@ -133,7 +133,8 @@ class CategoryService {
     getRefreshToken: () => string | null,
     refreshAccessToken: () => Promise<{ error: ApiError | null }>
   ) {
-    this.baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+    // Utiliser l'API de production pour éviter les problèmes de développement
+    this.baseUrl = 'https://ikiga-market-backend.onrender.com/api/v1';
     this.getAccessToken = getAccessToken;
     this.getRefreshToken = getRefreshToken;
     this.refreshAccessToken = refreshAccessToken;
