@@ -133,7 +133,7 @@ export default defineConfig({
 
     // Bundle analyzer
     visualizer({
-      filename: "out/stats.html",
+      filename: "dist/stats.html",
       open: false,
       gzipSize: true,
       brotliSize: true,
@@ -141,7 +141,7 @@ export default defineConfig({
   ].filter(Boolean),
 
   build: {
-    outDir: "out",
+    outDir: "dist",
     sourcemap: true,
   },
 
