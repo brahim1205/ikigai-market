@@ -49,6 +49,8 @@ export default function ProductCard({ product, onAddToCart, onToggleFavorite, is
               onToggleFavorite(product.id);
             }}
             className="absolute top-3 right-3 w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-md hover:bg-red-50 transition-colors cursor-pointer"
+            aria-label={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+            aria-pressed={isFavorite}
           >
             <i className={`${isFavorite ? 'ri-heart-fill text-red-500' : 'ri-heart-line text-gray-700'} text-xl`}></i>
           </button>
@@ -97,6 +99,7 @@ export default function ProductCard({ product, onAddToCart, onToggleFavorite, is
           }}
           disabled={product.stock !== undefined && product.stock <= 0}
           className="w-full bg-[#FE7C04] text-white py-3 rounded-lg hover:bg-[#E56F03] disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer whitespace-nowrap"
+          aria-label={`Ajouter ${product.name} au panier`}
         >
           <i className="ri-shopping-cart-line mr-2"></i>
           {product.stock !== undefined && product.stock <= 0 ? 'Rupture de stock' : t('products.addToCart')}

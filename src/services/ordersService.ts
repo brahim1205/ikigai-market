@@ -154,8 +154,13 @@ class OrdersService {
       ...options,
     };
 
+    // Créer un AbortController pour le timeout (10 secondes)
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+
     try {
-      const response = await fetch(url, config);
+      const response = await fetch(url, { ...config, signal: controller.signal });
+      clearTimeout(timeoutId);
       const data = await response.json();
 
       if (!response.ok || !data.success) {
@@ -174,8 +179,13 @@ class OrdersService {
                     'Authorization': `Bearer ${newAccessToken}`,
                   },
                 };
-                const retryResponse = await fetch(url, retryConfig);
-                const retryData = await retryResponse.json();
+                const retryController = new AbortController();
+                const retryTimeoutId = setTimeout(() => retryController.abort(), 10000);
+
+                try {
+                  const retryResponse = await fetch(url, { ...retryConfig, signal: retryController.signal });
+                  clearTimeout(retryTimeoutId);
+                  const retryData = await retryResponse.json();
 
                 if (retryResponse.ok && retryData.success) {
                   return retryData;
@@ -204,8 +214,14 @@ class OrdersService {
 
       return data;
     } catch (error) {
+      clearTimeout(timeoutId);
+
       if (error instanceof ApiError) {
         throw error;
+      }
+
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new ApiError('La requête a expiré. Veuillez réessayer.', 408);
       }
 
       // Erreur réseau ou parsing

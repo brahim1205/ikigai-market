@@ -7,6 +7,8 @@ export interface ApiResponse<T = any> {
   errors?: Array<{ field: string; message: string }>;
 }
 
+import { apiRequest } from '../lib/apiClient';
+
 export interface LoginRequest {
   phone: string;
   password: string;
@@ -93,8 +95,13 @@ class AuthService {
       ...options,
     };
 
+    // Créer un AbortController pour le timeout (10 secondes)
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+
     try {
-      const response = await fetch(url, config);
+      const response = await fetch(url, { ...config, signal: controller.signal });
+      clearTimeout(timeoutId);
       const data: ApiResponse<T> = await response.json();
 
       if (!response.ok || !data.success) {
@@ -114,14 +121,22 @@ class AuthService {
                   'Authorization': `Bearer ${newAccessToken}`,
                 },
               };
-              const retryResponse = await fetch(url, retryConfig);
-              const retryData: ApiResponse<T> = await retryResponse.json();
+              const retryController = new AbortController();
+              const retryTimeoutId = setTimeout(() => retryController.abort(), 10000);
 
-              if (retryResponse.ok && retryData.success) {
-                return retryData;
+              try {
+                const retryResponse = await fetch(url, { ...retryConfig, signal: retryController.signal });
+                clearTimeout(retryTimeoutId);
+                const retryData: ApiResponse<T> = await retryResponse.json();
+
+                if (retryResponse.ok && retryData.success) {
+                  return retryData;
+                }
+              } catch (retryError) {
+                clearTimeout(retryTimeoutId);
+                // Retry échoué, continuer avec l'erreur originale
               }
-            }
-          } catch (refreshError) {
+            } catch (refreshError) {
             // Refresh échoué, continuer avec l'erreur originale
           }
         }
@@ -139,8 +154,14 @@ class AuthService {
 
       return data;
     } catch (error) {
+      clearTimeout(timeoutId);
+
       if (error instanceof ApiError) {
         throw error;
+      }
+
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new ApiError('La requête a expiré. Veuillez réessayer.', 408);
       }
 
       // Erreur réseau ou parsing

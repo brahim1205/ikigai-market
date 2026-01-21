@@ -16,7 +16,12 @@ const isVercel = process.env.VERCEL === "1";
 // =====================
 // CONFIG
 // =====================
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
+  test: {
+    globals: true,
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+  },
   define: {
     __BASE_PATH__: JSON.stringify(base),
     __IS_PREVIEW__: JSON.stringify(isPreview),
@@ -147,7 +152,7 @@ export default defineConfig({
 
   build: {
     outDir: "dist",
-    sourcemap: true,
+    sourcemap: mode === 'development',
   },
 
   resolve: {
@@ -166,4 +171,4 @@ export default defineConfig({
     port: 3000,
     host: "0.0.0.0",
   },
-});
+}));

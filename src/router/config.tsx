@@ -2,6 +2,7 @@
 import { lazy } from 'react';
 import { RouteObject, Outlet } from 'react-router-dom';
 import AdminLayout from '../components/AdminLayout';
+import { ProtectedRoute, GuestRoute } from '../components/ProtectedRoute';
 
 const HomePage = lazy(() => import('../pages/home/page'));
 const LoginPage = lazy(() => import('../pages/login/page'));
@@ -32,9 +33,11 @@ const NotFoundPage = lazy(() => import('../pages/NotFound'));
 // Layout partagé pour les pages admin
 function AdminLayoutWrapper() {
   return (
-    <AdminLayout>
-      <Outlet />
-    </AdminLayout>
+    <ProtectedRoute requireAuth requireAdmin>
+      <AdminLayout>
+        <Outlet />
+      </AdminLayout>
+    </ProtectedRoute>
   );
 }
 
@@ -45,11 +48,11 @@ const routes: RouteObject[] = [
   },
   {
     path: '/login',
-    element: <LoginPage />,
+    element: <GuestRoute><LoginPage /></GuestRoute>,
   },
   {
     path: '/register',
-    element: <RegisterPage />,
+    element: <GuestRoute><RegisterPage /></GuestRoute>,
   },
   {
     path: '/unauthorized',
@@ -61,19 +64,19 @@ const routes: RouteObject[] = [
   },
   {
     path: '/account',
-    element: <AccountPage />,
+    element: <ProtectedRoute requireAuth><AccountPage /></ProtectedRoute>,
   },
   {
     path: '/cart',
-    element: <CartPage />,
+    element: <ProtectedRoute requireAuth><CartPage /></ProtectedRoute>,
   },
   {
     path: '/checkout',
-    element: <CheckoutPage />,
+    element: <ProtectedRoute requireAuth><CheckoutPage /></ProtectedRoute>,
   },
   {
     path: '/wishlist',
-    element: <WishlistPage />,
+    element: <ProtectedRoute requireAuth><WishlistPage /></ProtectedRoute>,
   },
   {
     path: '/product/:id',
