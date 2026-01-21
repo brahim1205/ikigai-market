@@ -8,24 +8,13 @@ const relatedProducts: any[] = [];
 // Routes statiques
 const staticRoutes = [
   '/',
-  '/login',
-  '/register',
-  '/reset-password',
   '/account',
   '/cart',
   '/checkout',
   '/wishlist',
   '/promotions',
   '/contact',
-  '/admin',
-  '/admin/sales',
-  '/admin/inbox',
-  '/admin/catalog',
-  '/admin/categories',
-  '/admin/customers',
-  '/admin/payments',
-  '/admin/marketing',
-  '/admin/analytics'
+
 ];
 
 function generateSitemap() {
