@@ -136,7 +136,8 @@ class AuthService {
                 clearTimeout(retryTimeoutId);
                 // Retry échoué, continuer avec l'erreur originale
               }
-            } catch (refreshError) {
+            }
+          } catch (refreshError) {
             // Refresh échoué, continuer avec l'erreur originale
           }
         }
