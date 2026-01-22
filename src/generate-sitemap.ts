@@ -1,62 +1,135 @@
-import { writeFileSync } from 'fs';
-import { join } from 'path';
+import fs from 'fs';
+import path from 'path';
+import { getCategoryService } from './services/categoryService';
+import { initializeCategoryService } from './services/categoryService';
 
-// Produits dynamiques (sera vide au départ, rempli par l'admin)
-const productsData: Record<string, any> = {};
-const relatedProducts: any[] = [];
-
-// Routes statiques
-const staticRoutes = [
-  '/',
-  '/promotions',
-  '/contact',
-];
-
-
-function generateSitemap() {
-  // Pour Vite, utiliser import.meta.env au lieu de process.env
-  const siteUrl = 'https://ikigaimarketsn.vercel.app';
-  const currentDate = new Date().toISOString();
-
-  let sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n';
-  sitemap += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
-
-  // Ajouter les routes statiques
-  staticRoutes.forEach(route => {
-    sitemap += '  <url>\n';
-    sitemap += `    <loc>${siteUrl}${route}</loc>\n`;
-    sitemap += `    <lastmod>${currentDate}</lastmod>\n`;
-    sitemap += '    <changefreq>weekly</changefreq>\n';
-    sitemap += '    <priority>0.8</priority>\n';
-    sitemap += '  </url>\n';
-  });
-
-  // Ajouter les produits
-  Object.values(productsData).forEach((product: any) => {
-    sitemap += '  <url>\n';
-    sitemap += `    <loc>${siteUrl}/product/${product.id}</loc>\n`;
-    sitemap += `    <lastmod>${currentDate}</lastmod>\n`;
-    sitemap += '    <changefreq>daily</changefreq>\n';
-    sitemap += '    <priority>0.9</priority>\n';
-    sitemap += '  </url>\n';
-  });
-
-  // Ajouter les produits liés (si ils ont des pages)
-  relatedProducts.forEach(product => {
-    sitemap += '  <url>\n';
-    sitemap += `    <loc>${siteUrl}/product/${product.id}</loc>\n`;
-    sitemap += `    <lastmod>${currentDate}</lastmod>\n`;
-    sitemap += '    <changefreq>daily</changefreq>\n';
-    sitemap += '    <priority>0.9</priority>\n';
-    sitemap += '  </url>\n';
-  });
-
-  sitemap += '</urlset>';
-
-  // Écrire le fichier
-  const sitemapPath = join(process.cwd(), 'public', 'sitemap.xml');
-  writeFileSync(sitemapPath, sitemap, 'utf8');
-  console.log('Sitemap généré avec succès dans public/sitemap.xml');
+interface SitemapUrl {
+  loc: string;
+  lastmod?: string;
+  changefreq?: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
+  priority?: number;
 }
 
-generateSitemap();
+// URLs statiques principales
+const staticUrls: SitemapUrl[] = [
+  {
+    loc: '/',
+    changefreq: 'daily',
+    priority: 1.0,
+  },
+  {
+    loc: '/login',
+    changefreq: 'monthly',
+    priority: 0.8,
+  },
+  {
+    loc: '/register',
+    changefreq: 'monthly',
+    priority: 0.8,
+  },
+  {
+    loc: '/catalog',
+    changefreq: 'weekly',
+    priority: 0.9,
+  },
+  {
+    loc: '/promotions',
+    changefreq: 'daily',
+    priority: 0.8,
+  },
+  {
+    loc: '/contact',
+    changefreq: 'monthly',
+    priority: 0.6,
+  },
+  {
+    loc: '/cart',
+    changefreq: 'monthly',
+    priority: 0.7,
+  },
+  {
+    loc: '/wishlist',
+    changefreq: 'weekly',
+    priority: 0.7,
+  },
+  {
+    loc: '/account',
+    changefreq: 'monthly',
+    priority: 0.6,
+  },
+];
+
+async function generateSitemap() {
+  const siteUrl = process.env.VITE_SITE_URL || 'https://ikigai-market.vercel.app';
+  const sitemapUrls: SitemapUrl[] = [...staticUrls];
+
+  try {
+    // Initialiser le service de catégories
+    initializeCategoryService(
+      () => null, // getAccessToken - pas besoin pour les données publiques
+      () => null, // getRefreshToken
+      () => Promise.resolve({ error: null }) // refreshAccessToken
+    );
+
+    // Récupérer toutes les catégories
+    const categoriesResponse = await getCategoryService().getPublicCategories({
+      limit: 1000, // Récupérer toutes les catégories
+      is_active: true,
+    });
+
+    // Ajouter les URLs des catégories
+    categoriesResponse.data.forEach(category => {
+      sitemapUrls.push({
+        loc: `/catalog?category=${category.slug}`,
+        lastmod: category.updated_at.split('T')[0], // Format YYYY-MM-DD
+        changefreq: 'weekly',
+        priority: 0.8,
+      });
+    });
+
+    // Générer le contenu XML du sitemap
+    const sitemapContent = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
+        http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
+
+${sitemapUrls.map(url => `  <url>
+    <loc>${siteUrl}${url.loc}</loc>${url.lastmod ? `
+    <lastmod>${url.lastmod}</lastmod>` : ''}${url.changefreq ? `
+    <changefreq>${url.changefreq}</changefreq>` : ''}${url.priority ? `
+    <priority>${url.priority}</priority>` : ''}
+  </url>`).join('\n')}
+
+</urlset>`;
+
+    // Créer le dossier public s'il n'existe pas
+    const publicDir = path.join(process.cwd(), 'public');
+    if (!fs.existsSync(publicDir)) {
+      fs.mkdirSync(publicDir, { recursive: true });
+    }
+
+    // Écrire le fichier sitemap.xml
+    const sitemapPath = path.join(publicDir, 'sitemap.xml');
+    fs.writeFileSync(sitemapPath, sitemapContent, 'utf8');
+
+    console.log(`✅ Sitemap généré avec succès: ${sitemapUrls.length} URLs`);
+    console.log(`📁 Fichier créé: ${sitemapPath}`);
+
+    // Générer aussi un sitemap index si nécessaire (pour les gros sites)
+    if (sitemapUrls.length > 50000) {
+      console.warn('⚠️ Plus de 50 000 URLs détectées. Considérez créer un sitemap index.');
+    }
+
+  } catch (error) {
+    console.error('❌ Erreur lors de la génération du sitemap:', error);
+    process.exit(1);
+  }
+}
+
+// Exécuter la génération si appelé directement
+if (import.meta.url === `file://${process.argv[1]}`) {
+  generateSitemap();
+}
+
+export { generateSitemap };

@@ -1,23 +1,28 @@
-User-agent: *
+# Robots.txt for IKIGAÏ Market
+# https://ikigai-market.vercel.app/robots.txt
 
-# Pages publiques
+User-agent: *
 Allow: /
-Allow: /categories
-Allow: /category/*
-Allow: /product/*
+
+# Allow crawling of main pages
+Allow: /catalog
 Allow: /promotions
 Allow: /contact
+Allow: /login
+Allow: /register
 
-# Pages privées
+# Disallow admin and private areas
 Disallow: /admin
-Disallow: /admin/*
 Disallow: /account
 Disallow: /cart
 Disallow: /checkout
-Disallow: /login
-Disallow: /register
-Disallow: /reset-password
-Disallow: /wishlist
-Disallow: /order/*
+Disallow: /order/
 
-Sitemap: https://example.com/sitemap.xml
+# Disallow API endpoints
+Disallow: /api/
+
+# Sitemap
+Sitemap: https://ikigai-market.vercel.app/sitemap.xml
+
+# Crawl delay (optional)
+Crawl-delay: 1

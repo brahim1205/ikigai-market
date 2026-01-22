@@ -1,263 +1,308 @@
-# Guide de contribution - IKIGAÏ Market
+# 🤝 Guide de Contribution - IKIGAÏ Market Frontend
 
-Bienvenue ! Nous sommes ravis que vous souhaitiez contribuer à IKIGAÏ Market. Ce guide explique comment participer au développement de ce projet e-commerce moderne.
+Bienvenue dans le guide de contribution pour IKIGAÏ Market ! Nous sommes ravis que vous souhaitiez contribuer à notre plateforme e-commerce.
 
 ## 📋 Table des matières
 
 - [Code de conduite](#code-de-conduite)
 - [Comment contribuer](#comment-contribuer)
 - [Configuration de l'environnement](#configuration-de-lenvironnement)
-- [Workflow de développement](#workflow-de-développement)
-- [Standards de code](#standards-de-code)
+- [Structure du projet](#structure-du-projet)
+- [Standards de développement](#standards-de-développement)
 - [Tests](#tests)
 - [Pull Requests](#pull-requests)
 - [Reporting des bugs](#reporting-des-bugs)
 
 ## 🤝 Code de conduite
 
-Ce projet suit un code de conduite pour assurer un environnement inclusif et respectueux. En participant, vous acceptez de :
+Ce projet suit un code de conduite pour assurer un environnement accueillant pour tous. En participant, vous acceptez de :
 
-- Traiter tous les participants avec respect
-- Utiliser un langage inclusif et non offensant
-- Accepter la responsabilité de vos actions
-- Montrer de l'empathie envers les autres
-- Aider à résoudre les conflits de manière constructive
+- Respecter tous les contributeurs
+- Utiliser un langage inclusif et bienveillant
+- Accepter les feedbacks constructifs
+- Se concentrer sur ce qui est meilleur pour la communauté
 
 ## 🚀 Comment contribuer
 
 ### Types de contributions
 
-- **🐛 Corrections de bugs** : Signaler et corriger des problèmes
-- **✨ Nouvelles fonctionnalités** : Ajouter des fonctionnalités demandées
-- **📚 Documentation** : Améliorer la documentation
-- **🎨 UI/UX** : Améliorer l'interface utilisateur
-- **⚡ Performance** : Optimisations et améliorations de performance
-- **🔧 Maintenance** : Mise à jour des dépendances, refactoring
+1. **🐛 Corrections de bugs** : Signaler et corriger des bugs
+2. **✨ Nouvelles fonctionnalités** : Ajouter des fonctionnalités
+3. **📚 Documentation** : Améliorer la documentation
+4. **🎨 UI/UX** : Améliorer l'interface utilisateur
+5. **⚡ Performance** : Optimisations de performance
+6. **🔧 Maintenance** : Améliorer la maintenabilité du code
 
-### Premiers pas
+### Processus de contribution
 
 1. **Fork** le repository
 2. **Clone** votre fork localement
-3. Créez une **branche feature** (`git checkout -b feature/ma-fonctionnalite`)
-4. **Commit** vos changements (`git commit -m 'Ajout de ma fonctionnalité'`)
-5. **Push** vers votre fork (`git push origin feature/ma-fonctionnalite`)
-6. Ouvrez une **Pull Request**
+3. **Créez une branche** pour votre contribution
+4. **Développez** votre fonctionnalité/correction
+5. **Testez** vos changements
+6. **Commitez** avec des messages clairs
+7. **Push** vers votre fork
+8. **Créez une Pull Request**
 
 ## 🛠️ Configuration de l'environnement
 
 ### Prérequis
 
-- Node.js 18+ et npm
-- Git
-- Un éditeur de code (VS Code recommandé)
-- Compte Supabase (pour la base de données)
+- **Node.js** : Version 18+ (recommandé 20+)
+- **npm** : Version 8+ (inclus avec Node.js)
+- **Git** : Pour le contrôle de version
 
 ### Installation
 
 ```bash
 # Cloner le repository
-git clone https://github.com/your-username/ikigaimarket.git
-cd ikigaimarket
+git clone https://github.com/votre-username/ikigai-market-frontend.git
+cd ikigai-market-frontend
 
 # Installer les dépendances
 npm install
 
-# Copier le fichier d'environnement
-cp .env.example .env
-
-# Remplir les variables d'environnement (voir README.md)
-# ... configuration Supabase, Stripe, etc.
+# Configurer les variables d'environnement
+cp .env.example .env.local
+# Éditer .env.local avec vos valeurs
 
 # Démarrer le serveur de développement
 npm run dev
 ```
 
-### Extensions VS Code recommandées
+### Variables d'environnement
 
-- **ESLint** : Lint automatique du code
-- **Prettier** : Formatage automatique
-- **TypeScript Importer** : Import automatique des types
-- **Tailwind CSS IntelliSense** : Autocomplétion Tailwind
-- **Auto Rename Tag** : Renommage automatique des balises
+Créer un fichier `.env.local` avec :
 
-## 🔄 Workflow de développement
+```env
+# API Configuration
+VITE_API_URL=http://localhost:5000/
+VITE_API_BASE_URL=http://localhost:5000/api/v1
 
-### Branches
+# Site Configuration
+VITE_SITE_URL=http://localhost:3001
 
-- `main` : Branche principale (production)
-- `develop` : Branche de développement
-- `feature/*` : Nouvelles fonctionnalités
-- `bugfix/*` : Corrections de bugs
-- `hotfix/*` : Corrections urgentes
-
-### Commits
-
-Utilisez des messages de commit clairs et descriptifs :
-
-```bash
-# Bon exemple
-git commit -m "feat: ajouter validation du panier avant checkout"
-
-# Mauvais exemple
-git commit -m "fix bug"
+# Autres variables selon vos besoins
 ```
 
-**Format recommandé** : `type(scope): description`
+## 🏗️ Structure du projet
 
-Types :
+```
+ikigaifrontend/
+├── public/                 # Assets statiques
+│   ├── robots.txt         # Configuration SEO
+│   └── sitemap.xml        # Sitemap généré
+├── src/
+│   ├── components/        # Composants réutilisables
+│   │   ├── ui/           # Bibliothèque de composants de base
+│   │   └── admin/        # Composants d'administration
+│   ├── pages/            # Pages de l'application
+│   ├── services/         # Services API
+│   ├── store/            # Gestion d'état (Zustand)
+│   ├── hooks/            # Hooks personnalisés
+│   ├── lib/              # Utilitaires
+│   ├── i18n/             # Internationalisation
+│   ├── router/           # Configuration du routage
+│   └── test/             # Tests et configuration
+├── e2e/                  # Tests end-to-end
+└── docs/                 # Documentation
+```
 
-- `feat` : Nouvelle fonctionnalité
-- `fix` : Correction de bug
-- `docs` : Documentation
-- `style` : Formatage/style
-- `refactor` : Refactorisation
-- `test` : Tests
-- `chore` : Maintenance
+## 📏 Standards de développement
 
-### Pull Requests
+### Code Style
 
-1. **Titre descriptif** : Expliquez clairement ce que fait la PR
-2. **Description détaillée** : Décrivez les changements et pourquoi ils sont nécessaires
-3. **Tests** : Assurez-vous que tous les tests passent
-4. **Screenshots** : Pour les changements UI
-5. **Breaking changes** : Mentionnez les changements cassants
+- **TypeScript strict** : Utilisation obligatoire de TypeScript
+- **ESLint + Prettier** : Formatage automatique du code
+- **Conventional Commits** : Messages de commit structurés
 
-## 📏 Standards de code
+### Linting et formatage
 
-### TypeScript
+```bash
+# Vérifier le code
+npm run lint
 
-- Utilisez des types explicites plutôt que `any`
-- Préférez les interfaces aux types pour les objets complexes
-- Utilisez les types utilitaires de TypeScript
+# Corriger automatiquement
+npm run lint:fix
+
+# Formater le code
+npm run format
+```
+
+### Types TypeScript
+
+- Utiliser des types explicites plutôt que `any`
+- Créer des interfaces pour les objets complexes
+- Utiliser des types utilitaires quand approprié
 
 ```typescript
 // ✅ Bon
-interface User {
-  id: string;
+interface Product {
+  id: number;
   name: string;
-  email: string;
+  price: number;
 }
 
 // ❌ Éviter
-type User = any;
+interface Product {
+  id: any;
+  name: any;
+  price: any;
+}
 ```
 
-### React
+### Nommage des composants
 
-- Utilisez des hooks fonctionnels
-- Préférez les custom hooks pour la logique réutilisable
-- Utilisez `useCallback` et `useMemo` pour optimiser les performances
+- **PascalCase** pour les noms de composants
+- **camelCase** pour les props et variables
+- **kebab-case** pour les fichiers
 
 ```typescript
 // ✅ Bon
-const handleSubmit = useCallback((data: FormData) => {
-  // logique
-}, []);
+interface ProductCardProps {
+  product: Product;
+  onAddToCart: (id: number) => void;
+}
 
 // ❌ Éviter
-const handleSubmit = (data: FormData) => {
-  // logique
-};
+interface productCardProps {
+  Product: Product;
+  onaddtocart: (id: number) => void;
+}
 ```
-
-### Styling
-
-- Utilisez Tailwind CSS pour le styling
-- Suivez la convention de nommage BEM-like
-- Utilisez les classes utilitaires de Tailwind
-
-```html
-<!-- ✅ Bon -->
-<button className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg transition-colors">
-  Bouton
-</button>
-
-<!-- ❌ Éviter -->
-<button style={{ backgroundColor: 'orange' }}>
-  Bouton
-</button>
-```
-
-### Nommage des fichiers
-
-- **Composants** : `PascalCase` (ex: `ProductCard.tsx`)
-- **Hooks** : `camelCase` avec préfixe `use` (ex: `useCartStore.ts`)
-- **Utilitaires** : `camelCase` (ex: `formatPrice.ts`)
-- **Pages** : `kebab-case` (ex: `product-detail.tsx`)
 
 ## 🧪 Tests
 
-### Configuration
-
-Le projet utilise Vitest et React Testing Library.
+### Exécution des tests
 
 ```bash
-# Lancer tous les tests
-npm run test
+# Tests unitaires
+npm run test:run
 
-# Tests en mode watch
-npm run test:watch
-
-# Couverture des tests
+# Tests avec couverture
 npm run test:coverage
+
+# Tests E2E
+npm run test:e2e
+
+# Tous les tests
+npm run test:all
 ```
 
-### Écriture des tests
+### Écriture de tests
 
-- Testez les composants UI avec React Testing Library
-- Testez les hooks avec des tests d'intégration
-- Mockez les appels API externes
+- **Tests unitaires** : Pour les composants et hooks
+- **Tests d'intégration** : Pour les interactions complexes
+- **Tests E2E** : Pour les parcours utilisateur complets
 
 ```typescript
-// Exemple de test de composant
-import { render, screen, fireEvent } from "@testing-library/react";
-import { Button } from "./Button";
+// Exemple de test unitaire
+import { render, screen } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+import ProductCard from './ProductCard';
 
-test("renders button with text", () => {
-  render(<Button>Click me</Button>);
-  expect(screen.getByText("Click me")).toBeInTheDocument();
+describe('ProductCard', () => {
+  it('renders product information correctly', () => {
+    const product = { id: 1, name: 'Test Product', price: 100 };
+    render(<ProductCard product={product} onAddToCart={() => {}} />);
+
+    expect(screen.getByText('Test Product')).toBeInTheDocument();
+  });
 });
 ```
+
+### Couverture de code
+
+- **Objectif** : 70% minimum pour chaque métrique
+- **Branches** : Logique conditionnelle
+- **Fonctions** : Toutes les fonctions exportées
+- **Lignes** : Code exécutable
+
+## 🔄 Pull Requests
+
+### Création d'une PR
+
+1. **Titre clair et descriptif**
+2. **Description détaillée** :
+   - Problème résolu
+   - Solution implémentée
+   - Tests ajoutés
+   - Breaking changes éventuels
+
+3. **Labels appropriés** :
+   - `bug` : Correction de bug
+   - `feature` : Nouvelle fonctionnalité
+   - `documentation` : Documentation
+   - `refactor` : Refactorisation
+   - `test` : Tests
+
+### Checklist PR
+
+- [ ] Tests passent localement
+- [ ] Code respecte les standards ESLint
+- [ ] Types TypeScript corrects
+- [ ] Documentation mise à jour si nécessaire
+- [ ] Breaking changes documentés
+- [ ] Tests de régression ajoutés
+
+### Review Process
+
+1. **Auto-review** : Vérifier son propre code
+2. **Peer review** : Au moins un reviewer
+3. **CI checks** : Tous les tests passent
+4. **Merge** : Squash and merge avec message conventionnel
 
 ## 🐛 Reporting des bugs
 
 ### Template de bug report
 
-**Titre** : Description claire et concise du problème
+```markdown
+## Description
+Description claire et concise du bug
 
-**Description** :
+## Reproduction
+Étapes pour reproduire :
+1. Aller sur '...'
+2. Cliquer sur '....'
+3. Voir l'erreur
 
-- Étapes pour reproduire
-- Comportement attendu
-- Comportement actuel
-- Screenshots si applicable
-- Environnement (OS, navigateur, version)
+## Comportement attendu
+Description de ce qui devrait se passer
 
-**Exemple** :
+## Screenshots
+Si applicable, ajouter des captures d'écran
 
-```
-Titre: Le bouton "Ajouter au panier" ne fonctionne pas sur mobile
+## Environnement
+- OS: [e.g. Windows 10]
+- Browser: [e.g. Chrome 91]
+- Version: [e.g. 1.0.0]
 
-Description:
-1. Aller sur la page produit
-2. Cliquer sur "Ajouter au panier"
-3. Rien ne se passe
-
-Attendu: L'article devrait être ajouté au panier
-Actuel: Aucune action
-
-Navigateur: Chrome 120, Mobile
+## Contexte supplémentaire
+Toute information supplémentaire
 ```
 
 ## 📚 Ressources
 
-- [Documentation React](https://react.dev/)
-- [Guide TypeScript](https://www.typescriptlang.org/docs/)
-- [Documentation Tailwind CSS](https://tailwindcss.com/docs)
-- [Guide Supabase](https://supabase.com/docs)
+### Documentation utile
+
+- [React Documentation](https://react.dev)
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/)
+- [Vitest Documentation](https://vitest.dev)
+- [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
+
+### Outils recommandés
+
+- **VS Code** : Éditeur recommandé
+- **Extensions** :
+  - TypeScript and JavaScript Language Features
+  - ESLint
+  - Prettier
+  - React Extension Pack
 
 ## 🙏 Remerciements
 
-Merci de contribuer à IKIGAÏ Market ! Votre temps et vos efforts sont très appréciés.
+Merci de contribuer à IKIGAÏ Market ! Votre temps et expertise sont précieux pour nous.
 
-Pour toute question, n'hésitez pas à ouvrir une issue ou contacter les mainteneurs.
+---
+
+*Ce guide est évolutif. N'hésitez pas à proposer des améliorations !*

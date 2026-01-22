@@ -21,6 +21,27 @@ export default defineConfig(({ command, mode }) => ({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json', 'html'],
+      exclude: [
+        'node_modules/',
+        'src/test/',
+        '**/*.d.ts',
+        '**/*.config.*',
+        '**/index.ts',
+        'src/main.tsx',
+        'src/vite-env.d.ts',
+      ],
+      thresholds: {
+        global: {
+          branches: 70,
+          functions: 70,
+          lines: 70,
+          statements: 70,
+        },
+      },
+    },
   },
   define: {
     __BASE_PATH__: JSON.stringify(base),
@@ -153,6 +174,27 @@ export default defineConfig(({ command, mode }) => ({
   build: {
     outDir: "dist",
     sourcemap: mode === 'development',
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          // Séparer les gros chunks
+          vendor: ['react', 'react-dom', 'react-router-dom'],
+          ui: ['lucide-react', 'recharts'],
+          utils: ['zod', 'zustand', 'i18next'],
+          // Chunk séparé pour les pages admin (lazy loaded)
+          admin: ['./src/pages/admin'],
+        },
+        // Noms de fichiers optimisés
+        chunkFileNames: 'assets/[name]-[hash].js',
+        entryFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: 'assets/[name]-[hash].[ext]',
+      },
+    },
+    // Optimisations de build
+    target: 'esnext',
+    minify: 'esbuild',
+    cssCodeSplit: true,
+    reportCompressedSize: false, // Désactivé pour les builds CI
   },
 
   resolve: {
