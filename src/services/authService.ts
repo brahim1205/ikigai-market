@@ -171,7 +171,7 @@ class AuthService {
 
   // Login
   async login(credentials: LoginRequest): Promise<LoginResponse> {
-    const response = await this.request<LoginResponse>('/login', {
+    const response = await this.request<LoginResponse>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
@@ -185,7 +185,7 @@ class AuthService {
 
   // Register
   async register(userData: RegisterRequest): Promise<RegisterResponse> {
-    const response = await this.request<RegisterResponse>('/register', {
+    const response = await this.request<RegisterResponse>('/auth/register', {
       method: 'POST',
       body: JSON.stringify(userData),
     });
@@ -201,14 +201,14 @@ class AuthService {
   async logout(): Promise<void> {
     // Le refresh token devrait être envoyé dans les headers ou body selon l'implémentation backend
     // Pour l'instant, on fait une requête simple
-    await this.request('/logout', {
+    await this.request('/auth/logout', {
       method: 'POST',
     });
   }
 
   // Refresh token
   async refreshToken(): Promise<AuthTokens> {
-    const response = await this.request<{ user: User; tokens: AuthTokens }>('/refresh', {
+    const response = await this.request<{ user: User; tokens: AuthTokens }>('/auth/refresh', {
       method: 'POST',
     });
 
