@@ -42,6 +42,7 @@ export async function apiRequest<T>(
         ...(accessToken && { 'Authorization': `Bearer ${accessToken}` }),
         ...fetchOptions.headers,
       },
+      credentials: 'include', // Required for cross-origin cookies
       signal: controller.signal,
     });
 
