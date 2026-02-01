@@ -5,7 +5,7 @@ const promotions = [
   {
     id: 1,
     title: 'Livraison Gratuite',
-    subtitle: 'Pour toute commande supérieure à 50€',
+    subtitle: 'Pour toute commande supérieure à 30.000fcfa',
     image: 'https://readdy.ai/api/search-image?query=delivery%20truck%20fast%20shipping%20service%20clean%20modern%20white%20background%20professional%20logistics%20transportation%20illustration%20vibrant%20colors%20efficient%20delivery%20concept&width=1200&height=400&seq=promo1&orientation=landscape',
     bgColor: 'from-teal-500 to-teal-600'
   },

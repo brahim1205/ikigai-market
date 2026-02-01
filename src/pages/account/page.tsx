@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
+import { usePopup } from '@/hooks/usePopup';
 import SEOHead from '../../components/SEOHead';
 import CommonNavbar from '../../components/CommonNavbar';
 
 export default function AccountPage() {
   const { user, signOut, loading: authLoading, initialized } = useAuthStore();
+  const { showInfo, showError } = usePopup();
   const navigate = useNavigate();
   const [cartItemsCount] = useState(0);
   const [activeTab, setActiveTab] = useState('profile');
@@ -50,7 +52,7 @@ export default function AccountPage() {
         country: 'France'
       });
     } catch (err) {
-      console.error('Erreur:', err);
+      // Error silently ignored;
     }
   }, [user]);
 
@@ -66,7 +68,7 @@ export default function AccountPage() {
 
     setOrdersLoading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = useAuthStore.getState().accessToken;
       if (!token) return;
 
       const response = await fetch('/api/v1/orders/my-orders', {
@@ -83,7 +85,7 @@ export default function AccountPage() {
       const data = await response.json();
       setOrders(data.data || []);
     } catch (error) {
-      console.error('Erreur lors du chargement des commandes:', error);
+      // Error silently ignored;
     } finally {
       setOrdersLoading(false);
     }
@@ -142,11 +144,9 @@ export default function AccountPage() {
 
     setLoading(true);
     try {
-      // TODO: Implement profile saving to backend API
-      alert('Fonctionnalité de mise à jour du profil à implémenter');
+      showInfo('Information', 'Fonctionnalité de mise à jour du profil en cours de développement');
     } catch (err: any) {
-      console.error('Erreur lors de la sauvegarde:', err);
-      alert('Erreur lors de la mise à jour du profil');
+      showError('Erreur', 'Une erreur est survenue lors de la mise à jour du profil');
     } finally {
       setLoading(false);
     }
@@ -158,7 +158,7 @@ export default function AccountPage() {
       setShowLogoutModal(false);
       navigate('/');
     } catch (err) {
-      console.error('Erreur lors de la déconnexion:', err);
+      // Error silently ignored;
     }
   };
 

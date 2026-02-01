@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
+import { usePopup } from '../hooks/usePopup';
 
 export function useAdminCheck() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuthStore();
+  const { showError } = usePopup();
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -18,7 +20,7 @@ export function useAdminCheck() {
       try {
         // Vérification frontend uniquement - utiliser le rôle du user depuis le store
         if (user.role !== 'ADMIN') {
-          alert('⛔ Accès refusé : Vous n\'êtes pas administrateur');
+          showError('Accès refusé', 'Vous n\'êtes pas administrateur');
           navigate('/');
           return;
         }

@@ -6,18 +6,25 @@ import logo from '../../assets/images/logo.png';
 export default function LoginPage() {
   const navigate = useNavigate();
   const { signIn, loading } = useAuthStore();
-  const [phone, setPhone] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
-  const [errors, setErrors] = useState({ phone: '', password: '', general: '' });
+  const [errors, setErrors] = useState({ identifier: '', password: '', general: '' });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrors({ phone: '', password: '', general: '' });
+    setErrors({ identifier: '', password: '', general: '' });
 
+    // Déterminer si c'est un email ou un téléphone
+    const isEmail = identifier.includes('@');
+    
     try {
-      const { error: signInError } = await signIn(phone, password);
+      const { error: signInError } = await signIn(
+        isEmail ? '' : identifier,  // phone (vide si email)
+        password,
+        isEmail ? identifier : undefined  // email (undefined si phone)
+      );
 
       if (signInError) throw signInError;
 
@@ -28,11 +35,8 @@ export default function LoginPage() {
           case 'ADMIN':
             navigate('/admin');
             break;
-          case 'USER':
-            navigate('/account');
-            break;
-          case 'MANAGER':
-            navigate('/admin'); // Pour l'instant, manager utilise admin
+          case 'CLIENT':
+            navigate('/');
             break;
           default:
             navigate('/unauthorized');
@@ -42,18 +46,16 @@ export default function LoginPage() {
         navigate('/unauthorized');
       }
     } catch (err: any) {
-      console.log('Erreur de connexion:', err.message);
       // Gérer les erreurs de champ
       if (err.fieldErrors && Object.keys(err.fieldErrors).length > 0) {
         setErrors({
-          phone: err.fieldErrors.phone || '',
+          identifier: err.fieldErrors.phone || err.fieldErrors.email || '',
           password: err.fieldErrors.password || '',
           general: ''
         });
       } else {
-        // Erreur globale - afficher dans le formulaire
         setErrors({
-          phone: '',
+          identifier: '',
           password: '',
           general: err.message || 'Erreur lors de la connexion'
         });
@@ -68,15 +70,15 @@ export default function LoginPage() {
 
       <div className="w-full max-w-md">
         {/* Logo Section */}
-        <div className="text-center mb-6">
+        <div className="text-center">
           <Link to="/" className="inline-block">
             <img
               src={logo}
               alt="IKIGAÏ Market"
-              className="h-24 w-auto mx-auto mb-4 hover:scale-105 transition-transform duration-300"
+              className="h-24 w-auto mx-auto hover:scale-105 transition-transform duration-300"
             />
           </Link>
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">Bienvenue !</h1>
+          <h1 className="text-3xl font-bold text-gray-800">Bienvenue !</h1>
           <p className="text-gray-600">Connectez-vous à votre compte</p>
         </div>
 
@@ -91,27 +93,27 @@ export default function LoginPage() {
             </div>
           )}
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Phone */}
+            {/* Email ou Téléphone */}
             <div>
-              <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
-                Numéro de téléphone
+              <label htmlFor="identifier" className="block text-sm font-medium text-gray-700 mb-2">
+                Email ou Numéro de téléphone
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <i className="ri-phone-line text-gray-400"></i>
+                  <i className="ri-mail-line text-gray-400"></i>
                 </div>
                 <input
-                  type="tel"
-                  id="phone"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  type="text"
+                  id="identifier"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
                   className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent transition-all"
                   placeholder="+221 XX XXX XX XX"
                   disabled={loading}
                 />
               </div>
-              {errors.phone && (
-                <p className="mt-1 text-sm text-red-600">{errors.phone}</p>
+              {errors.identifier && (
+                <p className="mt-1 text-sm text-red-600">{errors.identifier}</p>
               )}
             </div>
 

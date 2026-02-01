@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCartStore } from 'store/useCartStore';
 import { useAuthStore } from 'store/useAuthStore';
+import { usePopup } from '@/hooks/usePopup';
+import { apiRequest } from 'lib/apiClient';
 import SEOHead from 'components/SEOHead';
 import CommonNavbar from 'components/CommonNavbar';
 import Footer from 'pages/home/components/Footer';
@@ -10,6 +12,7 @@ export default function CheckoutPage() {
   const navigate = useNavigate();
   const { items: cart, getTotalPrice, clearCart } = useCartStore();
   const { user } = useAuthStore();
+  const { showError } = usePopup();
 
   const [cartItemsCount] = useState(3);
   const [paymentMethod, setPaymentMethod] = useState('orange_money');
@@ -19,17 +22,51 @@ export default function CheckoutPage() {
 
   const [formData, setFormData] = useState({
     deliveryOption: false,
-    latitude: 0,
-    longitude: 0,
+    deliveryZone: '',
     deliveryAddress: '',
     deliveryNotes: ''
   });
 
+  const [promoCode, setPromoCode] = useState('');
+  const [appliedPromoCode, setAppliedPromoCode] = useState<{
+    code: string;
+    discount_amount: number;
+    final_amount: number;
+  } | null>(null);
+  const [promoCodeError, setPromoCodeError] = useState('');
+
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const subtotal = getTotalPrice();
-  const deliveryFee = formData.deliveryOption ? 3000 : 0; // 3000 FCFA pour la livraison à domicile
-  const total = subtotal + deliveryFee;
+
+  // Calcul dynamique des frais de livraison basé sur la zone sélectionnée
+  const getDeliveryFee = () => {
+    if (!formData.deliveryOption || !formData.deliveryZone) return 0;
+
+    const zones: Record<string, number> = {
+      'guediawaye': 1000,
+      'parcelle': 1500,
+      'pikine': 1500,
+      'apixe': 1500,
+      'keur massar': 2000,
+      'sacré cœur': 2000,
+      'mariste': 2500,
+      'diamaguene': 2500,
+      'petit mbao': 2500,
+      'sicap mbao': 3000,
+      'centre ville': 3000,
+      'rufisque': 3000,
+      'diamniadio': 3500,
+      'autre': 3000,
+    };
+
+    return zones[formData.deliveryZone.toLowerCase()] || 3000;
+  };
+
+  const deliveryFee = getDeliveryFee();
+  const subtotalWithDelivery = subtotal + deliveryFee;
+  const discountAmount = appliedPromoCode?.discount_amount || 0;
+  const total = subtotalWithDelivery - discountAmount;
   const minimumOrder = 1000; // Minimum 1000 FCFA
 
   const handleInputChange = (field: string, value: string | boolean) => {
@@ -47,6 +84,39 @@ export default function CheckoutPage() {
     }
   };
 
+  const handleApplyPromoCode = async () => {
+    if (!promoCode.trim()) {
+      setPromoCodeError('Veuillez saisir un code promo');
+      return;
+    }
+
+    try {
+      setPromoCodeError('');
+      const response: any = await apiRequest('/client/promo-codes/validate', {
+        method: 'POST',
+        body: JSON.stringify({
+          code: promoCode.trim(),
+          order_amount: subtotalWithDelivery
+        })
+      });
+
+      setAppliedPromoCode({
+        code: response.data.promo_code.code,
+        discount_amount: response.data.discount_amount,
+        final_amount: response.data.final_amount
+      });
+    } catch (error: any) {
+      setPromoCodeError(error.message || 'Code promo invalide');
+      setAppliedPromoCode(null);
+    }
+  };
+
+  const handleRemovePromoCode = () => {
+    setPromoCode('');
+    setAppliedPromoCode(null);
+    setPromoCodeError('');
+  };
+
   const getCurrentLocation = () => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
@@ -58,7 +128,7 @@ export default function CheckoutPage() {
           }));
         },
         (error) => {
-          console.error('Erreur de géolocalisation:', error);
+          // Error silently ignored;
           setErrors(prev => ({
             ...prev,
             location: 'Impossible d\'obtenir votre position. Veuillez l\'entrer manuellement.'
@@ -84,8 +154,8 @@ export default function CheckoutPage() {
 
     // Validation de la livraison
     if (formData.deliveryOption) {
-      if (formData.latitude === 0 || formData.longitude === 0) {
-        newErrors.location = 'La géolocalisation est requise pour la livraison';
+      if (!formData.deliveryZone) {
+        newErrors.deliveryZone = 'La zone de livraison est requise';
       }
     }
 
@@ -106,7 +176,7 @@ export default function CheckoutPage() {
 
     // Vérifier le montant minimum de commande
     if (total < minimumOrder) {
-      alert(`Le montant minimum de commande est de ${minimumOrder.toLocaleString()} CFA. Votre total actuel est de ${total.toLocaleString()} CFA.`);
+      showError('Commande minimum', `Le montant minimum est de ${minimumOrder.toLocaleString()} CFA. Votre total actuel est de ${total.toLocaleString()} CFA.`);
       return;
     }
 
@@ -119,22 +189,15 @@ export default function CheckoutPage() {
     setIsLoading(true);
 
     try {
-      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
-
-      // Créer la commande
-      const orderResponse = await fetch(`${API_BASE}/orders`, {
+      // Créer la commande avec apiRequest (gère automatiquement le refresh des tokens)
+      const orderResponse: any = await apiRequest('/orders', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
         body: JSON.stringify({
           payment_method: paymentMethod,
           delivery_option: formData.deliveryOption,
-          delivery_latitude: formData.deliveryOption ? formData.latitude : undefined,
-          delivery_longitude: formData.deliveryOption ? formData.longitude : undefined,
           delivery_address: formData.deliveryAddress,
           delivery_notes: formData.deliveryNotes,
+          promo_code: appliedPromoCode?.code,
           cart_items: cart.map(item => ({
             product_id: item.product_id,
             product_name: item.product_name,
@@ -144,46 +207,28 @@ export default function CheckoutPage() {
         })
       });
 
-      if (!orderResponse.ok) {
-        const errorData = await orderResponse.json();
-        throw new Error(errorData.error?.message || 'Erreur lors de la création de la commande');
-      }
-
-      const orderData = await orderResponse.json();
-      const createdOrderId = orderData.data.id;
+      const createdOrderId = orderResponse.data.id;
       setOrderId(createdOrderId);
 
-      // Initialiser le paiement
-      const paymentResponse = await fetch(`${API_BASE}/payments/initialize`, {
+      // Initialiser le paiement avec apiRequest (gère automatiquement le refresh des tokens)
+      const paymentResponse: any = await apiRequest('/payments/initialize', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
         body: JSON.stringify({
           order_id: createdOrderId,
           payment_method: paymentMethod
         })
       });
 
-      if (!paymentResponse.ok) {
-        const errorData = await paymentResponse.json();
-        throw new Error(errorData.error?.message || 'Erreur lors de l\'initialisation du paiement');
-      }
-
-      const paymentData = await paymentResponse.json();
-
       // Rediriger vers l'URL de paiement ou afficher le succès
-      if (paymentData.data.payment_url) {
-        window.location.href = paymentData.data.payment_url;
+      if (paymentResponse.data.payment_url) {
+        window.location.href = paymentResponse.data.payment_url;
       } else {
         // Pour paiement à la livraison
         clearCart();
         setShowSuccessModal(true);
       }
     } catch (error: any) {
-      console.error('Erreur lors de la commande:', error);
-      alert('Erreur: ' + error.message);
+      showError('Erreur', error.message || 'Une erreur est survenue lors de la création de la commande');
     } finally {
       setIsLoading(false);
     }
@@ -269,7 +314,29 @@ export default function CheckoutPage() {
                         <div className="flex-1">
                           <div className="flex items-center justify-between">
                             <span className="font-medium text-gray-800">Livraison à domicile</span>
-                            <span className="text-sm font-semibold text-[#FE7C04]">+3000 FCFA</span>
+                            {formData.deliveryZone && (
+                              <span className="text-sm font-semibold text-[#FE7C04]">
+                                +{(() => {
+                                  const zones: Record<string, number> = {
+                                    'guediawaye': 1000,
+                                    'parcelle': 1500,
+                                    'pikine': 1500,
+                                    'apixe': 1500,
+                                    'keur massar': 2000,
+                                    'sacré cœur': 2000,
+                                    'mariste': 2500,
+                                    'diamaguene': 2500,
+                                    'petit mbao': 2500,
+                                    'sicap mbao': 3000,
+                                    'centre ville': 3000,
+                                    'rufisque': 3000,
+                                    'diamniadio': 3500,
+                                    'autre': 3000,
+                                  };
+                                  return zones[formData.deliveryZone.toLowerCase()] || 3000;
+                                })()} FCFA
+                              </span>
+                            )}
                           </div>
                           <p className="text-sm text-gray-600">Livraison dans un délai de 2-3 jours</p>
                         </div>
@@ -286,26 +353,36 @@ export default function CheckoutPage() {
                         <div className="space-y-3">
                           <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">
-                              Géolocalisation <span className="text-red-500">*</span>
+                              Zone de livraison <span className="text-red-500">*</span>
                             </label>
-                            <div className="flex gap-2">
-                              <input
-                                type="text"
-                                value={`${formData.latitude.toFixed(6)}, ${formData.longitude.toFixed(6)}`}
-                                readOnly
-                                className="flex-1 px-4 py-3 border border-gray-300 rounded-lg bg-gray-100 text-sm"
-                                placeholder="Cliquez pour obtenir votre position"
-                              />
-                              <button
-                                type="button"
-                                onClick={getCurrentLocation}
-                                className="px-4 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors"
-                              >
-                                <i className="ri-map-pin-line"></i>
-                              </button>
-                            </div>
-                            {errors.location && (
-                              <p className="text-red-500 text-xs mt-1">{errors.location}</p>
+                            <select
+                              name="deliveryZone"
+                              value={formData.deliveryZone || ''}
+                              onChange={(e) => {
+                                const zone = e.target.value;
+                                handleInputChange('deliveryZone', zone);
+                                handleInputChange('deliveryAddress', zone);
+                              }}
+                              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
+                            >
+                              <option value="">Sélectionnez votre zone</option>
+                              <option value="guediawaye">Guediawaye - 1000 FCFA</option>
+                              <option value="parcelle">Parcelle - 1500 FCFA</option>
+                              <option value="pikine">Pikine - 1500 FCFA</option>
+                              <option value="apixe">Apixe - 1500 FCFA</option>
+                              <option value="keur massar">Keur Massar - 2000 FCFA</option>
+                              <option value="sacré cœur">Sacré Cœur - 2000 FCFA</option>
+                              <option value="mariste">Mariste - 2500 FCFA</option>
+                              <option value="diamaguene">Diamaguene - 2500 FCFA</option>
+                              <option value="petit mbao">Petit Mbao - 2500 FCFA</option>
+                              <option value="sicap mbao">Sicap Mbao - 3000 FCFA</option>
+                              <option value="centre ville">Centre Ville - 3000 FCFA</option>
+                              <option value="rufisque">Rufisque - 3000 FCFA</option>
+                              <option value="diamniadio">Diamniadio - 3500 FCFA</option>
+                              <option value="autre">Autre zone - 3000 FCFA</option>
+                            </select>
+                            {errors.deliveryZone && (
+                              <p className="text-red-500 text-xs mt-1">{errors.deliveryZone}</p>
                             )}
                           </div>
 
@@ -446,6 +523,59 @@ export default function CheckoutPage() {
                     ))}
                   </div>
 
+                  {/* Code promo */}
+                  <div className="border-t border-gray-200 pt-4 mb-4">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-8 h-8 bg-[#FEF1E1] rounded-full flex items-center justify-center">
+                        <i className="ri-coupon-line text-sm text-[#FE7C04]"></i>
+                      </div>
+                      <span className="text-sm font-medium text-gray-700">Code promo</span>
+                    </div>
+
+                    {!appliedPromoCode ? (
+                      <div className="space-y-2">
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={promoCode}
+                            onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                            placeholder="Saisir votre code promo"
+                            className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
+                          />
+                          <button
+                            onClick={handleApplyPromoCode}
+                            className="px-4 py-2 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors text-sm font-medium cursor-pointer"
+                          >
+                            Appliquer
+                          </button>
+                        </div>
+                        {promoCodeError && (
+                          <p className="text-red-500 text-xs">{promoCodeError}</p>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <i className="ri-check-line text-green-600"></i>
+                            <span className="text-sm font-medium text-green-800">
+                              Code {appliedPromoCode.code} appliqué
+                            </span>
+                          </div>
+                          <button
+                            onClick={handleRemovePromoCode}
+                            className="text-red-500 hover:text-red-700 text-sm cursor-pointer"
+                          >
+                            <i className="ri-close-line"></i>
+                          </button>
+                        </div>
+                        <p className="text-xs text-green-600 mt-1">
+                          Économie de {appliedPromoCode.discount_amount.toFixed(0)} FCFA
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
                   <div className="border-t border-gray-200 pt-4 space-y-3 mb-6">
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-600">Sous-total</span>
@@ -457,6 +587,12 @@ export default function CheckoutPage() {
                         {deliveryFee === 0 ? 'Retrait en magasin' : `${deliveryFee.toFixed(0)} FCFA`}
                       </span>
                     </div>
+                    {appliedPromoCode && (
+                      <div className="flex justify-between text-sm text-green-600">
+                        <span>Remise ({appliedPromoCode.code})</span>
+                        <span className="font-medium">-{appliedPromoCode.discount_amount.toFixed(0)} FCFA</span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="border-t border-gray-200 pt-4 mb-6">

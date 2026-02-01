@@ -26,6 +26,7 @@ const AdminCategoriesPage = lazy(() => import('../pages/admin/categories/page'))
 const AdminCustomersPage = lazy(() => import('../pages/admin/customers/page'));
 const AdminPaymentsPage = lazy(() => import('../pages/admin/payments/page'));
 const AdminMarketingPage = lazy(() => import('../pages/admin/marketing/page'));
+const AdminPromoCodesPage = lazy(() => import('../pages/admin/promo-codes/page'));
 const AdminAnalyticsPage = lazy(() => import('../pages/admin/analytics/page'));
 const AdminSettingsPage = lazy(() => import('../pages/admin/settings/page'));
 const NotFoundPage = lazy(() => import('../pages/NotFound'));
@@ -68,7 +69,7 @@ const routes: RouteObject[] = [
   },
   {
     path: '/cart',
-    element: <ProtectedRoute requireAuth><CartPage /></ProtectedRoute>,
+    element: <CartPage />,
   },
   {
     path: '/checkout',
@@ -76,7 +77,7 @@ const routes: RouteObject[] = [
   },
   {
     path: '/wishlist',
-    element: <ProtectedRoute requireAuth><WishlistPage /></ProtectedRoute>,
+    element: <WishlistPage />,
   },
   {
     path: '/product/:id',
@@ -133,6 +134,10 @@ const routes: RouteObject[] = [
       {
         path: 'marketing',
         element: <AdminMarketingPage />,
+      },
+      {
+        path: 'promo-codes',
+        element: <AdminPromoCodesPage />,
       },
       {
         path: 'analytics',

@@ -1,48 +1,10 @@
-
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAdminCheck } from 'lib/useAdminCheck';
-import { AdminLoadingState, AdminTable } from 'components/admin';
+import { useAuthStore } from 'store/useAuthStore';
+import { usePopup } from '../../../hooks/usePopup';
 
-// Mock data pour les clients
-const mockCustomers: Customer[] = [
-  {
-    id: 1,
-    email: 'jean.dupont@email.com',
-    full_name: 'Jean Dupont',
-    phone: '+221 77 123 45 67',
-    created_at: '2024-01-15T10:30:00Z',
-    last_login: '2024-01-20T14:25:00Z',
-    order_count: 5,
-    total_spent: 1250.50,
-    status: 'active'
-  },
-  {
-    id: 2,
-    email: 'marie.martin@email.com',
-    full_name: 'Marie Martin',
-    phone: '+221 76 987 65 43',
-    created_at: '2024-01-12T09:15:00Z',
-    last_login: '2024-01-19T16:45:00Z',
-    order_count: 3,
-    total_spent: 890.75,
-    status: 'active'
-  },
-  {
-    id: 3,
-    email: 'ahmed.diallo@email.com',
-    full_name: 'Ahmed Diallo',
-    phone: '+221 70 555 44 33',
-    created_at: '2024-01-10T11:20:00Z',
-    last_login: null,
-    order_count: 1,
-    total_spent: 245.00,
-    status: 'inactive'
-  }
-];
-
-interface Customer {
-  id: number;
+interface Client {
+  id: string;
   email: string;
   full_name: string;
   phone: string;
@@ -50,84 +12,174 @@ interface Customer {
   last_login: string | null;
   order_count: number;
   total_spent: number;
-  status: 'active' | 'inactive';
+  status: string;
 }
 
+interface ClientsResponse {
+  users: Client[];
+  stats: {
+    totalUsers: number;
+    activeUsers: number;
+    totalOrders: number;
+    totalRevenue: number;
+  };
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    total_pages: number;
+    has_next: boolean;
+    has_prev: boolean;
+  };
+}
 
 export default function AdminCustomersPage() {
   const navigate = useNavigate();
-  const { isAdmin, loading } = useAdminCheck();
-  const [customersLoading, setCustomersLoading] = useState(true);
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('Tous');
+  const { user, loading: authLoading } = useAuthStore();
+  const { showError } = usePopup();
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [stats, setStats] = useState<ClientsResponse['stats']>({
+    totalUsers: 0,
+    activeUsers: 0,
+    totalOrders: 0,
+    totalRevenue: 0
+  });
+  const [pagination, setPagination] = useState<ClientsResponse['pagination']>({
+    page: 1,
+    limit: 20,
+    total: 0,
+    total_pages: 0,
+    has_next: false,
+    has_prev: false
+  });
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
 
-  const statusOptions = ['Tous', 'Actif', 'Inactif'];
-
+  // Vérifier si l'utilisateur est admin
   useEffect(() => {
-    if (isAdmin) {
-      loadCustomers();
+    const checkAdmin = async () => {
+      if (!user) {
+        navigate('/login');
+        return;
+      }
+
+      try {
+        // Vérifier si l'utilisateur a le rôle admin
+        if (user.role !== 'ADMIN') {
+          showError('Accès refusé', 'Vous n\'êtes pas administrateur');
+          navigate('/');
+          return;
+        }
+        setIsAdmin(true);
+      } catch (error) {
+        // Error silently ignored;
+        navigate('/');
+      }
+    };
+
+    if (!authLoading) {
+      checkAdmin();
     }
-  }, [isAdmin]);
+  }, [user, authLoading, navigate]);
 
-  const loadCustomers = async () => {
+  // Charger les clients
+  const loadClients = async (page = 1, searchTerm = '', status = 'all') => {
     try {
-      const token = localStorage.getItem('token');
-      if (!token) return;
+      setLoading(true);
+      const accessToken = useAuthStore.getState().accessToken;
 
-      // Pour l'instant, on utilise des données mockées enrichies
-      // TODO: Implémenter une vraie API pour récupérer les utilisateurs avec leurs stats
-      const mockCustomersWithStats = await Promise.all(
-        mockCustomers.map(async (customer) => {
-          // Simuler le chargement des statistiques de commandes pour chaque client
-          try {
-            const ordersResponse = await fetch(`/api/v1/orders?user_id=${customer.id}`, {
-              headers: { 'Authorization': `Bearer ${token}` }
-            });
+      const params = new URLSearchParams({
+        page: page.toString(),
+        limit: '20',
+        ...(searchTerm && { search: searchTerm }),
+        ...(status !== 'all' && { status })
+      });
 
-            if (ordersResponse.ok) {
-              const ordersData = await ordersResponse.json();
-              const userOrders = ordersData.data || [];
+      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
 
-              return {
-                ...customer,
-                order_count: userOrders.length,
-                total_spent: userOrders.reduce((sum: number, order: any) => sum + order.total, 0)
-              };
-            }
-          } catch (error) {
-            console.error('Erreur chargement stats client:', error);
-          }
+      const response = await fetch(`${API_BASE}/users?${params}`, {
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        }
+      });
 
-          return customer;
-        })
-      );
+      if (!response.ok) {
+        throw new Error('Erreur lors du chargement des clients');
+      }
 
-      setCustomers(mockCustomersWithStats);
-    } catch (err) {
-      console.error('Erreur lors du chargement des clients:', err);
+      const responseData = await response.json();
+
+      // La réponse est encapsulée dans data
+      const data: ClientsResponse = responseData.data || responseData;
+
+      setClients(data.users || []);
+      setStats(data.stats || {
+        totalUsers: 0,
+        activeUsers: 0,
+        totalOrders: 0,
+        totalRevenue: 0
+      });
+      setPagination(data.pagination || {
+        page: 1,
+        limit: 20,
+        total: 0,
+        total_pages: 0,
+        has_next: false,
+        has_prev: false
+      });
+    } catch (error) {
+      // Error silently ignored;
+      showError('Erreur de chargement', 'Impossible de charger la liste des clients');
     } finally {
-      setCustomersLoading(false);
+      setLoading(false);
     }
   };
 
-  const filteredCustomers = customers.filter(customer => {
-    const matchesSearch =
-      customer.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      customer.full_name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus =
-      statusFilter === 'Tous' ||
-      (statusFilter === 'Actif' && customer.status === 'active') ||
-      (statusFilter === 'Inactif' && customer.status === 'inactive');
-    return matchesSearch && matchesStatus;
-  });
+  // Charger les clients au montage du composant
+  useEffect(() => {
+    if (isAdmin) {
+      loadClients();
+    }
+  }, [isAdmin]);
 
-  if (loading) {
-    return <AdminLoadingState message="Chargement..." />;
-  }
+  // Gérer la recherche
+  const handleSearch = () => {
+    loadClients(1, search, statusFilter);
+  };
 
-  if (!isAdmin) {
-    return null;
+  // Gérer le changement de page
+  const handlePageChange = (newPage: number) => {
+    loadClients(newPage, search, statusFilter);
+  };
+
+  // Formater la date
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
+  };
+
+  // Formater le montant
+  const formatAmount = (amount: number) => {
+    return new Intl.NumberFormat('fr-FR', {
+      style: 'currency',
+      currency: 'XOF',
+      minimumFractionDigits: 0
+    }).format(amount);
+  };
+
+  if (authLoading || !isAdmin) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-orange-500"></div>
+      </div>
+    );
   }
 
   return (
@@ -153,7 +205,7 @@ export default function AdminCustomersPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Total clients</p>
-              <p className="text-2xl font-bold text-gray-900">{customers.length}</p>
+              <p className="text-2xl font-bold text-gray-900">{stats.totalUsers}</p>
             </div>
             <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
               <i className="ri-user-line text-2xl text-blue-600"></i>
@@ -165,9 +217,7 @@ export default function AdminCustomersPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Clients actifs</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {customers.filter(c => c.status === 'active').length}
-              </p>
+              <p className="text-2xl font-bold text-gray-900">{stats.activeUsers}</p>
             </div>
             <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
               <i className="ri-check-line text-2xl text-green-600"></i>
@@ -179,9 +229,7 @@ export default function AdminCustomersPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Total commandes</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {customers.reduce((sum, c) => sum + c.order_count, 0)}
-              </p>
+              <p className="text-2xl font-bold text-gray-900">{stats.totalOrders}</p>
             </div>
             <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
               <i className="ri-shopping-bag-line text-2xl text-purple-600"></i>
@@ -193,9 +241,7 @@ export default function AdminCustomersPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">CA total</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {customers.reduce((sum, c) => sum + c.total_spent, 0).toFixed(0)} FCFA
-              </p>
+              <p className="text-2xl font-bold text-gray-900">{formatAmount(stats.totalRevenue)}</p>
             </div>
             <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
               <i className="ri-money-dollar-circle-line text-2xl text-orange-600"></i>
@@ -205,115 +251,211 @@ export default function AdminCustomersPage() {
       </div>
 
       {/* Filtres et recherche */}
-      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-        <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
-          <div className="relative flex-1">
-            <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-lg"></i>
-            <input
-              type="text"
-              placeholder="Rechercher par email ou nom..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
-            />
+      <div className="bg-white shadow rounded-lg mb-6">
+        <div className="px-4 py-5 sm:p-6">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1">
+              <label htmlFor="search" className="sr-only">Rechercher</label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </div>
+                <input
+                  type="text"
+                  name="search"
+                  id="search"
+                  className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                  placeholder="Rechercher par nom, email ou téléphone..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                />
+              </div>
+            </div>
+            <div className="sm:w-48">
+              <label htmlFor="status" className="sr-only">Statut</label>
+              <select
+                id="status"
+                name="status"
+                className="block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="all">Tous les statuts</option>
+                <option value="active">Actif</option>
+                <option value="inactive">Inactif</option>
+              </select>
+            </div>
+            <div>
+              <button
+                onClick={handleSearch}
+                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500"
+              >
+                Rechercher
+              </button>
+            </div>
           </div>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent cursor-pointer">
-            {statusOptions.map(status => (
-              <option key={status} value={status}>{status}</option>
-            ))}
-          </select>
         </div>
       </div>
 
       {/* Table des clients */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        {customersLoading ? (
-          <div className="p-8">
-            <div className="animate-pulse space-y-4">
-              {Array.from({ length: 5 }).map((_, index) => (
-                <div key={index} className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-gray-200 rounded-full"></div>
-                  <div className="flex-1 space-y-2">
-                    <div className="h-4 bg-gray-200 rounded w-1/4"></div>
-                    <div className="h-3 bg-gray-200 rounded w-1/2"></div>
-                  </div>
-                  <div className="w-20 h-8 bg-gray-200 rounded"></div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : filteredCustomers.length === 0 ? (
-          <div className="p-12 text-center">
-            <i className="ri-user-line text-6xl text-gray-300 mb-4"></i>
-            <h3 className="text-xl font-bold text-gray-800 mb-2">Aucun client trouvé</h3>
-            <p className="text-gray-600 mb-6">
-              {searchQuery ? 'Aucun client ne correspond à votre recherche.' : 'Les clients inscrits apparaîtront ici.'}
-            </p>
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="px-6 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-semibold cursor-pointer whitespace-nowrap"
-              >
-                Réinitialiser la recherche
-              </button>
-            )}
+      <div className="bg-white shadow overflow-hidden sm:rounded-md">
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+            <span className="ml-2 text-gray-600">Chargement...</span>
           </div>
         ) : (
-          <AdminTable
-            columns={[
-              { key: 'customer', header: 'Client', render: (_: any, item: any) => (
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-[#FE7C04] rounded-full flex items-center justify-center text-white font-bold">
-                    {item.full_name[0]?.toUpperCase() || item.email[0]?.toUpperCase() || '?'}
-                  </div>
-                  <div>
-                    <div className="text-sm font-medium text-gray-800">{item.full_name || item.email}</div>
-                    <div className="text-xs text-gray-500">{item.email}</div>
-                    {item.phone && (
-                      <div className="text-xs text-gray-400">{item.phone}</div>
-                    )}
-                  </div>
-                </div>
-              )},
-              { key: 'created_at', header: 'Inscription', render: (_: any, item: any) => (
-                <div>
-                  <div className="text-sm text-gray-600">
-                    {new Date(item.created_at).toLocaleDateString('fr-FR')}
-                  </div>
-                  {item.last_login && (
-                    <div className="text-xs text-gray-400">
-                      Dernière connexion: {new Date(item.last_login).toLocaleDateString('fr-FR')}
-                    </div>
-                  )}
-                </div>
-              )},
-              { key: 'orders', header: 'Commandes', render: (_: any, item: any) => (
-                <div className="flex items-center gap-2">
-                  <i className="ri-shopping-bag-line text-gray-400 text-sm"></i>
-                  <span className="text-sm font-semibold text-gray-800">{item.order_count}</span>
-                </div>
-              )},
-              { key: 'total_spent', header: 'Total dépensé', render: (_: any, item: any) => (
-                <span className="text-sm font-semibold text-[#FE7C04]">
-                  {item.total_spent.toFixed(2)} FCFA
-                </span>
-              )},
-              { key: 'status', header: 'Statut', render: (_: any, item: any) => (
-                <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                  item.status === 'active'
-                    ? 'bg-green-100 text-green-800'
-                    : 'bg-gray-100 text-gray-800'
-                }`}>
-                  {item.status === 'active' ? 'Actif' : 'Inactif'}
-                </span>
-              )}
-            ]}
-            data={filteredCustomers}
-          />
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Client
+                  </th>
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Inscription
+                  </th>
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Commandes
+                  </th>
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Total dépensé
+                  </th>
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Statut
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {clients.map((client) => (
+                  <tr key={client.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0 h-10 w-10">
+                          <div className="h-10 w-10 rounded-full bg-gray-300 flex items-center justify-center">
+                            <span className="text-sm font-medium text-gray-700">
+                              {client.full_name ? client.full_name.charAt(0).toUpperCase() : client.email.charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="ml-4">
+                          <div className="text-sm font-medium text-gray-900">
+                            {client.full_name || 'N/A'}
+                          </div>
+                          <div className="text-sm text-gray-500">{client.email}</div>
+                          <div className="text-sm text-gray-500">{client.phone}</div>
+                          {client.last_login && (
+                            <div className="text-xs text-gray-400">
+                              Dernière connexion: {formatDate(client.last_login)}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {formatDate(client.created_at)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {client.order_count}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {formatAmount(client.total_spent)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                        client.status === 'active'
+                          ? 'bg-green-100 text-green-800'
+                          : 'bg-gray-100 text-gray-800'
+                      }`}>
+                        {client.status === 'active' ? 'Actif' : 'Inactif'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Pagination */}
+        {!loading && pagination.total_pages > 1 && (
+          <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+            <div className="flex-1 flex justify-between sm:hidden">
+              <button
+                onClick={() => handlePageChange(pagination.page - 1)}
+                disabled={!pagination.has_prev}
+                className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed"
+              >
+                Précédent
+              </button>
+              <button
+                onClick={() => handlePageChange(pagination.page + 1)}
+                disabled={!pagination.has_next}
+                className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed"
+              >
+                Suivant
+              </button>
+            </div>
+            <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm text-gray-700">
+                  Affichage de{' '}
+                  <span className="font-medium">
+                    {(pagination.page - 1) * pagination.limit + 1}
+                  </span>{' '}
+                  à{' '}
+                  <span className="font-medium">
+                    {Math.min(pagination.page * pagination.limit, pagination.total)}
+                  </span>{' '}
+                  sur{' '}
+                  <span className="font-medium">{pagination.total}</span>{' '}
+                  résultats
+                </p>
+              </div>
+              <div>
+                <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
+                  <button
+                    onClick={() => handlePageChange(pagination.page - 1)}
+                    disabled={!pagination.has_prev}
+                    className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  >
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                    </svg>
+                  </button>
+                  {Array.from({ length: Math.min(5, pagination.total_pages) }, (_, i) => {
+                    const pageNum = Math.max(1, pagination.page - 2) + i;
+                    if (pageNum > pagination.total_pages) return null;
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={() => handlePageChange(pageNum)}
+                        className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
+                          pageNum === pagination.page
+                            ? 'z-10 bg-orange-50 border-orange-500 text-orange-600'
+                            : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
+                  <button
+                    onClick={() => handlePageChange(pagination.page + 1)}
+                    disabled={!pagination.has_next}
+                    className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  >
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                </nav>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </div>

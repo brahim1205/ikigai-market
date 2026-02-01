@@ -21,26 +21,56 @@ const iconMap: Record<string, string> = {
 export default function Categories() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [servicesReady, setServicesReady] = useState(false);
 
+  // Vérifier si les services sont initialisés
   useEffect(() => {
-    const loadCategories = async () => {
+    const initializeServices = async () => {
       try {
+        // Essayer d'initialiser le service de catégories
         const categoryService = getCategoryService();
-        const response = await categoryService.getPublicCategories({
-          limit: 12 // Limiter à 12 catégories pour l'affichage
-        });
-        setCategories(response.data);
+        // Si on arrive ici, le service est initialisé
+        setServicesReady(true);
       } catch (error) {
-        console.error('Erreur lors du chargement des catégories:', error);
-        // En cas d'erreur, utiliser des catégories par défaut
-        setCategories([]);
-      } finally {
-        setLoading(false);
+        // Warning silently ignored;
+        // Réessayer dans 1 seconde
+        setTimeout(() => {
+          try {
+            getCategoryService();
+            setServicesReady(true);
+          } catch (retryError) {
+            // Error silently ignored;
+            setServicesReady(false);
+            setLoading(false);
+          }
+        }, 1000);
       }
     };
 
-    loadCategories();
+    initializeServices();
   }, []);
+
+  useEffect(() => {
+    if (servicesReady) {
+      const loadCategories = async () => {
+        try {
+          const categoryService = getCategoryService();
+          const response = await categoryService.getPublicCategories({
+            limit: 12 // Limiter à 12 catégories pour l'affichage
+          });
+          setCategories(response.data);
+        } catch (error) {
+          // Error silently ignored;
+          // En cas d'erreur, utiliser des catégories par défaut
+          setCategories([]);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      loadCategories();
+    }
+  }, [servicesReady]);
 
   if (loading) {
     return (
@@ -107,7 +137,7 @@ export default function Categories() {
         {categories.map((category) => (
           <a
             key={category.id}
-            href={`/catalog?category=${category.id}`}
+            href={`/catalog?category=${category.slug}`}
             className="group cursor-pointer block"
             title={category.name}
           >

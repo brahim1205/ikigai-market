@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useErrorToast, useSuccessToast } from '../../components/ui/Toast';
-import logo from '../../assets/images/logo.png';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -70,11 +69,8 @@ export default function RegisterPage() {
           case 'ADMIN':
             navigate('/admin');
             break;
-          case 'USER':
+          case 'CLIENT':
             navigate('/account');
-            break;
-          case 'MANAGER':
-            navigate('/admin'); // Pour l'instant, manager utilise admin
             break;
           default:
             navigate('/unauthorized');
@@ -130,16 +126,8 @@ export default function RegisterPage() {
     <div className="h-screen bg-gradient-to-br from-orange-50 via-white to-orange-50 flex items-center justify-center px-4 py-6 overflow-hidden">
       <div className="w-full max-w-md">
         {/* Logo Section */}
-        <div className="text-center mb-4">
-          <Link to="/" className="inline-block">
-            <img
-              src={logo}
-              alt="IKIGAÏ Market"
-              className="h-24 w-auto mx-auto mb-1 hover:scale-105 transition-transform duration-300"
-            />
-          </Link>
-          <h1 className="text-3xl font-bold text-gray-800 mb-0.5">Créer un compte</h1>
-          <p className="text-gray-600">Rejoignez IKIGAÏ Market dès aujourd'hui</p>
+        <div className="text-center">
+          <h1 className="text-3xl font-bold text-gray-800">Créer un compte</h1>
         </div>
 
         {/* Form Card */}
@@ -161,7 +149,7 @@ export default function RegisterPage() {
                   value={formData.fullName}
                   onChange={handleChange}
                   className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent transition-all"
-                  placeholder="Jean Dupont"
+                  placeholder="Modou Diop"
                   disabled={loading}
                 />
               </div>
@@ -186,7 +174,7 @@ export default function RegisterPage() {
                   value={formData.email}
                   onChange={handleChange}
                   className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent transition-all"
-                  placeholder="jean@example.com"
+                  placeholder="ikigai@example.com"
                   disabled={loading}
                 />
               </div>
@@ -342,7 +330,7 @@ export default function RegisterPage() {
         </div>
 
         {/* Back to Home */}
-        <div className="text-center mt-2 mb-18">
+        <div className="text-center mt-4">
           <Link to="/" className="text-sm text-gray-600 hover:text-[#FE7C04] flex items-center justify-center gap-2">
             <i className="ri-arrow-left-line"></i>
             Retour à l'accueil

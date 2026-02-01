@@ -37,6 +37,12 @@ interface AuthState {
   initialized: boolean;
   /** Interval pour le renouvellement automatique des tokens */
   autoRefreshInterval: NodeJS.Timeout | null;
+  /** Compteur de tentatives de connexion ratées */
+  loginAttempts: number;
+  /** Timestamp de la dernière tentative de connexion */
+  lastLoginAttempt: number;
+  /** Timestamp de blocage (rate limiting) */
+  blockedUntil: number;
   /** Définit l'utilisateur dans le store */
   setUser: (user: User | null) => void;
   /** Définit les tokens */
@@ -47,8 +53,12 @@ interface AuthState {
   setInitialized: (initialized: boolean) => void;
   /** Définit l'interval de renouvellement automatique */
   setAutoRefreshInterval: (interval: NodeJS.Timeout | null) => void;
+  /** Définit les compteurs de rate limiting */
+  setLoginAttempts: (attempts: number, timestamp: number, blockedUntil: number) => void;
+  /** Vérifie si l'utilisateur est bloqué par rate limiting */
+  isBlocked: () => boolean;
   /** Connecte un utilisateur */
-  signIn: (phone: string, password: string) => Promise<{ error: ApiError | null }>;
+  signIn: (phone: string, password: string, email?: string) => Promise<{ error: ApiError | null }>;
   /** Crée un nouveau compte utilisateur */
   signUp: (phone: string, password: string, full_name: string, email?: string) => Promise<{ error: ApiError | null; data?: any }>;
   /** Déconnecte l'utilisateur actuel */
@@ -61,6 +71,8 @@ interface AuthState {
   startAutoRefresh: () => void;
   /** Arrête le renouvellement automatique des tokens */
   stopAutoRefresh: () => void;
+  /** Réinitialise le mot de passe */
+  resetPassword: (phone: string) => Promise<{ error: ApiError | null }>;
 }
 
 /**
@@ -74,24 +86,55 @@ export const useAuthStore = create<AuthState>()(
       loading: false,
       initialized: false,
       autoRefreshInterval: null,
+      loginAttempts: 0,
+      lastLoginAttempt: 0,
+      blockedUntil: 0,
 
       setUser: (user) => set({ user }),
       setTokens: (accessToken) => set({ accessToken }),
       setLoading: (loading) => set({ loading }),
       setInitialized: (initialized) => set({ initialized }),
       setAutoRefreshInterval: (interval) => set({ autoRefreshInterval: interval }),
+      setLoginAttempts: (attempts, timestamp, blockedUntil) => set({
+        loginAttempts: attempts,
+        lastLoginAttempt: timestamp,
+        blockedUntil
+      }),
+      isBlocked: () => {
+        const { blockedUntil } = get();
+        return Date.now() < blockedUntil;
+      },
 
       /**
-        * Connecte un utilisateur
+        * Connecte un utilisateur avec protection contre les attaques par force brute
         * @param phone - Numéro de téléphone
         * @param password - Mot de passe
         * @returns Résultat de la connexion
         */
-      signIn: async (phone, password) => {
+      signIn: async (phone, password, email?: string) => {
+        // Vérifier si l'utilisateur est bloqué par rate limiting
+        if (get().isBlocked()) {
+          const remainingTime = Math.ceil((get().blockedUntil - Date.now()) / 1000 / 60);
+          return {
+            error: new ApiError(
+              `Trop de tentatives de connexion. Réessayez dans ${remainingTime} minute(s).`,
+              429
+            )
+          };
+        }
+
         set({ loading: true });
+        const now = Date.now();
 
         try {
-          const loginData = await getAuthService().login({ phone, password });
+          // Envoyer phone ou email selon ce qui est fourni
+          const loginData = await getAuthService().login(
+            email ? { email, password } : { phone, password }
+          );
+
+          // Réinitialiser les compteurs en cas de succès
+          get().setLoginAttempts(0, 0, 0);
+
           set({
             user: loginData.user,
             accessToken: loginData.tokens.accessToken
@@ -102,6 +145,18 @@ export const useAuthStore = create<AuthState>()(
 
           return { error: null };
         } catch (error: any) {
+          // Incrémenter le compteur de tentatives ratées
+          const { loginAttempts, lastLoginAttempt } = get();
+          const newAttempts = loginAttempts + 1;
+
+          // Si plus de 5 tentatives en 15 minutes, bloquer pendant 15 minutes
+          let blockedUntil = 0;
+          if (newAttempts >= 5 && (now - lastLoginAttempt) < 15 * 60 * 1000) {
+            blockedUntil = now + 15 * 60 * 1000; // 15 minutes
+          }
+
+          get().setLoginAttempts(newAttempts, now, blockedUntil);
+
           return { error: error as ApiError };
         } finally {
           set({ loading: false });
@@ -112,18 +167,18 @@ export const useAuthStore = create<AuthState>()(
         * Crée un nouveau compte utilisateur
         * @param phone - Numéro de téléphone
         * @param password - Mot de passe
-        * @param full_name - Nom complet
+        * @param fullName - Nom complet
         * @param email - Email optionnel
         * @returns Résultat de l'inscription
         */
-      signUp: async (phone, password, full_name, email) => {
+      signUp: async (phone, password, fullName, email) => {
         set({ loading: true });
 
         try {
           const registerData = await getAuthService().register({
             phone,
             password,
-            full_name,
+            full_name: fullName,  // Convertir fullName en full_name pour le backend
             email
           });
           set({
@@ -244,6 +299,20 @@ export const useAuthStore = create<AuthState>()(
           set({ autoRefreshInterval: null });
         }
       },
+
+      /**
+        * Réinitialise le mot de passe
+        * @param phone - Numéro de téléphone
+        * @returns Résultat de la réinitialisation
+        */
+      resetPassword: async (phone: string) => {
+        try {
+          await getAuthService().resetPassword(phone);
+          return { error: null };
+        } catch (error: any) {
+          return { error: error as ApiError };
+        }
+      },
     }),
     {
       name: 'auth-storage',
@@ -258,10 +327,10 @@ export const useAuthStore = create<AuthState>()(
 
 /**
  * Initialise l'état d'authentification
- * Récupère l'utilisateur et les tokens depuis le localStorage si disponible
+ * Récupère l'utilisateur depuis le localStorage et restaure la session si valide
  */
 export function initializeAuth() {
-  const { setUser, setTokens, setLoading, setInitialized, refreshAccessToken } = useAuthStore.getState();
+  const { setUser, setTokens, setLoading, setInitialized, startAutoRefresh } = useAuthStore.getState();
 
   // Fonction async pour gérer l'initialisation
   const init = async () => {
@@ -271,13 +340,12 @@ export function initializeAuth() {
       // Récupérer l'utilisateur du localStorage (persisté par Zustand)
       const state = useAuthStore.getState();
 
-      if (state.user && state.accessToken) {
-        // Session persistée, démarrer le renouvellement automatique
-        useAuthStore.getState().startAutoRefresh();
-      } else {
-        // Tokens manquants, nettoyer l'état
-        setUser(null);
-        setTokens(null);
+      if (state.user) {
+        // Utilisateur persisté - restaurer la session
+        // Restaurer le token s'il existe
+        if (state.accessToken) {
+          setTokens(state.accessToken);
+        }
       }
     } catch (error) {
       // En cas d'erreur, nettoyer l'état

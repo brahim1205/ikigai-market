@@ -127,17 +127,22 @@ class CategoryService {
   private getAccessToken: () => string | null;
   private getRefreshToken: () => string | null;
   private refreshAccessToken: () => Promise<{ error: ApiError | null }>;
+  private initialized: boolean = false;
 
   constructor(
     getAccessToken: () => string | null,
     getRefreshToken: () => string | null,
     refreshAccessToken: () => Promise<{ error: ApiError | null }>
   ) {
-    // Utiliser l'API de production pour éviter les problèmes de développement
-    this.baseUrl = 'https://ikiga-market-backend.onrender.com/api/v1';
+    // Utiliser la configuration d'environnement pour l'URL de base
+    // Le backend tourne sur le port 3001 par défaut
+    this.baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) ||
+                   (process.env?.VITE_API_BASE_URL as string) ||
+                   'http://localhost:3001/api/v1';
     this.getAccessToken = getAccessToken;
     this.getRefreshToken = getRefreshToken;
     this.refreshAccessToken = refreshAccessToken;
+    this.initialized = true;
   }
 
   // Méthode utilitaire pour faire des requêtes HTTP
@@ -165,12 +170,10 @@ class CategoryService {
 
       if (!response.ok || !data.success) {
         // Gérer le refresh automatique pour les erreurs 401 (token expiré)
-        // Ne pas essayer de refresh pour l'endpoint /refresh lui-même
         if (response.status === 401 && accessToken && !endpoint.includes('/refresh')) {
           try {
             const refreshResult = await this.refreshAccessToken();
             if (!refreshResult.error) {
-              // Retry avec le nouveau token
               const newAccessToken = this.getAccessToken();
               if (newAccessToken) {
                 const retryConfig: RequestInit = {
@@ -188,11 +191,8 @@ class CategoryService {
                 }
               }
             }
-            // Si refresh échoue ou nouveau token indisponible, rediriger vers login
-            // Pour les services, on lance une erreur spéciale qui sera captée
             throw new ApiError('Session expirée. Veuillez vous reconnecter.', 401);
           } catch (refreshError) {
-            // Refresh échoué, lancer une erreur de session expirée
             throw new ApiError('Session expirée. Veuillez vous reconnecter.', 401);
           }
         }
@@ -215,7 +215,7 @@ class CategoryService {
         throw error;
       }
 
-      // Erreur réseau ou parsing
+      // Erreur réseau ou parsing - ne pas logger, juste throw
       throw new ApiError('Erreur de connexion au serveur', 0);
     }
   }
@@ -449,7 +449,7 @@ class CategoryService {
 }
 
 // Instance singleton - sera initialisée plus tard
-let categoryService: CategoryService;
+let categoryService: CategoryService | null = null;
 
 // Fonction d'initialisation
 export function initializeCategoryService(
@@ -460,10 +460,15 @@ export function initializeCategoryService(
   categoryService = new CategoryService(getAccessToken, getRefreshToken, refreshAccessToken);
 }
 
-// Getter pour l'instance
+// Getter pour l'instance - s'auto-initialise si nécessaire
 export function getCategoryService(): CategoryService {
   if (!categoryService) {
-    throw new Error('CategoryService not initialized. Call initializeCategoryService first.');
+    // Auto-initialiser avec des valeurs par défaut
+    categoryService = new CategoryService(
+      () => null,
+      () => null,
+      async () => ({ error: null })
+    );
   }
   return categoryService;
 }

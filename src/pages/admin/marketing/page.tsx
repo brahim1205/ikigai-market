@@ -1,189 +1,215 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore as useAuth } from 'store/useAuthStore';
-import { AdminTable } from 'components/admin';
-
-
-interface Campaign {
-  id: number;
-  name: string;
-  type: string;
-  status: string;
-  sent: number;
-  opened: number;
-  clicked: number;
-  created_at: string;
-}
+import { getMarketingService, Campaign } from '../../../services/marketingService';
+import { usePopup } from '../../../hooks/usePopup';
 
 export default function AdminMarketingPage() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const { showError } = usePopup();
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [campaigns, setCampaigns] = useState<Campaign[]>([
-    {
-      id: 1,
-      name: 'Promotion Printemps 2024',
-      type: 'Email',
-      status: 'Envoyée',
-      sent: 1250,
-      opened: 875,
-      clicked: 342,
-      created_at: '2024-03-15T10:00:00Z'
-    },
-    {
-      id: 2,
-      name: 'Nouveaux produits Bio',
-      type: 'Email',
-      status: 'Brouillon',
-      sent: 0,
-      opened: 0,
-      clicked: 0,
-      created_at: '2024-03-20T14:30:00Z'
-    },
-    {
-      id: 3,
-      name: 'Offre spéciale Ramadan',
-      type: 'SMS',
-      status: 'Programmée',
-      sent: 0,
-      opened: 0,
-      clicked: 0,
-      created_at: '2024-03-18T16:45:00Z'
-    },
-    {
-      id: 4,
-      name: 'Campagne réseaux sociaux',
-      type: 'Social',
-      status: 'Envoyée',
-      sent: 2500,
-      opened: 1800,
-      clicked: 450,
-      created_at: '2024-03-10T09:15:00Z'
-    }
-  ]);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('Tous');
-
-  const statusOptions = ['Tous', 'Brouillon', 'Programmée', 'Envoyée', 'Annulée'];
-
-  const filteredCampaigns = campaigns.filter(campaign => {
-    const matchesSearch = campaign.name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === 'Tous' || campaign.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
-  const [showCampaignModal, setShowCampaignModal] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
-
-  const [campaignFormData, setCampaignFormData] = useState({
+  const [newCampaign, setNewCampaign] = useState({
     name: '',
-    type: 'Email',
-    status: 'Brouillon',
-    sent: 0,
-    opened: 0,
-    clicked: 0
+    type: 'email' as Campaign['type'],
+    status: 'draft' as Campaign['status'],
+    target_audience: 'all' as Campaign['target_audience'],
+    subject: '',
+    content: ''
   });
 
+  // Vérifier si l'utilisateur est admin
   useEffect(() => {
-   const checkAdmin = async () => {
-     if (!user) {
-       navigate('/login');
-       return;
-     }
-
-     try {
-       // Vérification frontend uniquement - utiliser le rôle du user depuis le store
-       if (user.role !== 'ADMIN') {
-         alert('⛔ Accès refusé : Vous n\'êtes pas administrateur');
-         navigate('/');
-         return;
-       }
-
-       setIsAdmin(true);
-       setLoading(false);
-     } catch (err) {
-       console.error('Erreur:', err);
-       navigate('/');
-     }
-   };
-
-   if (!authLoading) {
-     checkAdmin();
-   }
- }, [user, authLoading, navigate]);
-
-  const handleCampaignInputChange = (field: string, value: string | number) => {
-    setCampaignFormData(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleCampaignSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-
-    try {
-      const campaignData = {
-        name: campaignFormData.name,
-        type: campaignFormData.type,
-        status: campaignFormData.status,
-        sent: campaignFormData.sent,
-        opened: campaignFormData.opened,
-        clicked: campaignFormData.clicked,
-        created_at: new Date().toISOString()
-      };
-
-      if (editingCampaign) {
-        // For now, since campaigns are hardcoded, just update the state
-        setCampaigns(prev => prev.map(c => c.id === editingCampaign.id ? { ...c, ...campaignData } : c));
-        alert('✅ Campagne mise à jour avec succès !');
-      } else {
-        // Add new campaign
-        const newCampaign = { ...campaignData, id: Date.now() };
-        setCampaigns(prev => [...prev, newCampaign]);
-        alert('✅ Campagne créée avec succès !');
+    const checkAdmin = async () => {
+      if (!user) {
+        navigate('/login');
+        return;
       }
 
-      setShowCampaignModal(false);
-      setEditingCampaign(null);
-      resetCampaignForm();
-    } catch (err: any) {
-      console.error('Erreur:', err);
-      alert('❌ Erreur : ' + err.message);
+      try {
+        // Vérifier si l'utilisateur a le rôle admin
+        if (user.role !== 'ADMIN') {
+          showError('Accès refusé', 'Vous n\'êtes pas administrateur');
+          navigate('/');
+          return;
+        }
+        setIsAdmin(true);
+      } catch (error) {
+        // Error silently ignored;
+        navigate('/');
+      }
+    };
+
+    if (!authLoading) {
+      checkAdmin();
+    }
+  }, [user, authLoading, navigate]);
+
+  // Charger les campagnes
+  const loadCampaigns = async () => {
+    try {
+      setLoading(true);
+
+      const marketingService = getMarketingService();
+      const response = await marketingService.getCampaigns({
+        page: 1,
+        limit: 50,
+        status: statusFilter !== 'all' ? statusFilter : undefined
+      });
+
+      setCampaigns(response.data);
+    } catch (error) {
+      // Error silently ignored;
+      showError('Erreur de chargement', 'Impossible de charger les campagnes marketing');
+      // Fallback vers des données vides en cas d'erreur
+      setCampaigns([]);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleEditCampaign = (campaign: Campaign) => {
-    setEditingCampaign(campaign);
-    setCampaignFormData({
-      name: campaign.name,
-      type: campaign.type,
-      status: campaign.status,
-      sent: campaign.sent,
-      opened: campaign.opened,
-      clicked: campaign.clicked
-    });
-    setShowCampaignModal(true);
+  // Charger les données au montage
+  useEffect(() => {
+    if (isAdmin) {
+      loadCampaigns();
+    }
+  }, [isAdmin]);
+
+  const filteredCampaigns = (campaigns || []).filter(campaign => {
+    const matchesSearch = campaign.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus = statusFilter === 'all' || campaign.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  const handleCreateCampaign = async () => {
+    if (!newCampaign.name.trim()) {
+      showError('Erreur', 'Le nom de la campagne est requis');
+      return;
+    }
+
+    try {
+      const marketingService = getMarketingService();
+      await marketingService.createCampaign({
+        name: newCampaign.name,
+        type: newCampaign.type,
+        target_audience: newCampaign.target_audience,
+        subject: newCampaign.subject,
+        content: newCampaign.content
+      });
+
+      // Recharger les campagnes après création
+      await loadCampaigns();
+
+      // Réinitialiser le formulaire
+      setNewCampaign({
+        name: '',
+        type: 'email',
+        status: 'draft',
+        target_audience: 'all',
+        subject: '',
+        content: ''
+      });
+      setShowCreateModal(false);
+    } catch (error) {
+      // Error silently ignored;
+      showError('Erreur de création', 'Impossible de créer la campagne');
+    }
   };
 
-  const resetCampaignForm = () => {
-    setCampaignFormData({
+  const handleEditCampaign = async () => {
+    if (!editingCampaign) return;
+
+    try {
+      const marketingService = getMarketingService();
+      await marketingService.updateCampaign(editingCampaign.id, {
+        name: editingCampaign.name,
+        type: editingCampaign.type,
+        status: editingCampaign.status,
+        target_audience: editingCampaign.target_audience,
+        subject: editingCampaign.subject,
+        content: editingCampaign.content
+      });
+
+      await loadCampaigns();
+      setShowEditModal(false);
+      setEditingCampaign(null);
+    } catch (error) {
+      // Error silently ignored;
+      showError('Erreur de modification', 'Impossible de modifier la campagne');
+    }
+  };
+
+  const handleDeleteCampaign = async (campaignId: number) => {
+    if (!confirm('Êtes-vous sûr de vouloir supprimer cette campagne ?')) return;
+
+    try {
+      const marketingService = getMarketingService();
+      await marketingService.deleteCampaign(campaignId);
+      await loadCampaigns();
+    } catch (error) {
+      // Error silently ignored;
+      showError('Erreur de suppression', 'Impossible de supprimer la campagne');
+    }
+  };
+
+  const handleDuplicateCampaign = async (campaign: Campaign) => {
+    try {
+      const marketingService = getMarketingService();
+      await marketingService.createCampaign({
+        name: `${campaign.name} (Copie)`,
+        type: campaign.type,
+        target_audience: campaign.target_audience,
+        subject: campaign.subject,
+        content: campaign.content
+      });
+
+      await loadCampaigns();
+    } catch (error) {
+      // Error silently ignored;
+      showError('Erreur de duplication', 'Impossible de dupliquer la campagne');
+    }
+  };
+
+  const handleSendCampaign = async (campaignId: number) => {
+    if (!confirm('Êtes-vous sûr de vouloir envoyer cette campagne ? Cette action est irréversible.')) return;
+
+    try {
+      const marketingService = getMarketingService();
+      await marketingService.sendCampaign(campaignId);
+      await loadCampaigns();
+    } catch (error) {
+      // Error silently ignored;
+      showError('Erreur d\'envoi', 'Impossible d\'envoyer la campagne');
+    }
+  };
+
+  const openEditModal = (campaign: Campaign) => {
+    setEditingCampaign(campaign);
+    setShowEditModal(true);
+  };
+
+  const resetNewCampaign = () => {
+    setNewCampaign({
       name: '',
-      type: 'Email',
-      status: 'Brouillon',
-      sent: 0,
-      opened: 0,
-      clicked: 0
+      type: 'email',
+      status: 'draft',
+      target_audience: 'all',
+      subject: '',
+      content: ''
     });
   };
 
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
-        <div className="text-center">
-          <i className="ri-loader-4-line text-4xl text-[#FE7C04] animate-spin"></i>
-          <p className="mt-4 text-gray-600 text-sm">Chargement...</p>
-        </div>
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
       </div>
     );
   }
@@ -193,32 +219,23 @@ export default function AdminMarketingPage() {
   }
 
   return (
-    <div className="space-y-8">
-      {/* Section de bienvenue */}
-      <div className="bg-gradient-to-r from-[#FE7C04] to-[#E56D03] rounded-xl p-8 text-white shadow-lg">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold mb-2">Marketing 📢</h1>
-            <p className="text-orange-100 text-lg">Gérez vos campagnes marketing et communications</p>
-          </div>
-          <div className="hidden md:block">
-            <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center">
-              <i className="ri-megaphone-line text-4xl text-white"></i>
-            </div>
-          </div>
-        </div>
+    <div className="p-6">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-orange-500 to-red-600 rounded-xl p-6 mb-6 text-white">
+        <h1 className="text-3xl font-bold mb-2">Marketing 📢</h1>
+        <p className="text-orange-100 text-lg">Gérez vos campagnes marketing et communications</p>
       </div>
 
       {/* Métriques */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
         <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-600">Campagnes totales</p>
+              <p className="text-sm font-medium text-gray-600">Total campagnes</p>
               <p className="text-2xl font-bold text-gray-900">{campaigns.length}</p>
             </div>
             <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-              <i className="ri-mail-send-line text-2xl text-blue-600"></i>
+              <i className="ri-mail-line text-2xl text-blue-600"></i>
             </div>
           </div>
         </div>
@@ -226,13 +243,11 @@ export default function AdminMarketingPage() {
         <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-600">Campagnes envoyées</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {campaigns.filter(c => c.status === 'Envoyée').length}
-              </p>
+              <p className="text-sm font-medium text-gray-600">Campagnes actives</p>
+              <p className="text-2xl font-bold text-gray-900">{campaigns.filter(c => c.status === 'sent').length}</p>
             </div>
             <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-              <i className="ri-check-double-line text-2xl text-green-600"></i>
+              <i className="ri-play-circle-line text-2xl text-green-600"></i>
             </div>
           </div>
         </div>
@@ -240,13 +255,11 @@ export default function AdminMarketingPage() {
         <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-600">En cours de préparation</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {campaigns.filter(c => c.status === 'Brouillon' || c.status === 'Programmée').length}
-              </p>
+              <p className="text-sm font-medium text-gray-600">Brouillons</p>
+              <p className="text-2xl font-bold text-gray-900">{campaigns.filter(c => c.status === 'draft').length}</p>
             </div>
-            <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-              <i className="ri-time-line text-2xl text-orange-600"></i>
+            <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center">
+              <i className="ri-edit-line text-2xl text-gray-600"></i>
             </div>
           </div>
         </div>
@@ -254,10 +267,10 @@ export default function AdminMarketingPage() {
         <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-600">Taux de succès moyen</p>
+              <p className="text-sm font-medium text-gray-600">Taux d'ouverture moyen</p>
               <p className="text-2xl font-bold text-gray-900">
-                {campaigns.filter(c => c.sent > 0).length > 0
-                  ? Math.round(campaigns.filter(c => c.sent > 0).reduce((sum, c) => sum + (c.clicked / c.sent), 0) / campaigns.filter(c => c.sent > 0).length * 100)
+                {campaigns.filter(c => c.sent_count > 0).length > 0
+                  ? Math.round(campaigns.filter(c => c.sent_count > 0).reduce((sum, c) => sum + (c.opened_count / c.sent_count), 0) / campaigns.filter(c => c.sent_count > 0).length * 100)
                   : 0}%
               </p>
             </div>
@@ -269,285 +282,419 @@ export default function AdminMarketingPage() {
       </div>
 
       {/* Filtres et recherche */}
-      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-        <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center flex-1">
-            <div className="relative flex-1">
-              <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-lg"></i>
-              <input
-                type="text"
-                placeholder="Rechercher par nom de campagne..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
-              />
-            </div>
-
+      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 mb-6">
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="flex-1">
+            <input
+              type="text"
+              placeholder="Rechercher une campagne..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+          <div className="md:w-48">
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent cursor-pointer">
-              {statusOptions.map(status => (
-                <option key={status} value={status}>{status}</option>
-              ))}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="all">Tous les statuts</option>
+              <option value="draft">Brouillon</option>
+              <option value="scheduled">Programmée</option>
+              <option value="sent">Envoyée</option>
+              <option value="cancelled">Annulée</option>
             </select>
           </div>
-
           <button
-            onClick={() => {
-              setEditingCampaign(null);
-              resetCampaignForm();
-              setShowCampaignModal(true);
-            }}
-            className="px-6 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-semibold cursor-pointer whitespace-nowrap flex items-center gap-2"
+            onClick={() => setShowCreateModal(true)}
+            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
-            <i className="ri-add-line text-lg"></i>
             Nouvelle campagne
           </button>
         </div>
       </div>
 
-      {/* Campaigns Table */}
-      <AdminTable
-        data={filteredCampaigns}
-        columns={[
-          {
-            key: 'name',
-            header: 'Campagne',
-            render: (_, item: Campaign) => (
-              <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                  item.type === 'Email' ? 'bg-blue-100 text-blue-600' :
-                  item.type === 'SMS' ? 'bg-green-100 text-green-600' :
-                  item.type === 'Social' ? 'bg-purple-100 text-purple-600' :
-                  'bg-orange-100 text-orange-600'
-                }`}>
-                  <i className={`${
-                    item.type === 'Email' ? 'ri-mail-line' :
-                    item.type === 'SMS' ? 'ri-phone-line' :
-                    item.type === 'Social' ? 'ri-share-line' :
-                    'ri-megaphone-line'
-                  } text-lg`}></i>
-                </div>
-                <div>
-                  <div className="text-sm font-medium text-gray-800">{item.name}</div>
-                  <div className="text-xs text-gray-500">{item.type}</div>
-                </div>
-              </div>
-            )
-          },
-          {
-            key: 'status',
-            header: 'Statut',
-            render: (_, item: Campaign) => (
-              <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                item.status === 'Envoyée' ? 'bg-green-100 text-green-800' :
-                item.status === 'Programmée' ? 'bg-blue-100 text-blue-800' :
-                item.status === 'Brouillon' ? 'bg-gray-100 text-gray-800' :
-                'bg-red-100 text-red-800'
-              }`}>
-                {item.status}
-              </span>
-            )
-          },
-          {
-            key: 'sent',
-            header: 'Envoyés',
-            render: (_, item: Campaign) => (
-              <span className="text-sm font-semibold text-gray-800">{item.sent}</span>
-            )
-          },
-          {
-            key: 'opened',
-            header: 'Ouverts',
-            render: (_, item: Campaign) => (
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-gray-800">{item.opened}</span>
-                {item.sent > 0 && (
-                  <span className="text-xs text-gray-500">
-                    ({Math.round((item.opened / item.sent) * 100)}%)
-                  </span>
-                )}
-              </div>
-            )
-          },
-          {
-            key: 'clicked',
-            header: 'Clics',
-            render: (_, item: Campaign) => (
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-gray-800">{item.clicked}</span>
-                {item.sent > 0 && (
-                  <span className="text-xs text-gray-500">
-                    ({Math.round((item.clicked / item.sent) * 100)}%)
-                  </span>
-                )}
-              </div>
-            )
-          },
-          {
-            key: 'created_at',
-            header: 'Date',
-            render: (_, item: Campaign) => (
-              <span className="text-sm text-gray-600">
-                {new Date(item.created_at).toLocaleDateString('fr-FR')}
-              </span>
-            )
-          },
-          {
-            key: 'actions',
-            header: 'Actions',
-            render: (_, item: Campaign) => (
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => handleEditCampaign(item)}
-                  className="w-8 h-8 flex items-center justify-center hover:bg-blue-50 text-blue-600 hover:text-blue-700 rounded transition-colors cursor-pointer"
-                  title="Modifier"
-                >
-                  <i className="ri-edit-line text-lg"></i>
-                </button>
-                <button
-                  className="w-8 h-8 flex items-center justify-center hover:bg-gray-50 text-gray-600 hover:text-gray-700 rounded transition-colors cursor-pointer"
-                  title="Dupliquer"
-                >
-                  <i className="ri-file-copy-line text-lg"></i>
-                </button>
-                <button
-                  className="w-8 h-8 flex items-center justify-center hover:bg-red-50 text-red-600 hover:text-red-700 rounded transition-colors cursor-pointer"
-                  title="Supprimer"
-                >
-                  <i className="ri-delete-bin-line text-lg"></i>
-                </button>
-              </div>
-            )
-          }
-        ]}
-        emptyMessage="Aucune campagne trouvée. Cliquez sur 'Nouvelle campagne' pour créer votre première campagne."
-        emptyIcon="ri-mail-send-line"
-      />
+      {/* Table des campagnes */}
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nom</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Statut</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Envoyés</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ouverts</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Clics</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Créé le</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {filteredCampaigns.map((campaign) => (
+                <tr key={campaign.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900">{campaign.name}</div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                      campaign.type === 'email' ? 'bg-blue-100 text-blue-600' :
+                      campaign.type === 'sms' ? 'bg-green-100 text-green-600' :
+                      campaign.type === 'social' ? 'bg-purple-100 text-purple-600' :
+                      'bg-gray-100 text-gray-600'
+                    }`}>
+                      <i className={`mr-1 ${
+                        campaign.type === 'email' ? 'ri-mail-line' :
+                        campaign.type === 'sms' ? 'ri-phone-line' :
+                        campaign.type === 'social' ? 'ri-share-line' :
+                        'ri-question-line'
+                      }`}></i>
+                      {campaign.type === 'email' ? 'Email' :
+                       campaign.type === 'sms' ? 'SMS' :
+                       campaign.type === 'social' ? 'Social' :
+                       campaign.type}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                      campaign.status === 'sent' ? 'bg-green-100 text-green-800' :
+                      campaign.status === 'scheduled' ? 'bg-blue-100 text-blue-800' :
+                      campaign.status === 'draft' ? 'bg-gray-100 text-gray-800' :
+                      'bg-red-100 text-red-800'
+                    }`}>
+                      {campaign.status === 'sent' ? 'Envoyée' :
+                       campaign.status === 'scheduled' ? 'Programmée' :
+                       campaign.status === 'draft' ? 'Brouillon' :
+                       campaign.status}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {campaign.sent_count}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <div>
+                      <span className="font-semibold">{campaign.opened_count}</span>
+                      {campaign.sent_count > 0 && (
+                        <div className="text-xs text-gray-500">
+                          ({Math.round((campaign.opened_count / campaign.sent_count) * 100)}%)
+                        </div>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <div>
+                      <span className="font-semibold">{campaign.clicked_count}</span>
+                      {campaign.sent_count > 0 && (
+                        <div className="text-xs text-gray-500">
+                          ({Math.round((campaign.clicked_count / campaign.sent_count) * 100)}%)
+                        </div>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {new Date(campaign.created_at).toLocaleDateString('fr-FR')}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={() => openEditModal(campaign)}
+                        className="text-blue-600 hover:text-blue-900"
+                        title="Modifier"
+                      >
+                        <i className="ri-edit-line"></i>
+                      </button>
+                      <button
+                        onClick={() => handleDuplicateCampaign(campaign)}
+                        className="text-gray-600 hover:text-gray-900"
+                        title="Dupliquer"
+                      >
+                        <i className="ri-file-copy-line"></i>
+                      </button>
+                      {campaign.status === 'draft' && (
+                        <button
+                          onClick={() => handleSendCampaign(campaign.id)}
+                          className="text-green-600 hover:text-green-900"
+                          title="Envoyer"
+                        >
+                          <i className="ri-send-plane-line"></i>
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handleDeleteCampaign(campaign.id)}
+                        className="text-red-600 hover:text-red-900"
+                        title="Supprimer"
+                      >
+                        <i className="ri-delete-bin-line"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
-    {/* Modal Campagne */}
-      {showCampaignModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4 overflow-y-auto py-8">
-          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full p-6 my-8">
+      {/* Modal de création de campagne */}
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md mx-4">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-2xl font-bold text-gray-800">
-                {editingCampaign ? 'Modifier la campagne' : 'Créer une campagne'}
-              </h3>
+              <h2 className="text-xl font-bold text-gray-900">Nouvelle campagne</h2>
               <button
                 onClick={() => {
-                  setShowCampaignModal(false);
-                  setEditingCampaign(null);
-                  resetCampaignForm();
+                  setShowCreateModal(false);
+                  resetNewCampaign();
                 }}
-                className="w-10 h-10 flex items-center justify-center text-gray-500 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+                className="text-gray-400 hover:text-gray-600"
               >
                 <i className="ri-close-line text-2xl"></i>
               </button>
             </div>
 
-            <form onSubmit={handleCampaignSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Nom de la campagne *</label>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Nom de la campagne *
+                </label>
+                <input
+                  type="text"
+                  value={newCampaign.name}
+                  onChange={(e) => setNewCampaign(prev => ({ ...prev, name: e.target.value }))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Ex: Promotion Printemps 2024"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Type de campagne
+                </label>
+                <select
+                  value={newCampaign.type}
+                  onChange={(e) => setNewCampaign(prev => ({ ...prev, type: e.target.value as Campaign['type'] }))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="email">Email</option>
+                  <option value="sms">SMS</option>
+                  <option value="push">Notification Push</option>
+                  <option value="social">Réseaux Sociaux</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Statut
+                </label>
+                <select
+                  value={newCampaign.status}
+                  onChange={(e) => setNewCampaign(prev => ({ ...prev, status: e.target.value as Campaign['status'] }))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="draft">Brouillon</option>
+                  <option value="scheduled">Programmée</option>
+                  <option value="sent">Envoyée</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Audience cible
+                </label>
+                <select
+                  value={newCampaign.target_audience}
+                  onChange={(e) => setNewCampaign(prev => ({ ...prev, target_audience: e.target.value as Campaign['target_audience'] }))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="all">Tous les clients</option>
+                  <option value="active">Clients actifs</option>
+                  <option value="inactive">Clients inactifs</option>
+                  <option value="new">Nouveaux clients</option>
+                  <option value="loyal">Clients fidèles</option>
+                </select>
+              </div>
+
+              {(newCampaign.type === 'email' || newCampaign.type === 'sms') && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    {newCampaign.type === 'email' ? 'Sujet' : 'Message'}
+                  </label>
                   <input
                     type="text"
-                    value={campaignFormData.name}
-                    onChange={(e) => handleCampaignInputChange('name', e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                    required
+                    value={newCampaign.subject}
+                    onChange={(e) => setNewCampaign(prev => ({ ...prev, subject: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder={newCampaign.type === 'email' ? 'Sujet de l\'email' : 'Texte du SMS'}
                   />
                 </div>
+              )}
 
+              {newCampaign.type === 'email' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Type *</label>
-                  <select
-                    value={campaignFormData.type}
-                    onChange={(e) => handleCampaignInputChange('type', e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm cursor-pointer"
-                    required
-                  >
-                    <option value="Email">Email</option>
-                    <option value="SMS">SMS</option>
-                    <option value="Push">Push</option>
-                    <option value="Social">Réseaux sociaux</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Statut *</label>
-                  <select
-                    value={campaignFormData.status}
-                    onChange={(e) => handleCampaignInputChange('status', e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm cursor-pointer"
-                    required
-                  >
-                    <option value="Brouillon">Brouillon</option>
-                    <option value="Programmée">Programmée</option>
-                    <option value="Envoyée">Envoyée</option>
-                    <option value="Annulée">Annulée</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Envoyés</label>
-                  <input
-                    type="number"
-                    value={campaignFormData.sent}
-                    onChange={(e) => handleCampaignInputChange('sent', parseInt(e.target.value))}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Contenu
+                  </label>
+                  <textarea
+                    value={newCampaign.content}
+                    onChange={(e) => setNewCampaign(prev => ({ ...prev, content: e.target.value }))}
+                    rows={4}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="Contenu de l'email..."
                   />
                 </div>
+              )}
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Ouverts</label>
-                  <input
-                    type="number"
-                    value={campaignFormData.opened}
-                    onChange={(e) => handleCampaignInputChange('opened', parseInt(e.target.value))}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                  />
-                </div>
+            <div className="flex space-x-3 mt-6">
+              <button
+                onClick={() => {
+                  setShowCreateModal(false);
+                  resetNewCampaign();
+                }}
+                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={handleCreateCampaign}
+                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                Créer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Clics</label>
-                  <input
-                    type="number"
-                    value={campaignFormData.clicked}
-                    onChange={(e) => handleCampaignInputChange('clicked', parseInt(e.target.value))}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                  />
-                </div>
+      {/* Modal d'édition de campagne */}
+      {showEditModal && editingCampaign && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md mx-4">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-bold text-gray-900">Modifier la campagne</h2>
+              <button
+                onClick={() => {
+                  setShowEditModal(false);
+                  setEditingCampaign(null);
+                }}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <i className="ri-close-line text-2xl"></i>
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Nom de la campagne *
+                </label>
+                <input
+                  type="text"
+                  value={editingCampaign.name}
+                  onChange={(e) => setEditingCampaign(prev => prev ? { ...prev, name: e.target.value } : null)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Nom de la campagne"
+                />
               </div>
 
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowCampaignModal(false);
-                    setEditingCampaign(null);
-                    resetCampaignForm();
-                  }}
-                  className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium cursor-pointer whitespace-nowrap"
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Type *
+                </label>
+                <select
+                  value={editingCampaign.type}
+                  onChange={(e) => setEditingCampaign(prev => prev ? { ...prev, type: e.target.value as Campaign['type'] } : null)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex-1 px-4 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-medium cursor-pointer whitespace-nowrap disabled:opacity-50"
-                >
-                  {loading ? (
-                    <span className="flex items-center justify-center gap-2">
-                      <i className="ri-loader-4-line animate-spin"></i>
-                      Enregistrement...
-                    </span>
-                  ) : (
-                    <>{editingCampaign ? 'Mettre à jour' : 'Créer'}</>
-                  )}
-                </button>
+                  <option value="email">Email</option>
+                  <option value="sms">SMS</option>
+                  <option value="push">Notification push</option>
+                  <option value="social">Réseaux sociaux</option>
+                </select>
               </div>
-            </form>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Statut *
+                </label>
+                <select
+                  value={editingCampaign.status}
+                  onChange={(e) => setEditingCampaign(prev => prev ? { ...prev, status: e.target.value as Campaign['status'] } : null)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="draft">Brouillon</option>
+                  <option value="scheduled">Programmée</option>
+                  <option value="sent">Envoyée</option>
+                  <option value="cancelled">Annulée</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Audience cible *
+                </label>
+                <select
+                  value={editingCampaign.target_audience}
+                  onChange={(e) => setEditingCampaign(prev => prev ? { ...prev, target_audience: e.target.value as Campaign['target_audience'] } : null)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="all">Tous les utilisateurs</option>
+                  <option value="active">Utilisateurs actifs</option>
+                  <option value="inactive">Utilisateurs inactifs</option>
+                  <option value="new">Nouveaux utilisateurs</option>
+                  <option value="loyal">Utilisateurs fidèles</option>
+                </select>
+              </div>
+
+              {(editingCampaign.type === 'email' || editingCampaign.type === 'sms') && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    {editingCampaign.type === 'email' ? 'Sujet' : 'Texte'} *
+                  </label>
+                  <input
+                    type="text"
+                    value={editingCampaign.subject || ''}
+                    onChange={(e) => setEditingCampaign(prev => prev ? { ...prev, subject: e.target.value } : null)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder={editingCampaign.type === 'email' ? 'Sujet de l\'email' : 'Texte du SMS'}
+                  />
+                </div>
+              )}
+
+              {editingCampaign.type === 'email' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Contenu
+                  </label>
+                  <textarea
+                    value={editingCampaign.content || ''}
+                    onChange={(e) => setEditingCampaign(prev => prev ? { ...prev, content: e.target.value } : null)}
+                    rows={4}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="Contenu de l'email..."
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="flex space-x-3 mt-6">
+              <button
+                onClick={() => {
+                  setShowEditModal(false);
+                  setEditingCampaign(null);
+                }}
+                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={handleEditCampaign}
+                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                Modifier
+              </button>
+            </div>
           </div>
         </div>
       )}

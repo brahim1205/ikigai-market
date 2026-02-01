@@ -7,10 +7,9 @@ export interface ApiResponse<T = any> {
   errors?: Array<{ field: string; message: string }>;
 }
 
-import { apiRequest } from '../lib/apiClient';
-
 export interface LoginRequest {
-  phone: string;
+  phone?: string;
+  email?: string;
   password: string;
 }
 
@@ -22,15 +21,19 @@ export interface RegisterRequest {
 }
 
 export interface AuthTokens {
-  accessToken: string;
+  accessToken?: string;
+  access_token?: string;
+  refreshToken?: string;
+  refresh_token?: string;
 }
 
 export interface User {
   id: string;
   phone: string;
-  firstName: string;
-  lastName: string;
-  role: 'ADMIN' | 'USER' | 'MANAGER';
+  firstName?: string;
+  lastName?: string;
+  full_name?: string;
+  role: 'ADMIN' | 'CLIENT' | 'USER' | 'admin' | 'client' | 'user';
   email?: string;
 }
 
@@ -69,8 +72,12 @@ class AuthService {
     getRefreshToken: () => string | null,
     refreshAccessToken: () => Promise<{ error: ApiError | null }>
   ) {
-    // Utiliser l'API de production pour éviter les problèmes de développement
-    this.baseUrl = 'https://ikiga-market-backend.onrender.com/api/v1';
+    // Utiliser la variable d'environnement pour l'URL de base
+    // Support pour les environnements Vite et Node.js (pour les scripts de build)
+    // Le backend tourne sur le port 3001 par défaut
+    this.baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) ||
+                   (process.env?.VITE_API_BASE_URL as string) ||
+                   'http://localhost:3001/api/v1';
     this.getAccessToken = getAccessToken;
     this.getRefreshToken = getRefreshToken;
     this.refreshAccessToken = refreshAccessToken;
@@ -172,7 +179,7 @@ class AuthService {
 
   // Login
   async login(credentials: LoginRequest): Promise<LoginResponse> {
-    const response = await this.request<LoginResponse>('/auth/login', {
+    const response = await this.request<{ user: User; access_token: string; refresh_token: string }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
@@ -181,12 +188,20 @@ class AuthService {
       throw new ApiError('Données de connexion manquantes');
     }
 
-    return response.data;
+    // Adapter le format de réponse du backend vers le format attendu par le store
+    const data = response.data;
+    return {
+      user: data.user,
+      tokens: {
+        accessToken: data['access_token'],
+        refreshToken: data['refresh_token'],
+      },
+    };
   }
 
   // Register
   async register(userData: RegisterRequest): Promise<RegisterResponse> {
-    const response = await this.request<RegisterResponse>('/auth/register', {
+    const response = await this.request<{ user: User; access_token: string; refresh_token: string }>('/auth/register', {
       method: 'POST',
       body: JSON.stringify(userData),
     });
@@ -195,7 +210,15 @@ class AuthService {
       throw new ApiError('Données d\'inscription manquantes');
     }
 
-    return response.data;
+    // Adapter le format de réponse du backend vers le format attendu par le store
+    const data = response.data;
+    return {
+      user: data.user,
+      tokens: {
+        accessToken: data['access_token'],
+        refreshToken: data['refresh_token'],
+      },
+    };
   }
 
   // Logout
@@ -209,7 +232,7 @@ class AuthService {
 
   // Refresh token
   async refreshToken(): Promise<AuthTokens> {
-    const response = await this.request<{ user: User; tokens: AuthTokens }>('/auth/refresh', {
+    const response = await this.request<{ user: User; access_token: string; refresh_token: string }>('/auth/refresh', {
       method: 'POST',
     });
 
@@ -217,7 +240,26 @@ class AuthService {
       throw new ApiError('Tokens manquants');
     }
 
-    return response.data.tokens;
+    // Adapter le format de réponse
+    const data = response.data;
+    return {
+      accessToken: data['access_token'],
+      refreshToken: data['refresh_token'],
+    };
+  }
+
+  // Reset password
+  async resetPassword(phone: string): Promise<{ message: string }> {
+    const response = await this.request<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ phone }),
+    });
+
+    if (!response.data) {
+      throw new ApiError('Réponse de réinitialisation de mot de passe manquante');
+    }
+
+    return response.data;
   }
 }
 
@@ -233,10 +275,15 @@ export function initializeAuthService(
   authService = new AuthService(getAccessToken, getRefreshToken, refreshAccessToken);
 }
 
-// Getter pour l'instance
+// Fonction pour obtenir le service d'authentification
 export function getAuthService(): AuthService {
   if (!authService) {
-    throw new Error('AuthService not initialized. Call initializeAuthService first.');
+    initializeAuthService(
+      () => null,
+      () => null,
+      async () => ({ error: null })
+    );
   }
   return authService;
 }
+

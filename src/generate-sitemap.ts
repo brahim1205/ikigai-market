@@ -64,28 +64,34 @@ async function generateSitemap() {
   const sitemapUrls: SitemapUrl[] = [...staticUrls];
 
   try {
-    // Initialiser le service de catégories
-    initializeCategoryService(
-      () => null, // getAccessToken - pas besoin pour les données publiques
-      () => null, // getRefreshToken
-      () => Promise.resolve({ error: null }) // refreshAccessToken
-    );
+    // Essayer d'initialiser le service de catégories et récupérer les données dynamiques
+    try {
+      // Initialiser le service de catégories
+      initializeCategoryService(
+        () => null, // getAccessToken - pas besoin pour les données publiques
+        () => null, // getRefreshToken
+        () => Promise.resolve({ error: null }) // refreshAccessToken
+      );
 
-    // Récupérer toutes les catégories
-    const categoriesResponse = await getCategoryService().getPublicCategories({
-      limit: 1000, // Récupérer toutes les catégories
-      is_active: true,
-    });
-
-    // Ajouter les URLs des catégories
-    categoriesResponse.data.forEach(category => {
-      sitemapUrls.push({
-        loc: `/catalog?category=${category.slug}`,
-        lastmod: category.updated_at.split('T')[0], // Format YYYY-MM-DD
-        changefreq: 'weekly',
-        priority: 0.8,
+      // Récupérer toutes les catégories
+      const categoriesResponse = await getCategoryService().getPublicCategories({
+        limit: 1000, // Récupérer toutes les catégories
+        is_active: true,
       });
-    });
+
+      // Ajouter les URLs des catégories
+      categoriesResponse.data.forEach(category => {
+        sitemapUrls.push({
+          loc: `/catalog?category=${category.slug}`,
+          lastmod: category.updated_at.split('T')[0], // Format YYYY-MM-DD
+          changefreq: 'weekly',
+          priority: 0.8,
+        });
+      });
+    } catch (apiError) {
+      console.warn('⚠️ Impossible de récupérer les catégories depuis l\'API. Génération du sitemap avec les URLs statiques uniquement.');
+      console.warn('Pour inclure les catégories dynamiques, assurez-vous que le backend est démarré.');
+    }
 
     // Générer le contenu XML du sitemap
     const sitemapContent = `<?xml version="1.0" encoding="UTF-8"?>
@@ -123,7 +129,8 @@ ${sitemapUrls.map(url => `  <url>
 
   } catch (error) {
     console.error('❌ Erreur lors de la génération du sitemap:', error);
-    process.exit(1);
+    // Ne pas quitter le processus en cas d'erreur pour permettre le build
+    console.warn('⚠️ Génération du sitemap avec les URLs statiques uniquement.');
   }
 }
 

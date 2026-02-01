@@ -1,41 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore as useAuth } from 'store/useAuthStore';
+import { usePopup } from '@/hooks/usePopup';
 import { AdminTable } from 'components/admin';
 
-// Mock data pour les paiements
-const mockPayments = [
-  {
-    id: 'PAY-001',
-    order_id: 1001,
-    amount: 125.50,
-    method: 'Carte bancaire',
-    status: 'Réussi',
-    customer_name: 'Jean Dupont',
-    created_at: '2024-01-15T10:30:00Z',
-    transaction_id: 'txn_stripe_123456'
-  },
-  {
-    id: 'PAY-002',
-    order_id: 1002,
-    amount: 89.90,
-    method: 'PayPal',
-    status: 'Réussi',
-    customer_name: 'Marie Martin',
-    created_at: '2024-01-14T15:20:00Z',
-    transaction_id: 'txn_paypal_789012'
-  },
-  {
-    id: 'PAY-003',
-    order_id: 1003,
-    amount: 67.30,
-    method: 'Espèces',
-    status: 'En attente',
-    customer_name: 'Ahmed Diallo',
-    created_at: '2024-01-14T12:15:00Z',
-    transaction_id: null
-  }
-];
+// Données de paiements (sera chargé depuis l'API)
+const mockPayments: Payment[] = [];
 
 interface Payment {
   id: string;
@@ -51,6 +21,7 @@ interface Payment {
 export default function AdminPaymentsPage() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const { showError } = usePopup();
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -69,7 +40,7 @@ export default function AdminPaymentsPage() {
       try {
         // Vérification frontend uniquement - utiliser le rôle du user depuis le store
         if (user.role !== 'ADMIN') {
-          alert('⛔ Accès refusé : Vous n\'êtes pas administrateur');
+          showError('Accès refusé', 'Vous n\'êtes pas administrateur');
           navigate('/');
           return;
         }
@@ -77,7 +48,7 @@ export default function AdminPaymentsPage() {
         setIsAdmin(true);
         setLoading(false);
       } catch (err) {
-        console.error('Erreur:', err);
+        // Error silently ignored;
         navigate('/');
       }
     };
@@ -98,7 +69,7 @@ export default function AdminPaymentsPage() {
       // Utiliser les données mockées
       setPayments(mockPayments);
     } catch (err) {
-      console.error('Erreur lors du chargement des paiements:', err);
+      // Error silently ignored;
     }
   };
 

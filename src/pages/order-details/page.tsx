@@ -67,13 +67,14 @@ export default function OrderDetailsPage() {
 
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = useAuth.getState().accessToken;
       if (!token) {
         navigate('/login');
         return;
       }
 
-      const response = await fetch(`/api/v1/orders/${id}`, {
+      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+      const response = await fetch(`${API_BASE}/orders/${id}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -91,7 +92,7 @@ export default function OrderDetailsPage() {
       const data = await response.json();
       setOrder(data.data);
     } catch (error) {
-      console.error('Erreur lors du chargement des détails:', error);
+      // Error silently ignored;
     } finally {
       setLoading(false);
     }
@@ -137,8 +138,6 @@ export default function OrderDetailsPage() {
         return 'Orange Money';
       case 'wave':
         return 'Wave';
-      case 'cash_on_delivery':
-        return 'Paiement à la livraison';
       default:
         return method;
     }

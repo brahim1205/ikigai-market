@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency } from '../lib/intl';
 
+// Image par défaut si l'image du produit est manquante
+const DEFAULT_PRODUCT_IMAGE = 'https://res.cloudinary.com/dcvj1awcb/image/upload/v1738160000/placeholder-product_mbk5jx.png';
+
 interface ProductCardProps {
   product: {
     id: number;
@@ -10,7 +13,7 @@ interface ProductCardProps {
     originalPrice?: number;
     oldPrice?: number;
     discount?: number;
-    image: string;
+    image: string | null | undefined;
     category: string;
     stock?: number;
     unit: string;
@@ -25,16 +28,27 @@ interface ProductCardProps {
 export default function ProductCard({ product, onAddToCart, onToggleFavorite, isFavorite }: ProductCardProps) {
   const { t } = useTranslation();
   const [error, setError] = useState<string | null>(null);
+  
+  // Utiliser l'image du produit ou l'image par défaut
+  const productImage = product.image || DEFAULT_PRODUCT_IMAGE;
+  
   return (
     <div className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group">
       <a href={`/product/${product.id}`} className="block">
         <div className="relative">
           <div className="relative w-full h-64">
             <img
-              src={product.image}
+              src={productImage}
               alt={product.name}
               loading="lazy"
               className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+              onError={(e) => {
+                // Si l'image échoue, utiliser l'image par défaut
+                const target = e.target as HTMLImageElement;
+                if (target.src !== DEFAULT_PRODUCT_IMAGE) {
+                  target.src = DEFAULT_PRODUCT_IMAGE;
+                }
+              }}
             />
           </div>
           {product.discount && (

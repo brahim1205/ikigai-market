@@ -61,8 +61,11 @@ class AnalyticsService {
     getRefreshToken: () => string | null,
     refreshAccessToken: () => Promise<{ error: ApiError | null }>
   ) {
-    // Utiliser l'API de production pour éviter les problèmes de développement
-    this.baseUrl = 'https://ikiga-market-backend.onrender.com/api/v1';
+    // Utiliser la variable d'environnement pour l'URL de base
+    // Support pour les environnements Vite et Node.js (pour les scripts de build)
+    this.baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) ||
+                   (process.env?.VITE_API_BASE_URL as string) ||
+                   'http://localhost:5000/api/v1';
     this.getAccessToken = getAccessToken;
     this.getRefreshToken = getRefreshToken;
     this.refreshAccessToken = refreshAccessToken;

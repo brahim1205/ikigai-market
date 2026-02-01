@@ -115,8 +115,11 @@ class MarketingService {
     getRefreshToken: () => string | null,
     refreshAccessToken: () => Promise<{ error: ApiError | null }>
   ) {
-    // Utiliser l'API de production pour éviter les problèmes de développement
-    this.baseUrl = 'https://ikiga-market-backend.onrender.com/api/v1';
+    // Utiliser la configuration d'environnement pour l'URL de base
+    // Support pour les environnements Vite et Node.js (pour les scripts de build)
+    this.baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) ||
+                   (process.env?.VITE_API_BASE_URL as string) ||
+                   'http://localhost:5000/api/v1';
     this.getAccessToken = getAccessToken;
     this.getRefreshToken = getRefreshToken;
     this.refreshAccessToken = refreshAccessToken;
@@ -215,18 +218,18 @@ class MarketingService {
     if (filters.sort_order) queryParams.append('sort_order', filters.sort_order);
 
     const queryString = queryParams.toString();
-    const endpoint = `/marketing/campaigns${queryString ? `?${queryString}` : ''}`;
+    const endpoint = `/campaigns${queryString ? `?${queryString}` : ''}`;
 
-    const response = await this.request<{ success: boolean; data: Campaign[]; pagination: any; _links: any }>(endpoint);
+    const response = await this.request<{ success: boolean; data: { campaigns: Campaign[]; pagination: any }; links?: any }>(endpoint);
 
-    if (!response.data) {
+    if (!response.data || !response.data.campaigns) {
       throw new ApiError('Données des campagnes manquantes');
     }
 
     return {
-      data: response.data,
-      pagination: response.pagination,
-      _links: response._links
+      data: response.data.campaigns,
+      pagination: response.data.pagination,
+      _links: response.links
     };
   }
 
@@ -238,7 +241,7 @@ class MarketingService {
     if (filters.end_date) queryParams.append('end_date', filters.end_date);
 
     const queryString = queryParams.toString();
-    const endpoint = `/marketing/campaigns/stats${queryString ? `?${queryString}` : ''}`;
+    const endpoint = `/campaigns/stats${queryString ? `?${queryString}` : ''}`;
 
     const response = await this.request<{ success: boolean; data: CampaignStats }>(endpoint);
 
@@ -251,7 +254,7 @@ class MarketingService {
 
   // Récupérer une campagne par ID
   async getCampaignById(id: number): Promise<Campaign> {
-    const response = await this.request<{ success: boolean; data: Campaign }>(`/marketing/campaigns/${id}`);
+    const response = await this.request<{ success: boolean; data: Campaign }>(`/campaigns/${id}`);
 
     if (!response.data) {
       throw new ApiError('Données de la campagne manquantes');
@@ -262,7 +265,7 @@ class MarketingService {
 
   // Créer une nouvelle campagne
   async createCampaign(campaignData: CreateCampaignRequest): Promise<Campaign> {
-    const response = await this.request<{ success: boolean; data: Campaign }>(`/marketing/campaigns`, {
+    const response = await this.request<{ success: boolean; data: Campaign }>(`/campaigns`, {
       method: 'POST',
       body: JSON.stringify(campaignData),
     });
@@ -276,7 +279,7 @@ class MarketingService {
 
   // Mettre à jour une campagne
   async updateCampaign(id: number, campaignData: UpdateCampaignRequest): Promise<Campaign> {
-    const response = await this.request<{ success: boolean; data: Campaign }>(`/marketing/campaigns/${id}`, {
+    const response = await this.request<{ success: boolean; data: Campaign }>(`/campaigns/${id}`, {
       method: 'PUT',
       body: JSON.stringify(campaignData),
     });
@@ -290,7 +293,7 @@ class MarketingService {
 
   // Supprimer une campagne
   async deleteCampaign(id: number): Promise<{ message: string }> {
-    const response = await this.request<{ success: boolean; message?: string }>(`/marketing/campaigns/${id}`, {
+    const response = await this.request<{ success: boolean; message?: string }>(`/campaigns/${id}`, {
       method: 'DELETE',
     });
 
@@ -299,7 +302,7 @@ class MarketingService {
 
   // Dupliquer une campagne
   async duplicateCampaign(id: number): Promise<Campaign> {
-    const response = await this.request<{ success: boolean; data: Campaign }>(`/marketing/campaigns/${id}/duplicate`, {
+    const response = await this.request<{ success: boolean; data: Campaign }>(`/campaigns/${id}/duplicate`, {
       method: 'POST',
     });
 
@@ -312,7 +315,7 @@ class MarketingService {
 
   // Envoyer une campagne immédiatement
   async sendCampaign(id: number): Promise<{ message: string }> {
-    const response = await this.request<{ success: boolean; message?: string }>(`/marketing/campaigns/${id}/send`, {
+    const response = await this.request<{ success: boolean; message?: string }>(`/campaigns/${id}/send`, {
       method: 'POST',
     });
 
@@ -321,7 +324,7 @@ class MarketingService {
 
   // Annuler une campagne programmée
   async cancelCampaign(id: number): Promise<Campaign> {
-    const response = await this.request<{ success: boolean; data: Campaign }>(`/marketing/campaigns/${id}/cancel`, {
+    const response = await this.request<{ success: boolean; data: Campaign }>(`/campaigns/${id}/cancel`, {
       method: 'POST',
     });
 
@@ -334,7 +337,7 @@ class MarketingService {
 
   // Récupérer les templates d'email
   async getEmailTemplates(): Promise<EmailTemplate[]> {
-    const response = await this.request<{ success: boolean; data: EmailTemplate[] }>(`/marketing/templates`);
+    const response = await this.request<{ success: boolean; data: EmailTemplate[] }>(`/templates`);
 
     if (!response.data) {
       throw new ApiError('Données des templates manquantes');
@@ -345,7 +348,7 @@ class MarketingService {
 
   // Créer un template d'email
   async createEmailTemplate(templateData: Omit<EmailTemplate, 'id' | 'created_at' | 'updated_at'>): Promise<EmailTemplate> {
-    const response = await this.request<{ success: boolean; data: EmailTemplate }>(`/marketing/templates`, {
+    const response = await this.request<{ success: boolean; data: EmailTemplate }>(`/templates`, {
       method: 'POST',
       body: JSON.stringify(templateData),
     });
@@ -359,7 +362,7 @@ class MarketingService {
 
   // Tester l'envoi d'une campagne
   async testCampaign(id: number, testEmails: string[]): Promise<{ message: string }> {
-    const response = await this.request<{ success: boolean; message?: string }>(`/marketing/campaigns/${id}/test`, {
+    const response = await this.request<{ success: boolean; message?: string }>(`/campaigns/${id}/test`, {
       method: 'POST',
       body: JSON.stringify({ test_emails: testEmails }),
     });

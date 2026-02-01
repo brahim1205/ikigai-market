@@ -2,35 +2,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore as useAuth } from 'store/useAuthStore';
+import { usePopup } from '@/hooks/usePopup';
 import { AdminTable, AdminPagination } from 'components/admin';
 
-// Mock data pour les commandes
-const mockOrders = [
-  {
-    id: 1001,
-    user_id: 'user-1',
-    total: 125.50,
-    status: 'En attente',
-    payment_status: 'En attente',
-    shipping_address: { city: 'Dakar', country: 'Sénégal' },
-    created_at: '2024-01-15T10:30:00Z',
-    items: [],
-    user_name: 'Jean Dupont',
-    user_email: 'jean.dupont@email.com'
-  },
-  {
-    id: 1002,
-    user_id: 'user-2',
-    total: 89.90,
-    status: 'Confirmée',
-    payment_status: 'Payé',
-    shipping_address: { city: 'Dakar', country: 'Sénégal' },
-    created_at: '2024-01-14T15:20:00Z',
-    items: [],
-    user_name: 'Marie Martin',
-    user_email: 'marie.martin@email.com'
-  }
-];
+// Données de commandes (sera chargé depuis l'API)
+const mockOrders: Order[] = [];
 
 
 interface Order {
@@ -49,11 +25,13 @@ interface Order {
 export default function AdminInboxPage() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const { showError, showSuccess } = usePopup();
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [orders, setOrders] = useState<Order[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Toutes');
+  const [openMenuId, setOpenMenuId] = useState<number | null>(null);
 
   const statusOptions = ['Toutes', 'En attente', 'Confirmée', 'En préparation', 'Expédiée', 'Livrée', 'Annulée'];
 
@@ -67,7 +45,7 @@ export default function AdminInboxPage() {
       try {
         // Vérification frontend uniquement - utiliser le rôle du user depuis le store
         if (user.role !== 'ADMIN') {
-          alert('⛔ Accès refusé : Vous n\'êtes pas administrateur');
+          showError('Accès refusé', 'Vous n\'êtes pas administrateur');
           navigate('/');
           return;
         }
@@ -75,7 +53,7 @@ export default function AdminInboxPage() {
         setIsAdmin(true);
         setLoading(false);
       } catch (err) {
-        console.error('Erreur:', err);
+        // Error silently ignored;
         navigate('/');
       }
     };
@@ -96,7 +74,7 @@ export default function AdminInboxPage() {
       // Utiliser les données mockées
       setOrders(mockOrders);
     } catch (err) {
-      console.error('Erreur lors du chargement des commandes:', err);
+      // Error silently ignored;
     }
   };
 
@@ -106,10 +84,9 @@ export default function AdminInboxPage() {
       setOrders(prev => prev.map(order =>
         order.id === orderId ? { ...order, status: newStatus } : order
       ));
-      alert('✅ Statut mis à jour avec succès !');
+      showSuccess('Statut mis à jour', `La commande ${orderId} est maintenant ${newStatus}`);
     } catch (err: any) {
-      console.error('Erreur:', err);
-      alert('❌ Erreur : ' + err.message);
+      showError('Erreur', err.message || 'Une erreur est survenue');
     }
   };
 
@@ -287,21 +264,32 @@ export default function AdminInboxPage() {
                 header: '',
                 render: (_: any, item: any) => (
                   <div className="relative">
-                    <button className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded transition-colors cursor-pointer">
+                    <button
+                      onClick={() => setOpenMenuId(openMenuId === item.id ? null : item.id)}
+                      className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded transition-colors cursor-pointer"
+                    >
                       <i className="ri-more-2-fill text-gray-600"></i>
                     </button>
-                    <div className="absolute right-0 -top-2 transform -translate-y-full w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 opacity-0 invisible hover:opacity-100 hover:visible transition-all z-50">
+                    <div className={`absolute right-0 -top-2 transform -translate-y-full w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50 ${openMenuId === item.id ? 'block' : 'hidden'}`}>
                       <button
-                        onClick={() => navigate(`/order/${item.id}`)}
-                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                        onClick={() => {
+                          navigate(`/order/${item.id}`);
+                          setOpenMenuId(null);
+                        }}
+                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                      >
                         <i className="ri-eye-line text-blue-600"></i>
                         Voir détails
                       </button>
                       {statusOptions.slice(1).map(status => (
                         <button
                           key={status}
-                          onClick={() => updateOrderStatus(item.id, status)}
-                          className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                          onClick={() => {
+                            updateOrderStatus(item.id, status);
+                            setOpenMenuId(null);
+                          }}
+                          className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                        >
                           <i className="ri-refresh-line text-gray-600"></i>
                           {status}
                         </button>

@@ -8,25 +8,6 @@ import Modal, { ConfirmDialog, SuccessDialog, ErrorDialog } from 'components/ui/
 // API utility functions
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
 
-const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
-  const token = useAuthStore.getState().accessToken;
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token && { Authorization: `Bearer ${token}` }),
-      ...options.headers,
-    },
-    ...options,
-  });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: 'Erreur réseau' }));
-    throw new Error(error.message || `Erreur ${response.status}`);
-  }
-
-  return response.json();
-};
-
 interface Product {
   id: number;
   name: string;
@@ -106,22 +87,52 @@ export default function AdminCatalogPage() {
     is_active: true
   });
 
+  // API utility function inside component
+  const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
+    const token = useAuthStore.getState().accessToken;
+    const url = `${API_BASE}${endpoint}`;
+    
+    const response = await fetch(`${API_BASE}${endpoint}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token && { Authorization: `Bearer ${token}` }),
+        ...options.headers,
+      },
+      ...options,
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ message: 'Erreur réseau' }));
+      // Error silently ignored;
+      throw new Error(error.message || `Erreur ${response.status}`);
+    }
+
+    const data = await response.json();
+    // Debug log
+    return data;
+  };
 
   // Charger les catégories et les produits
   useEffect(() => {
+    // Debug log
     if (isAdmin) {
+      // Debug log
       loadCategories();
       loadProducts();
+    } else {
+      // Debug log
     }
   }, [isAdmin]);
 
   const loadCategories = async () => {
+    // Debug log
     try {
       setCategoriesLoading(true);
       const response = await apiRequest('/categories');
+      // Debug log
       setDbCategories(response.data || []);
     } catch (err) {
-      console.error('Erreur lors du chargement des catégories:', err);
+      // Error silently ignored
       // Fallback to empty array if API fails
       setDbCategories([]);
     } finally {
@@ -130,6 +141,7 @@ export default function AdminCatalogPage() {
   };
 
   const loadProducts = async () => {
+    // Debug log
     try {
       // Build query parameters for filtering
       const params = new URLSearchParams({
@@ -151,10 +163,12 @@ export default function AdminCatalogPage() {
         ...(sortOrder && { order: sortOrder }),
       });
 
+      // Debug log
       const response = await apiRequest(`/products?${params}`);
+      // Debug log
       setProducts(response.data || []);
     } catch (err) {
-      console.error('Erreur lors du chargement des produits:', err);
+      // Error silently ignored
       // Fallback to empty array if API fails
       setProducts([]);
     } finally {
@@ -166,21 +180,40 @@ export default function AdminCatalogPage() {
   const handleBulkActivate = async () => {
     if (selectedProducts.length === 0) return;
     try {
-      await apiRequest('/products/bulk/activate', {
+      const response = await apiRequest('/products/bulk/activate', {
         method: 'POST',
         body: JSON.stringify({ product_ids: selectedProducts }),
       });
 
-      // Update local state
+      // Check the bulk operation results
+      const { success_count, error_count, results } = response.data;
+
+      if (error_count > 0) {
+        const failedProducts = results.filter((r: any) => !r.success);
+        const errorMessages = failedProducts.map((r: any) => `Produit ${r.product_id}: ${r.error}`).join('\n');
+
+        if (success_count > 0) {
+          setErrorTitle('Activation partielle');
+          setErrorMessage(`Certains produits n'ont pas pu être activés:\n${errorMessages}\n\n${success_count} produit(s) activé(s) avec succès.`);
+        } else {
+          setErrorTitle('Erreur d\'activation');
+          setErrorMessage(`Aucun produit n'a pu être activé:\n${errorMessages}`);
+        }
+        setShowErrorDialog(true);
+      } else {
+        setSuccessTitle('Activation réussie');
+        setSuccessMessage(`${success_count} produit(s) activé(s) avec succès.`);
+        setShowSuccessDialog(true);
+      }
+
+      // Update local state for successfully activated products
+      const successfulIds = results.filter((r: any) => r.success).map((r: any) => r.product_id);
       setProducts(prev => prev.map(p =>
-        selectedProducts.includes(p.id) ? { ...p, is_active: true } : p
+        successfulIds.includes(p.id) ? { ...p, is_active: true } : p
       ));
-      setSuccessTitle('Activation réussie');
-      setSuccessMessage('Les produits ont été activés avec succès.');
-      setShowSuccessDialog(true);
       setSelectedProducts([]);
     } catch (err: any) {
-      console.error('Erreur:', err);
+      // Error silently ignored;
       setErrorTitle('Erreur d\'activation');
       setErrorMessage(err.message || 'Une erreur s\'est produite lors de l\'activation.');
       setShowErrorDialog(true);
@@ -190,21 +223,40 @@ export default function AdminCatalogPage() {
   const handleBulkDeactivate = async () => {
     if (selectedProducts.length === 0) return;
     try {
-      await apiRequest('/products/bulk/deactivate', {
+      const response = await apiRequest('/products/bulk/deactivate', {
         method: 'POST',
         body: JSON.stringify({ product_ids: selectedProducts }),
       });
 
-      // Update local state
+      // Check the bulk operation results
+      const { success_count, error_count, results } = response.data;
+
+      if (error_count > 0) {
+        const failedProducts = results.filter((r: any) => !r.success);
+        const errorMessages = failedProducts.map((r: any) => `Produit ${r.product_id}: ${r.error}`).join('\n');
+
+        if (success_count > 0) {
+          setErrorTitle('Désactivation partielle');
+          setErrorMessage(`Certains produits n'ont pas pu être désactivés:\n${errorMessages}\n\n${success_count} produit(s) désactivé(s) avec succès.`);
+        } else {
+          setErrorTitle('Erreur de désactivation');
+          setErrorMessage(`Aucun produit n'a pu être désactivé:\n${errorMessages}`);
+        }
+        setShowErrorDialog(true);
+      } else {
+        setSuccessTitle('Désactivation réussie');
+        setSuccessMessage(`${success_count} produit(s) désactivé(s) avec succès.`);
+        setShowSuccessDialog(true);
+      }
+
+      // Update local state for successfully deactivated products
+      const successfulIds = results.filter((r: any) => r.success).map((r: any) => r.product_id);
       setProducts(prev => prev.map(p =>
-        selectedProducts.includes(p.id) ? { ...p, is_active: false } : p
+        successfulIds.includes(p.id) ? { ...p, is_active: false } : p
       ));
-      setSuccessTitle('Désactivation réussie');
-      setSuccessMessage('Les produits ont été désactivés avec succès.');
-      setShowSuccessDialog(true);
       setSelectedProducts([]);
     } catch (err: any) {
-      console.error('Erreur:', err);
+      // Error silently ignored;
       setErrorTitle('Erreur de désactivation');
       setErrorMessage(err.message || 'Une erreur s\'est produite lors de la désactivation.');
       setShowErrorDialog(true);
@@ -227,7 +279,7 @@ export default function AdminCatalogPage() {
       setSuccessMessage(`Le produit a été ${!product.is_active ? 'activé' : 'désactivé'} avec succès.`);
       setShowSuccessDialog(true);
     } catch (err: any) {
-      console.error('Erreur:', err);
+      // Error silently ignored;
       setErrorTitle('Erreur de modification');
       setErrorMessage(err.message || 'Une erreur s\'est produite lors de la modification.');
       setShowErrorDialog(true);
@@ -242,19 +294,46 @@ export default function AdminCatalogPage() {
       setShowConfirmDialog(false);
 
       try {
-        await apiRequest('/products/bulk/delete', {
+        const response = await apiRequest('/products/bulk/delete', {
           method: 'POST',
           body: JSON.stringify({ product_ids: selectedProducts }),
         });
 
-        // Update local state
-        setProducts(prev => prev.filter(p => !selectedProducts.includes(p.id)));
-        setSuccessTitle('Suppression réussie');
-        setSuccessMessage('Les produits ont été supprimés avec succès.');
-        setShowSuccessDialog(true);
+        // Check the bulk operation results
+        const { success_count, error_count, results } = response.data;
+
+        if (error_count > 0) {
+          // Some deletions failed
+          const failedProducts = results.filter((r: any) => !r.success);
+          const errorMessages = failedProducts.map((r: any) => `Produit ${r.product_id}: ${r.error}`).join('\n');
+
+          if (success_count > 0) {
+            // Partial success
+            setErrorTitle('Suppression partielle');
+            setErrorMessage(`Certains produits n'ont pas pu être supprimés:\n${errorMessages}\n\n${success_count} produit(s) supprimé(s) avec succès.`);
+          } else {
+            // Complete failure
+            setErrorTitle('Erreur de suppression');
+            setErrorMessage(`Aucun produit n'a pu être supprimé:\n${errorMessages}`);
+          }
+          setShowErrorDialog(true);
+
+          // Still update local state for successfully deleted products
+          const successfulIds = results.filter((r: any) => r.success).map((r: any) => r.product_id);
+          if (successfulIds.length > 0) {
+            setProducts(prev => prev.filter(p => !successfulIds.includes(p.id)));
+          }
+        } else {
+          // All deletions successful
+          setProducts(prev => prev.filter(p => !selectedProducts.includes(p.id)));
+          setSuccessTitle('Suppression réussie');
+          setSuccessMessage(`${success_count} produit(s) supprimé(s) avec succès.`);
+          setShowSuccessDialog(true);
+        }
+
         setSelectedProducts([]);
       } catch (err: any) {
-        console.error('Erreur:', err);
+        // Error silently ignored;
         setErrorTitle('Erreur de suppression');
         setErrorMessage(err.message || 'Une erreur s\'est produite lors de la suppression.');
         setShowErrorDialog(true);
@@ -291,7 +370,7 @@ export default function AdminCatalogPage() {
       setShowSuccessDialog(true);
       setSelectedProducts([]);
     } catch (err: any) {
-      console.error('Erreur:', err);
+      // Error silently ignored;
       setErrorTitle('Erreur de modification');
       setErrorMessage(err.message || 'Une erreur s\'est produite lors de la modification de la catégorie.');
       setShowErrorDialog(true);
@@ -375,7 +454,7 @@ export default function AdminCatalogPage() {
       setEditingProduct(null);
       resetProductForm();
     } catch (err: any) {
-      console.error('Erreur:', err);
+      // Error silently ignored;
       setErrorTitle('Erreur d\'enregistrement');
       setErrorMessage(err.message || 'Une erreur s\'est produite lors de l\'enregistrement.');
       setShowErrorDialog(true);

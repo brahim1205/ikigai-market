@@ -31,14 +31,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-    console.error('Unhandled promise rejection:', event.reason);
+    // Error silently ignored;
     this.setState({ hasError: true, error: event.reason as Error });
     // Prevent the default handler
     event.preventDefault();
   };
 
   handleGlobalError = (event: ErrorEvent) => {
-    console.error('Global error:', event.error);
+    // Error silently ignored;
     this.setState({ hasError: true, error: event.error });
   };
 
@@ -47,8 +47,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('Error caught by ErrorBoundary:', error);
-    console.error('Component stack:', errorInfo.componentStack);
+    // Error silently ignored;
+    // Error silently ignored;
 
     // Here you can send to error tracking service
     // if (typeof window !== 'undefined' && window.Sentry) {

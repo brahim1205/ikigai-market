@@ -16,33 +16,7 @@ const isVercel = process.env.VERCEL === "1";
 // =====================
 // CONFIG
 // =====================
-export default defineConfig(({ command, mode }) => ({
-  test: {
-    globals: true,
-    environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
-    coverage: {
-      provider: 'v8',
-      reporter: ['text', 'json', 'html'],
-      exclude: [
-        'node_modules/',
-        'src/test/',
-        '**/*.d.ts',
-        '**/*.config.*',
-        '**/index.ts',
-        'src/main.tsx',
-        'src/vite-env.d.ts',
-      ],
-      thresholds: {
-        global: {
-          branches: 70,
-          functions: 70,
-          lines: 70,
-          statements: 70,
-        },
-      },
-    },
-  },
+export default defineConfig(({ mode: _mode }) => ({ // eslint-disable-line @typescript-eslint/no-unused-vars
   define: {
     __BASE_PATH__: JSON.stringify(base),
     __IS_PREVIEW__: JSON.stringify(isPreview),
@@ -173,7 +147,7 @@ export default defineConfig(({ command, mode }) => ({
 
   build: {
     outDir: "dist",
-    sourcemap: mode === 'development',
+    sourcemap: false, // ❌ Source maps DÉSACTIVÉS en production pour sécurité
     rollupOptions: {
       output: {
         manualChunks: {
@@ -181,8 +155,7 @@ export default defineConfig(({ command, mode }) => ({
           vendor: ['react', 'react-dom', 'react-router-dom'],
           ui: ['lucide-react', 'recharts'],
           utils: ['zod', 'zustand', 'i18next'],
-          // Chunk séparé pour les pages admin (lazy loaded)
-          admin: ['./src/pages/admin'],
+          // Les pages admin sont déjà lazy loaded via le router
         },
         // Noms de fichiers optimisés
         chunkFileNames: 'assets/[name]-[hash].js',

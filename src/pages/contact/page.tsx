@@ -99,7 +99,7 @@ export default function ContactPage() {
                 <h3 className="text-xl font-bold text-gray-800 mb-2">Téléphone</h3>
                 <p className="text-gray-600 mb-2">Lun - Sam: 8h - 20h</p>
                 <a href="tel:774543741" className="text-[#FF6B35] font-semibold hover:text-[#E55A24] cursor-pointer">
-                  774 54 37 41
+                  77 454 37 41
                 </a>
               </div>
 
@@ -185,7 +185,7 @@ export default function ContactPage() {
                       value={formData.phone}
                       onChange={handleChange}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FF6B35]"
-                      placeholder="774 54 37 41"
+                      placeholder="77 454 37 41"
                     />
                   </div>
 

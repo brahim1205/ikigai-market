@@ -1,28 +1,68 @@
 import { ApiError } from '../services/authService';
+import { useAuthStore } from '../store/useAuthStore';
 
 interface RequestOptions extends RequestInit {
   timeout?: number; // Timeout en millisecondes, défaut 10000ms
+  skipAuth?: boolean; // Skip automatic token refresh for this request
 }
+
+// Flag to prevent multiple concurrent refresh attempts
+let isRefreshing = false;
+let refreshPromise: Promise<any> | null = null;
 
 export async function apiRequest<T>(
   url: string,
   options: RequestOptions = {}
 ): Promise<T> {
-  const { timeout = 10000, ...fetchOptions } = options;
+  const { timeout = 10000, skipAuth = false, ...fetchOptions } = options;
 
   // Créer un AbortController pour gérer le timeout
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);
 
+  // Construire l'URL complète si c'est un chemin relatif
+  let fullUrl = url;
+  if (!url.startsWith('http')) {
+    // Utiliser la variable d'environnement pour l'URL de base
+    // Le backend tourne sur le port 3001 par défaut
+    const baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) ||
+                   (process.env?.VITE_API_BASE_URL as string) ||
+                   'http://localhost:3001/api/v1';
+    fullUrl = `${baseUrl}${url.startsWith('/') ? url : '/' + url}`;
+  }
+
+  // Obtenir le token d'accès depuis le store
+  const accessToken = useAuthStore.getState().accessToken;
+
   try {
-    const response = await fetch(url, {
+    const response = await fetch(fullUrl, {
       ...fetchOptions,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(accessToken && { 'Authorization': `Bearer ${accessToken}` }),
+        ...fetchOptions.headers,
+      },
       signal: controller.signal,
     });
 
     clearTimeout(timeoutId);
 
     const data = await response.json();
+
+    // Handle 401 errors with automatic token refresh
+    if (response.status === 401 && !skipAuth && accessToken) {
+      // Try to refresh token and retry the request
+      try {
+        const newToken = await refreshTokenIfNeeded();
+        if (newToken) {
+          // Retry the request with new token
+          return apiRequest<T>(url, { ...options, skipAuth: true });
+        }
+      } catch (refreshError) {
+        // Refresh failed, user will be logged out automatically
+        console.warn('Token refresh failed, user logged out');
+      }
+    }
 
     if (!response.ok || !data.success) {
       // Extraire les erreurs de champ
@@ -60,4 +100,38 @@ export async function apiRequest<T>(
     // Erreur réseau ou parsing
     throw new ApiError('Erreur de connexion au serveur', 0);
   }
+}
+
+// Function to refresh token with concurrency control
+async function refreshTokenIfNeeded(): Promise<string | null> {
+  // If refresh is already in progress, wait for it
+  if (isRefreshing && refreshPromise) {
+    return refreshPromise;
+  }
+
+  // Check if user is still logged in
+  const { user } = useAuthStore.getState();
+  if (!user) {
+    return null;
+  }
+
+  isRefreshing = true;
+  refreshPromise = (async () => {
+    try {
+      const { error } = await useAuthStore.getState().refreshAccessToken();
+      if (error) {
+        throw error;
+      }
+      return useAuthStore.getState().accessToken;
+    } catch (error) {
+      // Refresh failed, sign out user
+      useAuthStore.getState().signOut();
+      return null;
+    } finally {
+      isRefreshing = false;
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
 }

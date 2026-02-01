@@ -76,7 +76,7 @@ export default function ProductPage() {
       const response = await apiRequest(`/products/public/${id}`);
       setProduct(response.data);
     } catch (error) {
-      console.error('Erreur lors du chargement du produit:', error);
+      // Error silently ignored;
       // Could show error state here
     } finally {
       setLoading(false);
@@ -143,7 +143,7 @@ export default function ProductPage() {
       setTimeout(() => setNotification(null), 3000);
     } catch (error) {
       setStockError('Erreur lors de l\'ajout au panier. Veuillez réessayer.');
-      console.error('Error adding to cart:', error);
+      // Error silently ignored;
     }
   };
 

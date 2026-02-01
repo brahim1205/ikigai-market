@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore as useAuth } from 'store/useAuthStore';
 import { AdminTable, AdminPagination } from 'components/admin';
-import { SuccessDialog, ConfirmDialog } from 'components/ui';
+import { SuccessDialog, ConfirmDialog, ErrorDialog } from 'components/ui';
 import { getCategoryService, type Category, type CategoryStats, type CreateCategoryRequest, type UpdateCategoryRequest, type CategoryFilters, ApiError } from '../../../services/categoryService';
 
 
@@ -19,6 +19,11 @@ export default function CategoriesPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [servicesReady, setServicesReady] = useState(false);
   const [successDialog, setSuccessDialog] = useState({
+    isOpen: false,
+    title: '',
+    message: ''
+  });
+  const [errorDialog, setErrorDialog] = useState({
     isOpen: false,
     title: '',
     message: ''
@@ -52,26 +57,24 @@ export default function CategoriesPage() {
     description: '',
     icon: 'ri-shopping-basket-line',
     color: 'from-orange-500 to-orange-600',
-    image: null as File | null,
-    imagePreview: '',
     parent_id: '',
     display_order: '0',
     is_active: true
   });
 
   const iconOptions = [
-    'ri-shopping-basket-line',
-    'ri-plant-line',
-    'ri-cake-3-line',
-    'ri-goblet-line',
-    'ri-restaurant-line',
-    'ri-cup-line',
-    'ri-fridge-line',
-    'ri-heart-pulse-line',
-    'ri-apple-line',
-    'ri-leaf-line',
-    'ri-beer-line',
-    'ri-bread-line'
+    { value: 'ri-shopping-basket-line', label: 'Panier' },
+    { value: 'ri-plant-line', label: 'Plante' },
+    { value: 'ri-cake-3-line', label: 'Gâteau' },
+    { value: 'ri-goblet-line', label: 'Verre' },
+    { value: 'ri-restaurant-line', label: 'Restaurant' },
+    { value: 'ri-cup-line', label: 'Tasse' },
+    { value: 'ri-fridge-line', label: 'Réfrigérateur' },
+    { value: 'ri-heart-pulse-line', label: 'Santé' },
+    { value: 'ri-apple-line', label: 'Pomme' },
+    { value: 'ri-leaf-line', label: 'Feuille' },
+    { value: 'ri-beer-line', label: 'Bière' },
+    { value: 'ri-bread-line', label: 'Pain' }
   ];
 
   const colorOptions = [
@@ -97,7 +100,11 @@ export default function CategoriesPage() {
       try {
         // Vérification frontend uniquement - utiliser le rôle du user depuis le store
         if (user.role !== 'ADMIN') {
-          alert('⛔ Accès refusé : Vous n\'êtes pas administrateur');
+          setErrorDialog({
+            isOpen: true,
+            title: 'Accès refusé',
+            message: 'Vous n\'êtes pas administrateur'
+          });
           navigate('/');
           return;
         }
@@ -105,7 +112,7 @@ export default function CategoriesPage() {
         setIsAdmin(true);
         setLoading(false);
       } catch (err) {
-        console.error('Erreur:', err);
+        // Error silently ignored;
         navigate('/');
       }
     };
@@ -136,12 +143,12 @@ export default function CategoriesPage() {
     try {
       // Vérifier que l'utilisateur est connecté et que les services sont prêts
       if (!user) {
-        console.warn('Utilisateur non connecté, impossible de charger les statistiques');
+        // Warning silently ignored;
         return;
       }
 
       if (!servicesReady) {
-        console.warn('Services non initialisés, impossible de charger les statistiques');
+        // Warning silently ignored;
         return;
       }
 
@@ -149,7 +156,7 @@ export default function CategoriesPage() {
       const stats = await categoryService.getCategoryStats();
       setCategoryStats(stats);
     } catch (err) {
-      console.error('Erreur lors du chargement des statistiques:', err);
+      // Error silently ignored;
       if (!handleSessionExpired(err)) {
         // Ne pas afficher d'alerte pour les stats, juste logger
       }
@@ -162,13 +169,13 @@ export default function CategoriesPage() {
 
       // Vérifier que l'utilisateur est connecté et que les services sont prêts
       if (!user) {
-        console.warn('Utilisateur non connecté, impossible de charger les catégories');
+        // Warning silently ignored;
         setCategories([]);
         return;
       }
 
       if (!servicesReady) {
-        console.warn('Services non initialisés, impossible de charger les catégories');
+        // Warning silently ignored;
         setCategories([]);
         return;
       }
@@ -182,12 +189,20 @@ export default function CategoriesPage() {
       setCategories(response.data);
       setPagination(response.pagination);
     } catch (err) {
-      console.error('Erreur lors du chargement des catégories:', err);
+      // Error silently ignored;
       if (!handleSessionExpired(err)) {
         if (err instanceof ApiError) {
-          alert(`Erreur : ${err.message}`);
+          setErrorDialog({
+            isOpen: true,
+            title: 'Erreur de chargement',
+            message: err.message
+          });
         } else {
-          alert('Erreur lors du chargement des catégories');
+          setErrorDialog({
+            isOpen: true,
+            title: 'Erreur de chargement',
+            message: 'Erreur lors du chargement des catégories'
+          });
         }
       }
       setCategories([]);
@@ -253,17 +268,6 @@ export default function CategoriesPage() {
         });
       }
 
-      // Upload de l'image si elle existe
-      if (formData.image && result.id) {
-        try {
-          await categoryService.uploadCategoryImage(result.id, formData.image);
-          // Recharger les catégories pour obtenir l'URL de l'image
-          await loadCategories();
-        } catch (imageError) {
-          console.error('Erreur lors de l\'upload de l\'image:', imageError);
-          alert('⚠️ Catégorie créée mais erreur lors de l\'upload de l\'image');
-        }
-      }
 
       // Recharger les statistiques après création/modification
       await loadCategoryStats();
@@ -272,19 +276,31 @@ export default function CategoriesPage() {
       setEditingCategory(null);
       resetForm();
     } catch (err: any) {
-      console.error('Erreur:', err);
+      // Error silently ignored;
       if (!handleSessionExpired(err)) {
-        if (err instanceof ApiError) {
-          if (err.fieldErrors && Object.keys(err.fieldErrors).length > 0) {
-            const errorMessages = Object.values(err.fieldErrors).flat().join('\n');
-            alert(`❌ Erreurs de validation :\n${errorMessages}`);
-          } else {
-            alert(`❌ Erreur : ${err.message}`);
-          }
-        } else {
-          alert('❌ Erreur lors de la sauvegarde');
-        }
-      }
+       if (err instanceof ApiError) {
+         if (err.fieldErrors && Object.keys(err.fieldErrors).length > 0) {
+           const errorMessages = Object.values(err.fieldErrors).flat().join('\n');
+           setErrorDialog({
+             isOpen: true,
+             title: 'Erreurs de validation',
+             message: errorMessages
+           });
+         } else {
+           setErrorDialog({
+             isOpen: true,
+             title: 'Erreur',
+             message: err.message
+           });
+         }
+       } else {
+         setErrorDialog({
+           isOpen: true,
+           title: 'Erreur',
+           message: 'Erreur lors de la sauvegarde'
+         });
+       }
+     }
     } finally {
       setLoading(false);
     }
@@ -298,8 +314,6 @@ export default function CategoriesPage() {
       description: category.description || '',
       icon: category.icon,
       color: category.color,
-      image: null,
-      imagePreview: category.image || '',
       parent_id: category.parent_id?.toString() || '',
       display_order: category.display_order.toString(),
       is_active: category.is_active
@@ -344,12 +358,20 @@ export default function CategoriesPage() {
       await loadCategories();
       await loadCategoryStats();
     } catch (err: any) {
-      console.error('Erreur:', err);
+      // Error silently ignored;
       if (!handleSessionExpired(err)) {
         if (err instanceof ApiError) {
-          alert(`❌ Erreur : ${err.message}`);
+          setErrorDialog({
+            isOpen: true,
+            title: 'Erreur de suppression',
+            message: err.message
+          });
         } else {
-          alert('❌ Erreur lors de la suppression');
+          setErrorDialog({
+            isOpen: true,
+            title: 'Erreur de suppression',
+            message: 'Erreur lors de la suppression'
+          });
         }
       }
     } finally {
@@ -369,11 +391,19 @@ export default function CategoriesPage() {
       // Recharger les statistiques après changement de statut
       await loadCategoryStats();
     } catch (err: any) {
-      console.error('Erreur:', err);
+      // Error silently ignored;
       if (err instanceof ApiError) {
-        alert(`❌ Erreur : ${err.message}`);
+        setErrorDialog({
+          isOpen: true,
+          title: 'Erreur de changement de statut',
+          message: err.message
+        });
       } else {
-        alert('❌ Erreur lors du changement de statut');
+        setErrorDialog({
+          isOpen: true,
+          title: 'Erreur de changement de statut',
+          message: 'Erreur lors du changement de statut'
+        });
       }
     } finally {
       setLoading(false);
@@ -412,11 +442,19 @@ export default function CategoriesPage() {
       await loadCategoryStats();
       setSelectedCategories([]);
     } catch (err: any) {
-      console.error('Erreur:', err);
+      // Error silently ignored;
       if (err instanceof ApiError) {
-        alert(`❌ Erreur : ${err.message}`);
+        setErrorDialog({
+          isOpen: true,
+          title: 'Erreur d\'activation en lot',
+          message: err.message
+        });
       } else {
-        alert('❌ Erreur lors de l\'activation en lot');
+        setErrorDialog({
+          isOpen: true,
+          title: 'Erreur d\'activation en lot',
+          message: 'Erreur lors de l\'activation en lot'
+        });
       }
     } finally {
       setLoading(false);
@@ -439,11 +477,19 @@ export default function CategoriesPage() {
       await loadCategoryStats();
       setSelectedCategories([]);
     } catch (err: any) {
-      console.error('Erreur:', err);
+      // Error silently ignored;
       if (err instanceof ApiError) {
-        alert(`❌ Erreur : ${err.message}`);
+        setErrorDialog({
+          isOpen: true,
+          title: 'Erreur de désactivation en lot',
+          message: err.message
+        });
       } else {
-        alert('❌ Erreur lors de la désactivation en lot');
+        setErrorDialog({
+          isOpen: true,
+          title: 'Erreur de désactivation en lot',
+          message: 'Erreur lors de la désactivation en lot'
+        });
       }
     } finally {
       setLoading(false);
@@ -474,12 +520,20 @@ export default function CategoriesPage() {
       await loadCategoryStats();
       setSelectedCategories([]);
     } catch (err: any) {
-      console.error('Erreur:', err);
+      // Error silently ignored;
       if (!handleSessionExpired(err)) {
         if (err instanceof ApiError) {
-          alert(`❌ Erreur : ${err.message}`);
+          setErrorDialog({
+            isOpen: true,
+            title: 'Erreur de suppression en lot',
+            message: err.message
+          });
         } else {
-          alert('❌ Erreur lors de la suppression en lot');
+          setErrorDialog({
+            isOpen: true,
+            title: 'Erreur de suppression en lot',
+            message: 'Erreur lors de la suppression en lot'
+          });
         }
       }
     } finally {
@@ -489,31 +543,13 @@ export default function CategoriesPage() {
   };
 
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setFormData(prev => ({
-        ...prev,
-        image: file,
-        imagePreview: URL.createObjectURL(file)
-      }));
-    }
-  };
-
   const resetForm = () => {
-    // Clean up object URL to prevent memory leaks
-    if (formData.imagePreview && formData.imagePreview.startsWith('blob:')) {
-      URL.revokeObjectURL(formData.imagePreview);
-    }
-
     setFormData({
       name: '',
       slug: '',
       description: '',
       icon: 'ri-shopping-basket-line',
       color: 'from-orange-500 to-orange-600',
-      image: null,
-      imagePreview: '',
       parent_id: '',
       display_order: '0',
       is_active: true
@@ -886,24 +922,33 @@ export default function CategoriesPage() {
                   </h4>
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Icône *</label>
-                      <select
-                        value={formData.icon}
-                        onChange={(e) => handleInputChange('icon', e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm cursor-pointer"
-                        required
-                      >
+                      <label className="block text-sm font-medium text-gray-700 mb-3">Icône *</label>
+                      <div className="grid grid-cols-6 gap-3 mb-4">
                         {iconOptions.map(icon => (
-                          <option key={icon} value={icon}>
-                            {icon.replace('ri-', '').replace('-line', '')}
-                          </option>
+                          <button
+                            key={icon.value}
+                            type="button"
+                            onClick={() => handleInputChange('icon', icon.value)}
+                            className={`w-12 h-12 rounded-lg flex items-center justify-center transition-all hover:scale-110 ${
+                              formData.icon === icon.value
+                                ? `bg-gradient-to-br ${formData.color} ring-2 ring-[#FE7C04] ring-offset-2`
+                                : 'bg-gray-100 hover:bg-gray-200'
+                            }`}
+                            title={icon.label}
+                          >
+                            <i className={`${icon.value} text-xl ${
+                              formData.icon === icon.value ? 'text-white' : 'text-gray-600'
+                            }`}></i>
+                          </button>
                         ))}
-                      </select>
-                      <div className="mt-3 flex items-center gap-3">
+                      </div>
+                      <div className="flex items-center gap-3">
                         <div className={`w-12 h-12 bg-gradient-to-br ${formData.color} rounded-lg flex items-center justify-center`}>
                           <i className={`${formData.icon} text-2xl text-white`}></i>
                         </div>
-                        <span className="text-sm text-gray-600">Aperçu de l'icône</span>
+                        <span className="text-sm text-gray-600">
+                          Aperçu de l'icône: <strong>{iconOptions.find(icon => icon.value === formData.icon)?.label}</strong>
+                        </span>
                       </div>
                     </div>
                     <div>
@@ -961,58 +1006,6 @@ export default function CategoriesPage() {
                   </div>
                 </div>
 
-                {/* Image */}
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-4 flex items-center gap-2">
-                    <i className="ri-image-line text-gray-500"></i>
-                    Image de la catégorie (optionnel)
-                  </label>
-                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-[#FE7C04] transition-colors">
-                    <div className="text-center">
-                      <i className="ri-camera-line text-4xl text-gray-400 mb-4"></i>
-                      <div className="space-y-2">
-                        <p className="text-sm text-gray-600">Glissez-déposez une image ici ou</p>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleImageChange}
-                          className="hidden"
-                          id="category-image"
-                        />
-                        <label
-                          htmlFor="category-image"
-                          className="inline-block px-4 py-2 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors cursor-pointer text-sm font-medium"
-                        >
-                          Parcourir les fichiers
-                        </label>
-                      </div>
-                      <p className="text-xs text-gray-500 mt-2">Formats acceptés: JPG, PNG, GIF. Taille maximale: 2MB.</p>
-                    </div>
-                    {formData.imagePreview && (
-                      <div className="mt-4 flex justify-center">
-                        <div className="relative">
-                          <img
-                            src={formData.imagePreview}
-                            alt="Aperçu"
-                            className="w-24 h-24 object-cover rounded-lg border border-gray-200"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (formData.imagePreview && formData.imagePreview.startsWith('blob:')) {
-                                URL.revokeObjectURL(formData.imagePreview);
-                              }
-                              setFormData(prev => ({ ...prev, imagePreview: '', image: null }));
-                            }}
-                            className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
-                          >
-                            <i className="ri-close-line text-xs"></i>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
 
                 {/* Statut */}
                 <div className="md:col-span-2">
@@ -1075,6 +1068,14 @@ export default function CategoriesPage() {
         onClose={() => setSuccessDialog({ ...successDialog, isOpen: false })}
         title={successDialog.title}
         message={successDialog.message}
+      />
+
+      {/* Error Dialog */}
+      <ErrorDialog
+        isOpen={errorDialog.isOpen}
+        onClose={() => setErrorDialog({ ...errorDialog, isOpen: false })}
+        title={errorDialog.title}
+        message={errorDialog.message}
       />
 
       {/* Delete Confirmation Dialog */}

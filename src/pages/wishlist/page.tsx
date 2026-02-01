@@ -99,7 +99,15 @@ export default function WishlistPage() {
                     </div>
                     
                     <div className="p-4">
-                      <span className="text-xs text-gray-500 mb-1 block">{product.product_category}</span>
+                      <span className="text-xs text-gray-500 mb-1 block">
+                        {(() => {
+                          const cat = product.product_category;
+                          if (!cat) return 'Non catégorisé';
+                          if (typeof cat === 'string') return cat;
+                          if (typeof cat === 'object' && 'name' in cat) return (cat as {name: string}).name;
+                          return 'Non catégorisé';
+                        })()}
+                      </span>
                       <h3 className="text-base font-semibold text-gray-800 mb-2 line-clamp-2">{product.product_name}</h3>
                       
                       <div className="flex items-center gap-2 mb-3">

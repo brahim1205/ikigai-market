@@ -81,7 +81,7 @@ export default function Promotions() {
       );
       setProducts(promotionsData);
     } catch (err) {
-      console.error('Erreur lors du chargement des promotions:', err);
+      // Error silently ignored;
       // Fallback to mock data with discounts
       const promotionsData = mockProducts.filter(product =>
         product.is_active && product.discount && product.discount > 0
@@ -97,7 +97,7 @@ export default function Promotions() {
       const response = await apiRequest('/categories/public');
       setCategories(response.data || []);
     } catch (err) {
-      console.error('Erreur lors du chargement des catégories:', err);
+      // Error silently ignored;
       // Fallback to mock data
       setCategories(mockCategories);
     }
@@ -183,7 +183,7 @@ export default function Promotions() {
         ...prev,
         [product.id]: 'Erreur lors de l\'ajout au panier. Veuillez réessayer.'
       }));
-      console.error('Error adding to cart:', error);
+      // Error silently ignored;
     }
   };
 

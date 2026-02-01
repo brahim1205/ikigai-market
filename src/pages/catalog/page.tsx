@@ -75,7 +75,7 @@ export default function CatalogPage() {
       const response = await apiRequest('/products/public');
       setProducts(response.data || []);
     } catch (err) {
-      console.error('Erreur lors du chargement des produits:', err);
+      // Error silently ignored;
       // Fallback to mock data
       const activeProducts = mockProducts.filter(product => product.is_active);
       setProducts(activeProducts);
@@ -89,7 +89,7 @@ export default function CatalogPage() {
       const response = await apiRequest('/categories/public');
       setCategories(response.data || []);
     } catch (err) {
-      console.error('Erreur lors du chargement des catégories:', err);
+      // Error silently ignored;
       // Fallback to mock data
       setCategories(mockCategories);
     }
@@ -172,7 +172,7 @@ export default function CatalogPage() {
         ...prev,
         [product.id]: 'Erreur lors de l\'ajout au panier. Veuillez réessayer.'
       }));
-      console.error('Error adding to cart:', error);
+      // Error silently ignored;
     }
   };
 

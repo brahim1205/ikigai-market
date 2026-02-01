@@ -58,7 +58,7 @@ export default function DailyDeals() {
       setDeals(dealsData);
       setRecentProducts(recentData);
     } catch (err) {
-      console.error('Erreur lors du chargement des offres:', err);
+      // Error silently ignored;
       // Fallback to mock data
       const dealsData = mockProducts
         .filter(product => product.is_active && product.discount && product.discount > 0)
@@ -120,7 +120,7 @@ export default function DailyDeals() {
         ...prev,
         [product.id]: 'Erreur lors de l\'ajout au panier. Veuillez réessayer.'
       }));
-      console.error('Error adding to cart:', error);
+      // Error silently ignored;
     }
   };
 

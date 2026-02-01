@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from 'store/useAuthStore';
+import { usePopup } from '../../hooks/usePopup';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 interface DashboardStats {
@@ -19,7 +20,8 @@ const COLORS = ['#FE7C04', '#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuthStore();
+  const { user, accessToken, loading: authLoading } = useAuthStore();
+  const { showError } = usePopup();
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<DashboardStats>({
@@ -37,114 +39,148 @@ export default function AdminDashboard() {
   // Vérifier si l'utilisateur est admin
   useEffect(() => {
     const checkAdmin = async () => {
-      if (!user) {
+      // Attendre que l'auth soit initialisé
+      if (authLoading) {
+        return;
+      }
+
+      if (!user || !accessToken) {
         navigate('/login');
         return;
       }
 
-      try {
-        // For now, check if user role is ADMIN
-        if (user.role !== 'ADMIN') {
-          alert('⛔ Accès refusé : Vous n\'êtes pas administrateur');
-          navigate('/');
-          return;
-        }
-
-        setIsAdmin(true);
-        setLoading(false);
-      } catch (err) {
-        console.error('Erreur:', err);
+      // Vérifier si l'utilisateur a le rôle admin
+      if (user.role !== 'ADMIN') {
+        showError('Accès refusé', 'Vous n\'êtes pas administrateur');
         navigate('/');
+        return;
       }
+
+      setIsAdmin(true);
+      setLoading(false);
     };
 
-    if (!authLoading) {
-      checkAdmin();
-    }
-  }, [user, authLoading, navigate]);
+    checkAdmin();
+  }, [user, accessToken, authLoading, navigate]);
 
   // Charger les statistiques du dashboard
+  const loadDashboardStats = useCallback(async () => {
+    if (!isAdmin || !accessToken) return;
+
+    try {
+      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+      
+      // Créer un AbortController pour gérer les timeouts
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+      const headers = {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      };
+
+      try {
+        // Charger les statistiques des produits
+        const productsResponse = await fetch(`${API_BASE}/products/stats`, {
+          headers,
+          signal: controller.signal
+        });
+
+        let productsStats = {
+          total_products: 0,
+          active_products: 0,
+          categories_count: 0
+        };
+
+        if (productsResponse.ok) {
+          const data = await productsResponse.json();
+          productsStats = data.data || productsStats;
+        }
+
+        // Charger les statistiques des commandes
+        const ordersResponse = await fetch(`${API_BASE}/orders/stats`, {
+          headers,
+          signal: controller.signal
+        });
+
+        let ordersStats = {
+          total_orders: 0,
+          total_revenue: 0,
+          average_order: 0
+        };
+
+        if (ordersResponse.ok) {
+          const data = await ordersResponse.json();
+          ordersStats = data.data || ordersStats;
+        }
+
+        // Charger les produits récents
+        const recentProductsResponse = await fetch(`${API_BASE}/products?page=1&limit=5&sort_by=created_at&sort_order=desc`, {
+          headers,
+          signal: controller.signal
+        });
+
+        let recentProducts = [];
+        if (recentProductsResponse.ok) {
+          const data = await recentProductsResponse.json();
+          recentProducts = data.data || [];
+        }
+
+        // Générer les données de ventes (7 derniers jours)
+        const salesData = generateSalesData(ordersStats);
+
+        // Charger les statistiques des catégories depuis l'API
+        const categoriesResponse = await fetch(`${API_BASE}/categories/stats`, {
+          headers,
+          signal: controller.signal
+        });
+
+        let categoryData = [];
+        if (categoriesResponse.ok) {
+          const data = await categoriesResponse.json();
+          const categoriesStats = Array.isArray(data.data) ? data.data : [];
+          // Transformer les données pour le graphique
+          categoryData = categoriesStats.map((cat: any) => ({
+            name: cat.name || "Sans nom",
+            value: Number(cat.product_count) || 0
+          })).filter((cat: any) => cat.value > 0); // Ne garder que les catégories avec des produits
+        }
+
+        // Si aucune donnée de catégorie, utiliser des données vides
+        if (categoryData.length === 0) {
+          categoryData = [{ name: 'Aucune donnée', value: 1 }];
+        }
+
+        setStats({
+          totalProducts: productsStats.total_products,
+          activeProducts: productsStats.active_products,
+          totalCategories: productsStats.categories_count,
+          totalRevenue: ordersStats.total_revenue,
+          totalOrders: ordersStats.total_orders,
+          totalCustomers: Math.floor(ordersStats.total_orders * 0.7), // Estimation
+          recentProducts: recentProducts,
+          salesData: salesData,
+          categoryData: categoryData
+        });
+      } catch (fetchError: any) {
+        if (fetchError.name === 'AbortError') {
+          // Error silently ignored;
+        } else {
+          // Error silently ignored;
+        }
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    } catch (err) {
+      // Error silently ignored;
+    }
+  }, [isAdmin, accessToken]);
+
   useEffect(() => {
-    if (isAdmin) {
+    if (isAdmin && !authLoading) {
       loadDashboardStats();
     }
-  }, [isAdmin]);
-
-  const loadDashboardStats = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      if (!token) return;
-
-      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
-
-      // Charger les statistiques des produits
-      const productsResponse = await fetch(`${API_BASE}/products/stats`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      let productsStats = {
-        total_products: 0,
-        active_products: 0,
-        categories_count: 0
-      };
-
-      if (productsResponse.ok) {
-        productsStats = await productsResponse.json().then(data => data.data);
-      }
-
-      // Charger les statistiques des commandes
-      const ordersResponse = await fetch(`${API_BASE}/orders/stats`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      let ordersStats = {
-        total_orders: 0,
-        total_revenue: 0,
-        average_order: 0
-      };
-
-      if (ordersResponse.ok) {
-        ordersStats = await ordersResponse.json().then(data => data.data);
-      }
-
-      // Charger les produits récents
-      const recentProductsResponse = await fetch(`${API_BASE}/products?page=1&limit=5&sort_by=created_at&sort_order=desc`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      let recentProducts = [];
-      if (recentProductsResponse.ok) {
-        const productsData = await recentProductsResponse.json();
-        recentProducts = productsData.data || [];
-      }
-
-      // Générer les données de ventes (7 derniers jours)
-      const salesData = generateSalesData(ordersStats);
-
-      // Données de répartition par catégories (simulées pour l'instant)
-      const categoryData = [
-        { name: 'Fruits', value: Math.floor(Math.random() * 10) + 1 },
-        { name: 'Légumes', value: Math.floor(Math.random() * 10) + 1 },
-        { name: 'Viandes', value: Math.floor(Math.random() * 10) + 1 },
-        { name: 'Produits laitiers', value: Math.floor(Math.random() * 8) + 1 },
-        { name: 'Épicerie', value: Math.floor(Math.random() * 8) + 1 }
-      ];
-
-      setStats({
-        totalProducts: productsStats.total_products,
-        activeProducts: productsStats.active_products,
-        totalCategories: productsStats.categories_count,
-        totalRevenue: ordersStats.total_revenue,
-        totalOrders: ordersStats.total_orders,
-        totalCustomers: Math.floor(ordersStats.total_orders * 0.7), // Estimation
-        recentProducts: recentProducts,
-        salesData: salesData,
-        categoryData: categoryData
-      });
-    } catch (err) {
-      console.error('Erreur lors du chargement des statistiques:', err);
-    }
-  };
+  }, [isAdmin, authLoading, loadDashboardStats]);
 
   const generateSalesData = (ordersStats: any) => {
     const last7Days = Array.from({ length: 7 }, (_, i) => {
@@ -161,12 +197,12 @@ export default function AdminDashboard() {
     }));
   };
 
-  if (authLoading || loading) {
+  if (authLoading) {
     return (
       <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
         <div className="text-center">
           <i className="ri-loader-4-line text-4xl text-[#FE7C04] animate-spin"></i>
-          <p className="mt-4 text-gray-600 text-sm">Chargement du tableau de bord...</p>
+          <p className="mt-4 text-gray-600 text-sm">Vérification de l'authentification...</p>
         </div>
       </div>
     );
@@ -450,3 +486,4 @@ export default function AdminDashboard() {
     </div>
   );
 }
+

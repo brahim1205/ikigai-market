@@ -5,10 +5,14 @@ import SideMenu from 'pages/home/components/SideMenu';
 import Footer from 'pages/home/components/Footer';
 import { useCartStore } from 'store/useCartStore';
 import { usePromoStore } from 'store/usePromoStore';
+import { useAuthStore } from 'store/useAuthStore';
 import { SkeletonCartItem, SkeletonCartSummary } from 'components/ui/Skeleton';
+import { useWarningToast } from 'components/ui/Toast';
 
 export default function Cart() {
   const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const showWarningToast = useWarningToast();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [cartErrors, setCartErrors] = useState<Record<number, string>>({});
   const [promoCode, setPromoCode] = useState('');
@@ -31,6 +35,15 @@ export default function Cart() {
     removePromoCode();
   };
 
+  const handleCheckout = () => {
+    if (!user) {
+      showWarningToast('Veuillez vous connecter pour passer commande');
+      navigate('/login');
+      return;
+    }
+    navigate('/checkout');
+  };
+
   const handleUpdateQuantity = async (productId: number, quantity: number) => {
     try {
       setCartErrors(prev => {
@@ -44,7 +57,7 @@ export default function Cart() {
         ...prev,
         [productId]: 'Erreur lors de la mise à jour. Veuillez réessayer.'
       }));
-      console.error('Error updating quantity:', error);
+      // Error silently ignored;
     }
   };
 
@@ -61,7 +74,7 @@ export default function Cart() {
         ...prev,
         [productId]: 'Erreur lors de la suppression. Veuillez réessayer.'
       }));
-      console.error('Error removing item:', error);
+      // Error silently ignored;
     }
   };
 
@@ -295,7 +308,7 @@ export default function Cart() {
                   </div>
 
                   <button
-                    onClick={() => navigate('/checkout')}
+                    onClick={handleCheckout}
                     className="w-full bg-[#FF6B35] text-white py-2.5 sm:py-3 rounded-lg hover:bg-[#E55A24] transition-colors font-medium cursor-pointer whitespace-nowrap mb-2 sm:mb-3 text-sm sm:text-base"
                   >
                     <i className="ri-secure-payment-line mr-1 sm:mr-2"></i>

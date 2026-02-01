@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAdminCheck } from 'lib/useAdminCheck';
+import { useAuthStore } from 'store/useAuthStore';
+import { usePopup } from '../../../hooks/usePopup';
 import { AdminLoadingState, AdminTable, AdminPagination } from 'components/admin';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
@@ -32,6 +34,7 @@ interface SalesStats {
 
 export default function AdminSalesPage() {
   const { isAdmin, loading } = useAdminCheck();
+  const { showSuccess, showError } = usePopup();
   const [stats, setStats] = useState<SalesStats>({
     totalOrders: 0,
     totalRevenue: 0,
@@ -54,7 +57,7 @@ export default function AdminSalesPage() {
 
   const loadSalesData = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = useAuthStore.getState().accessToken;
       if (!token) return;
 
       // Charger les statistiques des commandes
@@ -76,7 +79,8 @@ export default function AdminSalesPage() {
       }
 
       // Charger la liste des commandes
-      const ordersResponse = await fetch(`/api/v1/orders?page=${currentPage}&limit=${itemsPerPage}`, {
+      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+      const ordersResponse = await fetch(`${API_BASE}/orders?page=${currentPage}&limit=${itemsPerPage}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
@@ -101,7 +105,7 @@ export default function AdminSalesPage() {
 
       setOrders(ordersData);
     } catch (err) {
-      console.error('Erreur lors du chargement des données de vente:', err);
+      // Error silently ignored;
     }
   };
 
@@ -126,10 +130,11 @@ export default function AdminSalesPage() {
 
   const updateOrderStatus = async (orderId: string, newStatus: string) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = useAuthStore.getState().accessToken;
       if (!token) return;
 
-      const response = await fetch(`/api/v1/orders/${orderId}/status`, {
+      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+      const response = await fetch(`${API_BASE}/orders/${orderId}/status`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -145,10 +150,10 @@ export default function AdminSalesPage() {
 
       // Recharger les données
       loadSalesData();
-      alert('✅ Statut de la commande mis à jour avec succès');
+      showSuccess('Succès', 'Statut de la commande mis à jour avec succès');
     } catch (err: any) {
-      console.error('Erreur:', err);
-      alert('❌ Erreur : ' + err.message);
+      // Error silently ignored;
+      showError('Erreur', err.message);
     }
   };
 

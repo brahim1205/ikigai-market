@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore as useAuth } from 'store/useAuthStore';
+import { usePopup } from '@/hooks/usePopup';
 import { getAnalyticsService, ApiError } from '../../../services/analyticsService';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from 'recharts';
 
 export default function AdminAnalyticsPage() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const { showError } = usePopup();
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
@@ -26,7 +28,7 @@ export default function AdminAnalyticsPage() {
       try {
         // Vérification frontend uniquement - utiliser le rôle du user depuis le store
         if (user.role !== 'ADMIN') {
-          alert('⛔ Accès refusé : Vous n\'êtes pas administrateur');
+          showError('Accès refusé', 'Vous n\'êtes pas administrateur');
           navigate('/');
           return;
         }
@@ -34,7 +36,7 @@ export default function AdminAnalyticsPage() {
         setIsAdmin(true);
         setLoading(false);
       } catch (err) {
-        console.error('Erreur:', err);
+        // Error silently ignored;
         navigate('/');
       }
     };
@@ -92,11 +94,10 @@ export default function AdminAnalyticsPage() {
       })));
 
     } catch (err) {
-      console.error('Erreur lors du chargement des analyses:', err);
       if (err instanceof ApiError) {
-        alert(`Erreur : ${err.message}`);
+        showError('Erreur', err.message);
       } else {
-        alert('Erreur lors du chargement des analyses');
+        showError('Erreur', 'Une erreur est survenue lors du chargement des analyses');
       }
     } finally {
       setAnalyticsLoading(false);

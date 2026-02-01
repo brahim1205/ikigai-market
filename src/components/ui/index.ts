@@ -3,7 +3,7 @@ export type { ButtonVariant, ButtonSize } from './Button';
 
 export { Input } from './Input';
 
-export { Modal, ConfirmDialog, SuccessDialog } from './Modal';
+export { Modal, ConfirmDialog, SuccessDialog, ErrorDialog } from './Modal';
 
 export { Skeleton, SkeletonText, SkeletonCard, SkeletonProductCard, SkeletonTable, SkeletonButton, SkeletonAvatar, SkeletonInput } from './Skeleton';
 

@@ -2,6 +2,8 @@ import { ReactNode, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useErrorToast } from './ui/Toast';
+import NotificationBell from './NotificationBell';
+import { useNotifications } from '@/hooks/useNotifications';
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -19,6 +21,7 @@ const adminConfigItems = [
   { path: '/admin/catalog', icon: 'ri-shopping-cart-line', label: 'Catalogue' },
   { path: '/admin/categories', icon: 'ri-folder-line', label: 'Catégories' },
   { path: '/admin/customers', icon: 'ri-user-line', label: 'Clients' },
+  { path: '/admin/promo-codes', icon: 'ri-coupon-line', label: 'Codes Promo' },
   { path: '/admin/marketing', icon: 'ri-mail-line', label: 'Marketing' },
   { path: '/admin/analytics', icon: 'ri-bar-chart-box-line', label: 'Analytique' },
 ];
@@ -30,6 +33,8 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
   const navigate = useNavigate();
   const { user, signOut } = useAuthStore();
   const showErrorToast = useErrorToast();
+  const { notifications } = useNotifications();
+  const unreadCount = notifications.filter(n => !n.read).length;
 
 
   const isActive = (path: string) => {
@@ -37,6 +42,13 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
       return location.pathname === '/admin';
     }
     return location.pathname.startsWith(path);
+  };
+
+  const handleNavClick = (path: string) => {
+    // Fermer le sidebar sur mobile après navigation
+    if (window.innerWidth < 1024) {
+      setSidebarOpen(false);
+    }
   };
 
   const handleLogout = async () => {
@@ -48,7 +60,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
       await signOut();
       navigate('/login');
     } catch (error) {
-      console.error('Erreur lors de la déconnexion:', error);
+      // Error silently ignored;
       showErrorToast('Erreur lors de la déconnexion');
     } finally {
       setShowLogoutConfirm(false);
@@ -56,31 +68,41 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
   };
 
   return (
-    <div className="h-screen bg-[#F5F5F7] flex overflow-hidden">
+    <div className="h-screen bg-[#F5F5F7] flex">
       {/* Sidebar */}
       <aside className={`fixed inset-y-0 left-0 w-64 bg-white text-black flex flex-col transform ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 transition-transform duration-300 ease-in-out z-50`}>
         {/* Logo */}
-        <div className="flex items-center justify-center p-6 border-b border-gray-200 min-h-[120px]">
+        <div className="flex items-center justify-center p-3 border-b border-gray-200 min-h-[80px]">
           <Link to="/" className="flex items-center justify-center">
             <img
               src="https://static.readdy.ai/image/0df2c23a4109099c63bbdba8a25becb7/0b5aaf28075d7366cb3954e6583de55d.png"
               alt="IKIGAÏ Market"
-              className="h-28 w-auto object-contain"
+              className="h-16 w-auto object-contain"
             />
           </Link>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-4">
+        <nav className="flex-1 p-2 overflow-y-auto scrollbar-hide">
+          <style>{`
+            .scrollbar-hide::-webkit-scrollbar {
+              display: none;
+            }
+            .scrollbar-hide {
+              -ms-overflow-style: none;
+              scrollbar-width: none;
+            }
+          `}</style>
           {/* Main Nav */}
           <div className="space-y-1">
             {adminNavItems.map((item) => (
-              <button
+              <Link
                 key={item.path}
-                onClick={() => navigate(item.path)}
+                to={item.path}
+                onClick={() => handleNavClick(item.path)}
                 className={`
-                  w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm
-                  transition-colors cursor-pointer whitespace-nowrap
+                  flex items-center gap-3 px-3 py-2 rounded-lg text-sm
+                  transition-colors whitespace-nowrap cursor-pointer
                   ${isActive(item.path)
                     ? 'bg-[#FE7C04] text-white font-medium'
                     : 'text-black hover:bg-gray-100 hover:text-[#FE7C04]'
@@ -89,23 +111,21 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
               >
                 <i className={`${item.icon} text-lg`}></i>
                 {item.label}
-              </button>
+              </Link>
             ))}
           </div>
 
-          {/* Configuration Section */}
-          <div className="mt-8">
-            <h3 className="px-4 text-xs font-semibold text-gray-600 uppercase mb-3">
-              Configuration
-            </h3>
+          {/* Configuration Section - Items only */}
+          <div className="mt-3">
             <div className="space-y-1">
               {adminConfigItems.map((item) => (
-                <button
+                <Link
                   key={item.path}
-                  onClick={() => navigate(item.path)}
+                  to={item.path}
+                  onClick={() => handleNavClick(item.path)}
                   className={`
-                    w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm
-                    transition-colors cursor-pointer whitespace-nowrap
+                    flex items-center gap-3 px-3 py-2 rounded-lg text-sm
+                    transition-colors whitespace-nowrap cursor-pointer
                     ${isActive(item.path)
                       ? 'bg-[#FE7C04] text-white font-medium'
                       : 'text-black hover:bg-gray-100 hover:text-[#FE7C04]'
@@ -114,40 +134,28 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
                 >
                   <i className={`${item.icon} text-lg`}></i>
                   {item.label}
-                </button>
+                </Link>
               ))}
             </div>
           </div>
+
+          {/* Déconnexion */}
+          <div className="mt-auto pt-4 border-t border-gray-200">
+            <button
+              onClick={handleLogout}
+              className="
+                flex items-center gap-3 px-3 py-2 rounded-lg text-sm
+                transition-colors whitespace-nowrap cursor-pointer
+                w-full text-red-600 hover:bg-red-50 hover:text-red-700
+              "
+            >
+              <i className="ri-logout-box-line text-lg"></i>
+              Déconnexion
+            </button>
+          </div>
         </nav>
 
-        {/* Footer */}
-        <div className="p-4 border-t border-gray-200 space-y-2">
-          <button
-            onClick={() => navigate('/admin/settings')}
-            className={`
-              w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm
-              transition-colors cursor-pointer whitespace-nowrap
-              ${isActive('/admin/settings')
-                ? 'bg-[#FE7C04] text-white font-medium'
-                : 'text-black hover:bg-gray-100 hover:text-[#FE7C04]'
-              }
-            `}
-          >
-            <i className="ri-settings-line text-xl"></i>
-            Paramètres
-          </button>
-
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm
-              transition-colors cursor-pointer whitespace-nowrap
-              text-red-600 hover:bg-red-50 hover:text-red-700"
-          >
-            <i className="ri-logout-box-line text-xl"></i>
-            Déconnexion
-          </button>
-        </div>
-      </aside>
+        </aside>
 
       {/* Overlay for mobile */}
       <div className={`fixed inset-0 bg-black bg-opacity-50 z-40 ${sidebarOpen ? 'block' : 'hidden'} lg:hidden`} onClick={() => setSidebarOpen(false)}></div>
@@ -169,18 +177,14 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
             </div>
 
             <div className="flex items-center gap-4">
-              <button
-                className="w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                aria-label="Notifications"
+              <NotificationBell />
+              <Link
+                to="/admin/settings"
+                className="w-10 h-10 flex items-center justify-center bg-[#FE7C04] hover:bg-[#e55a2b] rounded-lg transition-colors cursor-pointer"
+                aria-label="Paramètres"
               >
-                <i className="ri-notification-3-line text-xl text-gray-600"></i>
-              </button>
-              <button
-                className="w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                aria-label="Aide"
-              >
-                <i className="ri-question-line text-xl text-gray-600"></i>
-              </button>
+                <i className="ri-settings-line text-xl text-white"></i>
+              </Link>
               <div className="w-10 h-10 bg-[#FE7C04] rounded-full flex items-center justify-center text-white font-bold cursor-pointer">
                 {user?.email?.[0].toUpperCase() || 'A'}
               </div>
@@ -189,7 +193,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
         </header>
 
         {/* Content */}
-        <div className="flex-1 p-8 overflow-y-auto">
+        <div className="flex-1 p-8 overflow-y-auto scrollbar-hide">
           {children}
         </div>
       </main>
