@@ -79,7 +79,7 @@ export default function AdminSalesPage() {
       }
 
       // Charger la liste des commandes
-      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://ikiga-market-backend.onrender.com/api/v1';
       const ordersResponse = await fetch(`${API_BASE}/orders?page=${currentPage}&limit=${itemsPerPage}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -133,7 +133,7 @@ export default function AdminSalesPage() {
       const token = useAuthStore.getState().accessToken;
       if (!token) return;
 
-      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://ikiga-market-backend.onrender.com/api/v1';
       const response = await fetch(`${API_BASE}/orders/${orderId}/status`, {
         method: 'PATCH',
         headers: {

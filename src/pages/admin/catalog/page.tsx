@@ -6,7 +6,7 @@ import { AdminLoadingState, AdminTable } from 'components/admin';
 import Modal, { ConfirmDialog, SuccessDialog, ErrorDialog } from 'components/ui/Modal';
 
 // API utility functions
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://ikiga-market-backend.onrender.com/api/v1';
 
 interface Product {
   id: number;

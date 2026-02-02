@@ -95,7 +95,7 @@ export default function ClientsPage() {
         ...(status !== 'all' && { status })
       });
 
-      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://ikiga-market-backend.onrender.com/api/v1';
       const response = await fetch(`${API_BASE}/users?${params}`, {
         headers: {
           'Authorization': `Bearer ${useAuthStore.getState().accessToken}`,

@@ -119,7 +119,7 @@ class MarketingService {
     // Support pour les environnements Vite et Node.js (pour les scripts de build)
     this.baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) ||
                    (process.env?.VITE_API_BASE_URL as string) ||
-                   'http://localhost:5000/api/v1';
+                   'https://ikiga-market-backend.onrender.com/api/v1';
     this.getAccessToken = getAccessToken;
     this.getRefreshToken = getRefreshToken;
     this.refreshAccessToken = refreshAccessToken;
