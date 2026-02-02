@@ -1,21 +1,68 @@
 
 import { useState, useEffect } from 'react';
 import { getCategoryService, type Category } from '../../../services/categoryService';
+import { 
+  ShoppingBasket, 
+  Carrot, 
+  Cake, 
+  Wine, 
+  Utensils, 
+  Coffee, 
+  Refrigerator, 
+  HeartPulse, 
+  Apple, 
+  Leaf, 
+  Beer,
+  ChefHat,
+  PawPrint,
+  Soup,
+  Drumstick,
+  Fish,
+  Salad,
+  Milk,
+  Circle,
+  Egg,
+  Cookie,
+  UtensilsCrossed,
+  Pizza,
+  Sandwich,
+  Croissant,
+  Trash2,
+  Flame,
+  Sprout,
+} from 'lucide-react';
 
-// Mapping des icônes RemixIcon vers les classes CSS
-const iconMap: Record<string, string> = {
-  'ri-shopping-basket-line': 'ri-shopping-basket-line',
-  'ri-plant-line': 'ri-plant-line',
-  'ri-cake-3-line': 'ri-cake-3-line',
-  'ri-goblet-line': 'ri-goblet-line',
-  'ri-restaurant-line': 'ri-restaurant-line',
-  'ri-cup-line': 'ri-cup-line',
-  'ri-fridge-line': 'ri-fridge-line',
-  'ri-heart-pulse-line': 'ri-heart-pulse-line',
-  'ri-apple-line': 'ri-apple-line',
-  'ri-leaf-line': 'ri-leaf-line',
-  'ri-beer-line': 'ri-beer-line',
-  'ri-bread-line': 'ri-bread-line',
+// Mapping des icônes Lucide React (noms en français sans accents)
+const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+  'Panier': ShoppingBasket,
+  'Carotte': Carrot,
+  'Gateau': Cake,
+  'Vin': Wine,
+  'Ustensiles': Utensils,
+  'Cafe': Coffee,
+  'Refrigerateur': Refrigerator,
+  'Sante': HeartPulse,
+  'Pomme': Apple,
+  'Feuille': Leaf,
+  'Biere': Beer,
+  'Pain': ChefHat,
+  'Crevettes': PawPrint,
+  'Soupe': Soup,
+  'Poulet': Drumstick,
+  'Poisson': Fish,
+  'Salade': Salad,
+  'Lait': Milk,
+  'Fromage': Circle,
+  'Oeuf': Egg,
+  'Biscuit': Cookie,
+  'Restaurant': UtensilsCrossed,
+  'Pizza': Pizza,
+  'Sandwich': Sandwich,
+  'Croissant': Croissant,
+  'Poubelle': Trash2,
+  'Piment': Flame,
+  'Epice': Sprout,
+  'FruitsDeMer': PawPrint,
 };
 
 export default function Categories() {
@@ -72,6 +119,16 @@ export default function Categories() {
     }
   }, [servicesReady]);
 
+  // Fonction pour rendre l'icône
+  const renderIcon = (iconName: string, className: string = '') => {
+    const IconComponent = iconMap[iconName];
+    if (IconComponent) {
+      return <IconComponent className={className} />;
+    }
+    // Fallback vers Panier si l'icône n'existe pas
+    return <ShoppingBasket className={className} />;
+  };
+
   if (loading) {
     return (
       <section className="mb-8 sm:mb-12">
@@ -106,7 +163,7 @@ export default function Categories() {
         <div className="text-center py-16 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border-2 border-dashed border-blue-200">
           <div className="max-w-md mx-auto">
             <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <i className="ri-folder-3-line text-3xl text-blue-600"></i>
+              <ShoppingBasket className="text-3xl text-blue-600" />
             </div>
             <h3 className="text-lg sm:text-xl font-semibold text-gray-800 mb-3">
               Catégories en préparation
@@ -115,7 +172,7 @@ export default function Categories() {
               Nos catégories de produits arrivent bientôt ! Découvrez notre large sélection de produits frais et bio.
             </p>
             <div className="mt-6 flex items-center justify-center gap-2 text-blue-600">
-              <i className="ri-shopping-bag-line text-xl"></i>
+              <ShoppingBasket className="text-xl" />
               <span className="font-medium">Découvrez nos produits</span>
             </div>
           </div>
@@ -153,7 +210,7 @@ export default function Categories() {
                 <div
                   className={`w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 bg-gradient-to-br ${category.color} rounded-lg flex items-center justify-center mb-2`}
                 >
-                  <i className={`${iconMap[category.icon] || 'ri-shopping-basket-line'} text-lg sm:text-xl lg:text-2xl text-white`}></i>
+                  {renderIcon(category.icon, "text-lg sm:text-xl lg:text-2xl text-white")}
                 </div>
               )}
 

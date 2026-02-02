@@ -4,7 +4,55 @@ import { useAuthStore as useAuth } from 'store/useAuthStore';
 import { AdminTable, AdminPagination } from 'components/admin';
 import { SuccessDialog, ConfirmDialog, ErrorDialog } from 'components/ui';
 import { getCategoryService, type Category, type CategoryStats, type CreateCategoryRequest, type UpdateCategoryRequest, type CategoryFilters, ApiError } from '../../../services/categoryService';
+import { 
+  ShoppingBasket, Carrot, Cake, Wine, Utensils, Coffee, 
+  Refrigerator, HeartPulse, Apple, Leaf, Beer, 
+  Soup, Drumstick, Fish, Salad, Milk, Egg, Cookie,
+  UtensilsCrossed, Pizza, Sandwich, Croissant, Circle, PawPrint,
+  ChefHat, Trash2, Flame, Sprout, Edit
+} from 'lucide-react';
 
+// Mapping des icônes Lucide React (noms en français sans accents)
+const iconComponents: Record<string, React.ComponentType<{ className?: string }>> = {
+  'Panier': ShoppingBasket,
+  'Carotte': Carrot,
+  'Gateau': Cake,
+  'Vin': Wine,
+  'Ustensiles': Utensils,
+  'Cafe': Coffee,
+  'Refrigerateur': Refrigerator,
+  'Sante': HeartPulse,
+  'Pomme': Apple,
+  'Feuille': Leaf,
+  'Biere': Beer,
+  'Pain': ChefHat,
+  'Crevettes': PawPrint,
+  'Soupe': Soup,
+  'Poulet': Drumstick,
+  'Poisson': Fish,
+  'Salade': Salad,
+  'Lait': Milk,
+  'Fromage': Circle,
+  'Oeuf': Egg,
+  'Biscuit': Cookie,
+  'Restaurant': UtensilsCrossed,
+  'Pizza': Pizza,
+  'Sandwich': Sandwich,
+  'Croissant': Croissant,
+  'Poubelle': Trash2,
+  'Piment': Flame,
+  'Epice': Sprout,
+  'FruitsDeMer': PawPrint,
+};
+
+// Fonction pour rendre une icône
+const renderIcon = (iconName: string, className: string = '') => {
+  const IconComponent = iconComponents[iconName];
+  if (IconComponent) {
+    return <IconComponent className={className} />;
+  }
+  return <ShoppingBasket className={className} />;
+};
 
 export default function CategoriesPage() {
   const navigate = useNavigate();
@@ -55,7 +103,7 @@ export default function CategoriesPage() {
     name: '',
     slug: '',
     description: '',
-    icon: 'ri-shopping-basket-line',
+    icon: 'Panier',
     color: 'from-orange-500 to-orange-600',
     parent_id: '',
     display_order: '0',
@@ -63,183 +111,214 @@ export default function CategoriesPage() {
   });
 
   const iconOptions = [
-    { value: 'ri-shopping-basket-line', label: 'Panier' },
-    { value: 'ri-plant-line', label: 'Plante' },
-    { value: 'ri-cake-3-line', label: 'Gâteau' },
-    { value: 'ri-goblet-line', label: 'Verre' },
-    { value: 'ri-restaurant-line', label: 'Restaurant' },
-    { value: 'ri-cup-line', label: 'Tasse' },
-    { value: 'ri-fridge-line', label: 'Réfrigérateur' },
-    { value: 'ri-heart-pulse-line', label: 'Santé' },
-    { value: 'ri-apple-line', label: 'Pomme' },
-    { value: 'ri-leaf-line', label: 'Feuille' },
-    { value: 'ri-beer-line', label: 'Bière' },
-    { value: 'ri-bread-line', label: 'Pain' }
+    { value: 'Panier', label: 'Panier', icon: ShoppingBasket },
+    { value: 'Carotte', label: 'Carotte', icon: Carrot },
+    { value: 'Gateau', label: 'Gateau', icon: Cake },
+    { value: 'Vin', label: 'Vin', icon: Wine },
+    { value: 'Ustensiles', label: 'Ustensiles', icon: Utensils },
+    { value: 'Cafe', label: 'Cafe', icon: Coffee },
+    { value: 'Refrigerateur', label: 'Refrigerateur', icon: Refrigerator },
+    { value: 'Sante', label: 'Sante', icon: HeartPulse },
+    { value: 'Pomme', label: 'Pomme', icon: Apple },
+    { value: 'Feuille', label: 'Feuille', icon: Leaf },
+    { value: 'Biere', label: 'Biere', icon: Beer },
+    { value: 'Pain', label: 'Pain', icon: ChefHat },
+    { value: 'Crevettes', label: 'Crevettes', icon: PawPrint },
+    { value: 'Soupe', label: 'Soupe', icon: Soup },
+    { value: 'Poulet', label: 'Poulet', icon: Drumstick },
+    { value: 'Poisson', label: 'Poisson', icon: Fish },
+    { value: 'Salade', label: 'Salade', icon: Salad },
+    { value: 'Lait', label: 'Lait', icon: Milk },
+    { value: 'Fromage', label: 'Fromage', icon: Circle },
+    { value: 'Oeuf', label: 'Oeuf', icon: Egg },
+    { value: 'Biscuit', label: 'Biscuit', icon: Cookie },
+    { value: 'Restaurant', label: 'Restaurant', icon: UtensilsCrossed },
+    { value: 'Pizza', label: 'Pizza', icon: Pizza },
+    { value: 'Sandwich', label: 'Sandwich', icon: Sandwich },
+    { value: 'Croissant', label: 'Croissant', icon: Croissant },
+    { value: 'Poubelle', label: 'Poubelle', icon: Trash2 },
+    { value: 'Piment', label: 'Piment', icon: Flame },
+    { value: 'Epice', label: 'Epice', icon: Sprout },
+    { value: 'FruitsDeMer', label: 'Fruits de mer', icon: PawPrint },
   ];
 
   const colorOptions = [
-    { name: 'Orange', value: 'from-orange-500 to-orange-600' },
-    { name: 'Vert', value: 'from-green-500 to-green-600' },
-    { name: 'Bleu', value: 'from-blue-500 to-blue-600' },
-    { name: 'Rouge', value: 'from-red-500 to-red-600' },
-    { name: 'Violet', value: 'from-purple-500 to-purple-600' },
-    { name: 'Cyan', value: 'from-cyan-500 to-cyan-600' },
-    { name: 'Indigo', value: 'from-indigo-500 to-indigo-600' },
-    { name: 'Émeraude', value: 'from-emerald-500 to-emerald-600' },
-    { name: 'Ambre', value: 'from-amber-500 to-amber-600' },
-    { name: 'Rose', value: 'from-pink-500 to-pink-600' }
+    { value: 'from-orange-500 to-orange-600', name: 'Orange' },
+    { value: 'from-green-500 to-green-600', name: 'Vert' },
+    { value: 'from-blue-500 to-blue-600', name: 'Bleu' },
+    { value: 'from-red-500 to-red-600', name: 'Rouge' },
+    { value: 'from-purple-500 to-purple-600', name: 'Violet' },
+    { value: 'from-cyan-500 to-cyan-600', name: 'Cyan' },
+    { value: 'from-indigo-500 to-indigo-600', name: 'Indigo' },
+    { value: 'from-emerald-500 to-emerald-600', name: 'Emeraude' },
+    { value: 'from-amber-500 to-amber-600', name: 'Ambre' },
+    { value: 'from-pink-500 to-pink-600', name: 'Rose' },
   ];
 
+  // Initialize services and check admin status
   useEffect(() => {
-    const checkAdmin = async () => {
-      if (!user) {
-        navigate('/login');
-        return;
-      }
-
+    const init = async () => {
       try {
-        // Vérification frontend uniquement - utiliser le rôle du user depuis le store
-        if (user.role !== 'ADMIN') {
-          setErrorDialog({
-            isOpen: true,
-            title: 'Accès refusé',
-            message: 'Vous n\'êtes pas administrateur'
-          });
-          navigate('/');
-          return;
-        }
+        const categoryService = getCategoryService();
+        setServicesReady(true);
 
-        setIsAdmin(true);
-        setLoading(false);
-      } catch (err) {
-        // Error silently ignored;
-        navigate('/');
+        // Check admin status
+        if (user) {
+          const isAdminUser = user.role === 'ADMIN' || user.role === 'admin';
+          setIsAdmin(isAdminUser);
+        }
+      } catch (error) {
+        // Silently fail
+        setServicesReady(false);
       }
     };
 
-    if (!authLoading) {
-      checkAdmin();
-    }
-  }, [user, authLoading, navigate]);
+    init();
+  }, [user]);
 
-  // Vérifier si les services sont initialisés
+  // Load categories
   useEffect(() => {
-    try {
-      getCategoryService();
-      setServicesReady(true);
-    } catch (error) {
-      setServicesReady(false);
+    if (servicesReady && isAdmin) {
+      loadCategories();
     }
-  }, []);
+  }, [servicesReady, isAdmin, pagination.page]);
 
-  useEffect(() => {
-    if (isAdmin && user && servicesReady) {
-      loadCategories(1);
-      loadCategoryStats();
-    }
-  }, [isAdmin, user, servicesReady]);
-
-  const loadCategoryStats = async () => {
-    try {
-      // Vérifier que l'utilisateur est connecté et que les services sont prêts
-      if (!user) {
-        // Warning silently ignored;
-        return;
-      }
-
-      if (!servicesReady) {
-        // Warning silently ignored;
-        return;
-      }
-
-      const categoryService = getCategoryService();
-      const stats = await categoryService.getCategoryStats();
-      setCategoryStats(stats);
-    } catch (err) {
-      // Error silently ignored;
-      if (!handleSessionExpired(err)) {
-        // Ne pas afficher d'alerte pour les stats, juste logger
-      }
-    }
-  };
-
-  const loadCategories = async (page = pagination.page) => {
+  const loadCategories = async () => {
     try {
       setLoading(true);
-
-      // Vérifier que l'utilisateur est connecté et que les services sont prêts
-      if (!user) {
-        // Warning silently ignored;
-        setCategories([]);
-        return;
-      }
-
-      if (!servicesReady) {
-        // Warning silently ignored;
-        setCategories([]);
-        return;
-      }
-
-      const categoryService = getCategoryService();
-      const response = await categoryService.getCategories({
-        page,
+      const filters: CategoryFilters = {
+        page: pagination.page,
         limit: pagination.limit,
-        include_deleted: false
-      });
-      setCategories(response.data);
-      setPagination(response.pagination);
-    } catch (err) {
-      // Error silently ignored;
-      if (!handleSessionExpired(err)) {
-        if (err instanceof ApiError) {
-          setErrorDialog({
-            isOpen: true,
-            title: 'Erreur de chargement',
-            message: err.message
-          });
-        } else {
-          setErrorDialog({
-            isOpen: true,
-            title: 'Erreur de chargement',
-            message: 'Erreur lors du chargement des catégories'
-          });
+      };
+
+      if (searchQuery) {
+        filters.search = searchQuery;
+      }
+
+      const response = await getCategoryService().getCategories(filters);
+      
+      if (response.data) {
+        setCategories(response.data);
+        
+        // Update pagination
+        if (response.pagination) {
+          setPagination(prev => ({
+            ...prev,
+            total: response.pagination.total || 0,
+            total_pages: response.pagination.total_pages || 0,
+            has_next: response.pagination.has_next || false,
+            has_prev: response.pagination.has_prev || false
+          }));
         }
       }
-      setCategories([]);
+
+      // Load stats
+      try {
+        const statsResponse = await getCategoryService().getCategoryStats();
+        setCategoryStats(statsResponse);
+      } catch {
+        // Silently fail
+      }
+    } catch (err) {
+      if (!handleSessionExpired(err)) {
+        setErrorDialog({
+          isOpen: true,
+          title: 'Erreur de chargement',
+          message: err instanceof Error ? err.message : 'Impossible de charger les catégories'
+        });
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  const generateSlug = (name: string) => {
-    return name
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
+  const handleCreateCategory = () => {
+    setEditingCategory(null);
+    setFormData({
+      name: '',
+      slug: '',
+      description: '',
+      icon: 'Panier',
+      color: 'from-orange-500 to-orange-600',
+      parent_id: '',
+      display_order: '0',
+      is_active: true
+    });
+    setShowCategoryModal(true);
   };
 
-  const handleInputChange = (field: string, value: string | boolean) => {
-    setFormData(prev => {
-      const updated = { ...prev, [field]: value };
-      if (field === 'name' && typeof value === 'string') {
-        updated.slug = generateSlug(value);
-      }
-      return updated;
+  const handleEditCategory = (category: Category) => {
+    setEditingCategory(category);
+    setFormData({
+      name: category.name,
+      slug: category.slug || '',
+      description: '',
+      icon: category.icon || 'Panier',
+      color: category.color || 'from-orange-500 to-orange-600',
+      parent_id: '',
+      display_order: '0',
+      is_active: category.is_active ?? true
     });
+    setShowCategoryModal(true);
+  };
+
+  const handleDeleteClick = (categoryId: number, categoryName: string) => {
+    setDeleteDialog({
+      isOpen: true,
+      categoryId,
+      categoryName
+    });
+  };
+
+  const handleConfirmDelete = async () => {
+    try {
+      setLoading(true);
+      await getCategoryService().deleteCategory(deleteDialog.categoryId);
+      
+      setSuccessDialog({
+        isOpen: true,
+        title: 'Catégorie supprimée',
+        message: `La catégorie "${deleteDialog.categoryName}" a été supprimée avec succès.`
+      });
+      
+      await loadCategories();
+    } catch (err) {
+      if (!handleSessionExpired(err)) {
+        setErrorDialog({
+          isOpen: true,
+          title: 'Erreur de suppression',
+          message: err instanceof Error ? err.message : 'Impossible de supprimer la catégorie'
+        });
+      }
+    } finally {
+      setDeleteDialog({
+        isOpen: false,
+        categoryId: 0,
+        categoryName: ''
+      });
+      setLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
+    
+    if (!formData.name.trim()) {
+      setErrorDialog({
+        isOpen: true,
+        title: 'Erreur de validation',
+        message: 'Le nom de la catégorie est requis'
+      });
+      return;
+    }
 
     try {
-      const categoryService = getCategoryService();
-      const categoryData: CreateCategoryRequest | UpdateCategoryRequest = {
+      setLoading(true);
+      
+      const data: CreateCategoryRequest = {
         name: formData.name,
         slug: formData.slug,
-        description: formData.description || undefined,
+        description: formData.description,
         icon: formData.icon,
         color: formData.color,
         parent_id: formData.parent_id ? parseInt(formData.parent_id) : undefined,
@@ -247,162 +326,33 @@ export default function CategoriesPage() {
         is_active: formData.is_active
       };
 
-      let result: Category;
       if (editingCategory) {
-        // Mise à jour
-        result = await categoryService.updateCategory(editingCategory.id, categoryData as UpdateCategoryRequest);
-        setCategories(prev => prev.map(cat => cat.id === editingCategory.id ? result : cat));
+        const updateData: UpdateCategoryRequest = data;
+        await getCategoryService().updateCategory(editingCategory.id, updateData);
+        
         setSuccessDialog({
           isOpen: true,
-          title: 'Succès',
-          message: 'Catégorie mise à jour avec succès !'
+          title: 'Catégorie mise à jour',
+          message: `La catégorie "${formData.name}" a été mise à jour avec succès.`
         });
       } else {
-        // Création
-        result = await categoryService.createCategory(categoryData as CreateCategoryRequest);
-        setCategories(prev => [...prev, result]);
+        await getCategoryService().createCategory(data);
+        
         setSuccessDialog({
           isOpen: true,
-          title: 'Succès',
-          message: 'Catégorie créée avec succès !'
+          title: 'Catégorie créée',
+          message: `La catégorie "${formData.name}" a été créée avec succès.`
         });
       }
-
-
-      // Recharger les statistiques après création/modification
-      await loadCategoryStats();
-
+      
       setShowCategoryModal(false);
-      setEditingCategory(null);
-      resetForm();
-    } catch (err: any) {
-      // Error silently ignored;
-      if (!handleSessionExpired(err)) {
-       if (err instanceof ApiError) {
-         if (err.fieldErrors && Object.keys(err.fieldErrors).length > 0) {
-           const errorMessages = Object.values(err.fieldErrors).flat().join('\n');
-           setErrorDialog({
-             isOpen: true,
-             title: 'Erreurs de validation',
-             message: errorMessages
-           });
-         } else {
-           setErrorDialog({
-             isOpen: true,
-             title: 'Erreur',
-             message: err.message
-           });
-         }
-       } else {
-         setErrorDialog({
-           isOpen: true,
-           title: 'Erreur',
-           message: 'Erreur lors de la sauvegarde'
-         });
-       }
-     }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleEdit = (category: Category) => {
-    setEditingCategory(category);
-    setFormData({
-      name: category.name,
-      slug: category.slug,
-      description: category.description || '',
-      icon: category.icon,
-      color: category.color,
-      parent_id: category.parent_id?.toString() || '',
-      display_order: category.display_order.toString(),
-      is_active: category.is_active
-    });
-    setShowCategoryModal(true);
-  };
-
-  const handleDelete = (id: number, name: string) => {
-    setDeleteDialog({
-      isOpen: true,
-      categoryId: id,
-      categoryName: name
-    });
-  };
-
-  const confirmDelete = async () => {
-    try {
-      setLoading(true);
-      const categoryService = getCategoryService();
-
-      if (deleteDialog.categoryId === -1) {
-        // Bulk delete
-        const result = await categoryService.bulkDeleteCategories(selectedCategories);
-        setSuccessDialog({
-          isOpen: true,
-          title: 'Succès',
-          message: `${result.success_count} catégorie(s) supprimée(s) avec succès !${result.error_count > 0 ? ` ${result.error_count} erreur(s).` : ''}`
-        });
-        setSelectedCategories([]);
-      } else {
-        // Single delete
-        await categoryService.deleteCategory(deleteDialog.categoryId);
-        setCategories(prev => prev.filter(cat => cat.id !== deleteDialog.categoryId));
-        setSuccessDialog({
-          isOpen: true,
-          title: 'Succès',
-          message: 'Catégorie supprimée avec succès !'
-        });
-      }
-
-      // Recharger les catégories et statistiques après suppression
       await loadCategories();
-      await loadCategoryStats();
-    } catch (err: any) {
-      // Error silently ignored;
+    } catch (err) {
       if (!handleSessionExpired(err)) {
-        if (err instanceof ApiError) {
-          setErrorDialog({
-            isOpen: true,
-            title: 'Erreur de suppression',
-            message: err.message
-          });
-        } else {
-          setErrorDialog({
-            isOpen: true,
-            title: 'Erreur de suppression',
-            message: 'Erreur lors de la suppression'
-          });
-        }
-      }
-    } finally {
-      setLoading(false);
-      setDeleteDialog({ isOpen: false, categoryId: 0, categoryName: '' });
-    }
-  };
-
-  const toggleActive = async (category: Category) => {
-    try {
-      setLoading(true);
-      const categoryService = getCategoryService();
-      const updatedCategory = await categoryService.toggleCategoryStatus(category.id, !category.is_active);
-      setCategories(prev => prev.map(cat =>
-        cat.id === category.id ? updatedCategory : cat
-      ));
-      // Recharger les statistiques après changement de statut
-      await loadCategoryStats();
-    } catch (err: any) {
-      // Error silently ignored;
-      if (err instanceof ApiError) {
         setErrorDialog({
           isOpen: true,
-          title: 'Erreur de changement de statut',
-          message: err.message
-        });
-      } else {
-        setErrorDialog({
-          isOpen: true,
-          title: 'Erreur de changement de statut',
-          message: 'Erreur lors du changement de statut'
+          title: editingCategory ? 'Erreur de mise à jour' : 'Erreur de création',
+          message: err instanceof Error ? err.message : `Impossible de ${editingCategory ? 'mettre à jour' : 'créer'} la catégorie`
         });
       }
     } finally {
@@ -410,651 +360,433 @@ export default function CategoriesPage() {
     }
   };
 
-  // Gestion des sélections en lot
-  const toggleSelectCategory = (id: number) => {
-    setSelectedCategories(prev =>
-      prev.includes(id) ? prev.filter(catId => catId !== id) : [...prev, id]
-    );
-  };
-
-  const toggleSelectAll = () => {
-    if (selectedCategories.length === filteredCategories.length) {
-      setSelectedCategories([]);
-    } else {
-      setSelectedCategories(filteredCategories.map(cat => cat.id));
-    }
-  };
-
-  // Actions en lot
-  const handleBulkActivate = async () => {
-    if (selectedCategories.length === 0) return;
+  const handleToggleStatus = async (category: Category) => {
     try {
-      setLoading(true);
-      const categoryService = getCategoryService();
-      const result = await categoryService.bulkActivateCategories(selectedCategories);
+      const newStatus = !category.is_active;
+      await getCategoryService().updateCategory(category.id, {
+        is_active: newStatus
+      });
+      
       setSuccessDialog({
         isOpen: true,
-        title: 'Succès',
-        message: `${result.success_count} catégorie(s) activée(s) avec succès !${result.error_count > 0 ? ` ${result.error_count} erreur(s).` : ''}`
+        title: 'Statut mis à jour',
+        message: `La catégorie "${category.name}" est maintenant ${newStatus ? 'active' : 'inactive'}.`
       });
-      // Recharger les catégories et statistiques pour refléter les changements
+      
       await loadCategories();
-      await loadCategoryStats();
-      setSelectedCategories([]);
-    } catch (err: any) {
-      // Error silently ignored;
-      if (err instanceof ApiError) {
-        setErrorDialog({
-          isOpen: true,
-          title: 'Erreur d\'activation en lot',
-          message: err.message
-        });
-      } else {
-        setErrorDialog({
-          isOpen: true,
-          title: 'Erreur d\'activation en lot',
-          message: 'Erreur lors de l\'activation en lot'
-        });
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleBulkDeactivate = async () => {
-    if (selectedCategories.length === 0) return;
-    try {
-      setLoading(true);
-      const categoryService = getCategoryService();
-      const result = await categoryService.bulkDeactivateCategories(selectedCategories);
-      setSuccessDialog({
-        isOpen: true,
-        title: 'Succès',
-        message: `${result.success_count} catégorie(s) désactivée(s) avec succès !${result.error_count > 0 ? ` ${result.error_count} erreur(s).` : ''}`
-      });
-      // Recharger les catégories et statistiques pour refléter les changements
-      await loadCategories();
-      await loadCategoryStats();
-      setSelectedCategories([]);
-    } catch (err: any) {
-      // Error silently ignored;
-      if (err instanceof ApiError) {
-        setErrorDialog({
-          isOpen: true,
-          title: 'Erreur de désactivation en lot',
-          message: err.message
-        });
-      } else {
-        setErrorDialog({
-          isOpen: true,
-          title: 'Erreur de désactivation en lot',
-          message: 'Erreur lors de la désactivation en lot'
-        });
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleBulkDelete = () => {
-    if (selectedCategories.length === 0) return;
-    setDeleteDialog({
-      isOpen: true,
-      categoryId: -1, // Special value for bulk delete
-      categoryName: `${selectedCategories.length} catégorie(s)`
-    });
-  };
-
-  const confirmBulkDelete = async () => {
-    try {
-      setLoading(true);
-      const categoryService = getCategoryService();
-      const result = await categoryService.bulkDeleteCategories(selectedCategories);
-      setSuccessDialog({
-        isOpen: true,
-        title: 'Succès',
-        message: `${result.success_count} catégorie(s) supprimée(s) avec succès !${result.error_count > 0 ? ` ${result.error_count} erreur(s).` : ''}`
-      });
-      // Recharger les catégories et statistiques pour refléter les changements
-      await loadCategories();
-      await loadCategoryStats();
-      setSelectedCategories([]);
-    } catch (err: any) {
-      // Error silently ignored;
+    } catch (err) {
       if (!handleSessionExpired(err)) {
-        if (err instanceof ApiError) {
-          setErrorDialog({
-            isOpen: true,
-            title: 'Erreur de suppression en lot',
-            message: err.message
-          });
-        } else {
-          setErrorDialog({
-            isOpen: true,
-            title: 'Erreur de suppression en lot',
-            message: 'Erreur lors de la suppression en lot'
-          });
-        }
+        setErrorDialog({
+          isOpen: true,
+          title: 'Erreur de mise à jour',
+          message: err instanceof Error ? err.message : 'Impossible de modifier le statut'
+        });
       }
-    } finally {
-      setLoading(false);
-      setDeleteDialog({ isOpen: false, categoryId: 0, categoryName: '' });
     }
   };
 
-
-  const resetForm = () => {
-    setFormData({
-      name: '',
-      slug: '',
-      description: '',
-      icon: 'ri-shopping-basket-line',
-      color: 'from-orange-500 to-orange-600',
-      parent_id: '',
-      display_order: '0',
-      is_active: true
-    });
+  const handleBulkDelete = async () => {
+    if (selectedCategories.length === 0) return;
+    
+    try {
+      setLoading(true);
+      await getCategoryService().bulkDeleteCategories(selectedCategories);
+      
+      setSuccessDialog({
+        isOpen: true,
+        title: 'Catégories supprimées',
+        message: `${selectedCategories.length} catégorie(s) ont été supprimée(s) avec succès.`
+      });
+      
+      setSelectedCategories([]);
+      await loadCategories();
+    } catch (err) {
+      if (!handleSessionExpired(err)) {
+        setErrorDialog({
+          isOpen: true,
+          title: 'Erreur de suppression',
+          message: err instanceof Error ? err.message : 'Impossible de supprimer les catégories'
+        });
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handlePageChange = (page: number) => {
-    setSelectedCategories([]);
-    loadCategories(page);
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPagination(prev => ({ ...prev, page: 1 }));
+    loadCategories();
   };
 
-  const filteredCategories = (categories || []).filter(category =>
-    category.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    category.slug.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  if (authLoading || loading) {
-    return (
-      <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
-        <div className="text-center">
-          <i className="ri-loader-4-line text-4xl text-[#FE7C04] animate-spin"></i>
-          <p className="mt-4 text-gray-600 text-sm">Chargement...</p>
+  const columns = [
+    {
+      key: 'icon',
+      header: 'Icône',
+      render: (_: any, category: Category) => (
+        <div className="flex items-center gap-3">
+          {renderIcon(category.icon || 'Panier', 'w-8 h-8 text-gray-600')}
+          <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${category.color || 'from-orange-500 to-orange-600'} flex items-center justify-center`}>
+            {renderIcon(category.icon || 'Panier', 'w-5 h-5 text-white')}
+          </div>
         </div>
+      )
+    },
+    {
+      key: 'name',
+      header: 'Nom',
+      render: (_: any, category: Category) => (
+        <div>
+          <div className="font-medium text-gray-900">{category.name}</div>
+          {category.slug && <div className="text-sm text-gray-500">/{category.slug}</div>}
+        </div>
+      )
+    },
+    {
+      key: 'is_active',
+      header: 'Statut',
+      render: (_: any, category: Category) => (
+        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+          category.is_active 
+            ? 'bg-green-100 text-green-800' 
+            : 'bg-red-100 text-red-800'
+        }`}>
+          {category.is_active ? 'Actif' : 'Inactif'}
+        </span>
+      )
+    },
+    {
+      key: 'product_count',
+      header: 'Produits',
+      render: (_: any, category: Category) => (
+        <span className="text-gray-600">
+          {category.product_count || 0} produit(s)
+        </span>
+      )
+    },
+    {
+      key: 'display_order',
+      header: 'Ordre',
+      render: (_: any, category: Category) => (
+        <span className="text-gray-600">
+          {category.display_order || 0}
+        </span>
+      )
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (_: any, category: Category) => (
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => handleEditCategory(category)}
+            className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer"
+            title="Modifier"
+          >
+            <Edit className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => handleToggleStatus(category)}
+            className={`p-2 rounded-lg transition-colors cursor-pointer ${
+              category.is_active 
+                ? 'text-green-600 hover:bg-green-100' 
+                : 'text-gray-400 hover:bg-gray-100'
+            }`}
+            title={category.is_active ? 'Désactiver' : 'Activer'}
+          >
+            <span className={`w-2 h-2 rounded-full ${
+              category.is_active ? 'bg-green-500' : 'bg-gray-400'
+            }`}></span>
+          </button>
+          <button
+            onClick={() => handleDeleteClick(category.id, category.name)}
+            className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors cursor-pointer"
+            title="Supprimer"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
+      )
+    }
+  ];
+
+  if (authLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
       </div>
     );
   }
 
   if (!isAdmin) {
-    return null;
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen">
+        <div className="text-red-500 text-xl font-medium mb-4">Accès refusé</div>
+        <p className="text-gray-600">Vous n'avez pas les permissions pour accéder à cette page.</p>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-8">
-      {/* Section de bienvenue */}
-      <div className="bg-gradient-to-r from-[#FE7C04] to-[#E56D03] rounded-xl p-8 text-white shadow-lg">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold mb-2">Catégories 🏷️</h1>
-            <p className="text-orange-100 text-lg">Organisez vos produits par catégories</p>
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <div className="bg-white shadow">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Catégories</h1>
+              <p className="mt-1 text-sm text-gray-500">
+                Gérez les catégories de produits de votre boutique
+              </p>
+            </div>
+            <button
+              onClick={handleCreateCategory}
+              className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500"
+            >
+              <span className="mr-2 text-lg font-bold">+</span>
+              Nouvelle catégorie
+            </button>
           </div>
-          <div className="hidden md:block">
-            <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center">
-              <i className="ri-folder-line text-4xl text-white"></i>
+        </div>
+      </div>
+
+      {/* Stats */}
+      {categoryStats && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="bg-white rounded-lg shadow p-4">
+              <div className="text-sm text-gray-500">Total catégories</div>
+              <div className="text-2xl font-bold text-gray-900">{categoryStats.total_categories}</div>
+            </div>
+            <div className="bg-white rounded-lg shadow p-4">
+              <div className="text-sm text-gray-500">Catégories actives</div>
+              <div className="text-2xl font-bold text-green-600">{categoryStats.active_categories}</div>
+            </div>
+            <div className="bg-white rounded-lg shadow p-4">
+              <div className="text-sm text-gray-500">Catégories inactives</div>
+              <div className="text-2xl font-bold text-red-600">{categoryStats.inactive_categories}</div>
+            </div>
+            <div className="bg-white rounded-lg shadow p-4">
+              <div className="text-sm text-gray-500">Total produits</div>
+              <div className="text-2xl font-bold text-blue-600">{categoryStats.total_products}</div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Métriques */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-           <div className="flex items-center justify-between">
-             <div>
-               <p className="text-sm font-medium text-gray-600">Total catégories</p>
-               <p className="text-2xl font-bold text-gray-900">{categoryStats?.total_categories || (categories || []).length}</p>
-             </div>
-             <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-               <i className="ri-folder-line text-2xl text-blue-600"></i>
-             </div>
-           </div>
-         </div>
-
-         <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-           <div className="flex items-center justify-between">
-             <div>
-               <p className="text-sm font-medium text-gray-600">Catégories actives</p>
-               <p className="text-2xl font-bold text-gray-900">
-                 {categoryStats?.active_categories || (categories || []).filter(c => c.is_active).length}
-               </p>
-             </div>
-             <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-               <i className="ri-check-line text-2xl text-green-600"></i>
-             </div>
-           </div>
-         </div>
-
-         <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-           <div className="flex items-center justify-between">
-             <div>
-               <p className="text-sm font-medium text-gray-600">Total produits</p>
-               <p className="text-2xl font-bold text-gray-900">
-                 {categoryStats?.total_products || (categories ? categories.reduce((sum, c) => sum + (c.product_count || 0), 0) : 0)}
-               </p>
-             </div>
-             <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-               <i className="ri-shopping-bag-line text-2xl text-purple-600"></i>
-             </div>
-           </div>
-         </div>
-
-         <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-           <div className="flex items-center justify-between">
-             <div>
-               <p className="text-sm font-medium text-gray-600">Moyenne produits/cat</p>
-               <p className="text-2xl font-bold text-gray-900">
-                 {categoryStats?.average_products_per_category || ((categories || []).length > 0 ? Math.round((categories || []).reduce((sum, c) => sum + (c.product_count || 0), 0) / (categories || []).length) : 0)}
-               </p>
-             </div>
-             <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-               <i className="ri-bar-chart-line text-2xl text-orange-600"></i>
-             </div>
-           </div>
-         </div>
-      </div>
-
-      {/* Actions principales */}
-      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-gray-600">
-              {filteredCategories.length} catégorie(s) • {selectedCategories.length} sélectionnée(s)
-            </span>
-            {/* Actions en lot */}
-            {selectedCategories.length > 0 && (
-              <div className="flex items-center gap-2">
-                <div className="flex gap-1">
-                  <button
-                    onClick={handleBulkActivate}
-                    className="px-3 py-1 bg-green-500 text-white rounded text-sm hover:bg-green-600 transition-colors"
-                  >
-                    Activer
-                  </button>
-                  <button
-                    onClick={handleBulkDeactivate}
-                    className="px-3 py-1 bg-yellow-500 text-white rounded text-sm hover:bg-yellow-600 transition-colors"
-                  >
-                    Désactiver
-                  </button>
-                  <button
-                    onClick={handleBulkDelete}
-                    className="px-3 py-1 bg-red-500 text-white rounded text-sm hover:bg-red-600 transition-colors"
-                  >
-                    Supprimer
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-          <button
-            onClick={() => {
-              setEditingCategory(null);
-              resetForm();
-              setShowCategoryModal(true);
-            }}
-            className="px-6 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-semibold cursor-pointer whitespace-nowrap flex items-center gap-2"
-          >
-            <i className="ri-add-line text-lg"></i>
-            Nouvelle catégorie
-          </button>
-        </div>
-      </div>
-
-      {/* Filtres et recherche */}
-      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-        <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
-          <div className="relative flex-1">
-            <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-lg"></i>
+      {/* Search */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <form onSubmit={handleSearch} className="flex gap-4">
+          <div className="flex-1 relative">
             <input
               type="text"
-              placeholder="Rechercher par nom ou slug..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
+              placeholder="Rechercher une catégorie..."
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
             />
           </div>
-        </div>
+          <button
+            type="submit"
+            className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2"
+          >
+            Rechercher
+          </button>
+        </form>
       </div>
 
-      {/* Table des catégories */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        {filteredCategories.length === 0 ? (
-          <div className="p-12 text-center">
-            <i className="ri-folder-line text-6xl text-gray-300 mb-4"></i>
-            <h3 className="text-xl font-bold text-gray-800 mb-2">Aucune catégorie trouvée</h3>
-            <p className="text-gray-600 mb-6">Créez votre première catégorie pour organiser vos produits</p>
-            <button
-              onClick={() => setShowCategoryModal(true)}
-              className="px-6 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-semibold cursor-pointer whitespace-nowrap flex items-center gap-2"
-            >
-              <i className="ri-add-line"></i>
-              Créer une catégorie
-            </button>
-          </div>
-        ) : (
-          <AdminTable
-            columns={[
-              { key: 'select', header: '', render: (_: any, item: any) => (
-                <input
-                  type="checkbox"
-                  checked={selectedCategories.includes(item.id)}
-                  onChange={() => toggleSelectCategory(item.id)}
-                  className="w-4 h-4 text-[#FE7C04] border-gray-300 rounded focus:ring-[#FE7C04] cursor-pointer"
-                />
-              )},
-              { key: 'image', header: 'Image', render: (_: any, item: any) => (
-                <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center flex-shrink-0">
-                  {item.image ? (
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className={`w-8 h-8 bg-gradient-to-br ${item.color} rounded-lg flex items-center justify-center`}>
-                      <i className={`${item.icon} text-sm text-white`}></i>
-                    </div>
-                  )}
-                </div>
-              )},
-              { key: 'name', header: 'Nom', render: (_: any, item: any) => (
-                <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 bg-gradient-to-br ${item.color} rounded-lg flex items-center justify-center flex-shrink-0`}>
-                    <i className={`${item.icon} text-lg text-white`}></i>
-                  </div>
-                  <div>
-                    <div className="text-sm font-medium text-gray-800">{item.name}</div>
-                    <div className="text-xs text-gray-500">/{item.slug}</div>
-                  </div>
-                </div>
-              )},
-              { key: 'description', header: 'Description' },
-              { key: 'product_count', header: 'Produits', render: (_: any, item: any) => (
-                <div className="flex items-center gap-2">
-                  <i className="ri-shopping-bag-line text-gray-400 text-sm"></i>
-                  <span className="text-sm text-gray-600">{item.product_count || 0}</span>
-                </div>
-              )},
-              { key: 'display_order', header: 'Ordre' },
-              { key: 'status', header: 'Statut', render: (_: any, item: any) => (
-                <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                  item.is_active
-                    ? 'bg-green-100 text-green-800'
-                    : 'bg-gray-100 text-gray-800'
-                }`}>
-                  {item.is_active ? 'Active' : 'Inactive'}
-                </span>
-              )},
-              { key: 'actions', header: '', render: (_: any, item: any) => (
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleEdit(item)}
-                    className="w-8 h-8 flex items-center justify-center hover:bg-blue-100 text-blue-600 rounded transition-colors cursor-pointer"
-                    title="Modifier la catégorie"
-                  >
-                    <i className="ri-edit-line"></i>
-                  </button>
-                  <button
-                    onClick={() => toggleActive(item)}
-                    className={`w-8 h-8 flex items-center justify-center rounded transition-colors cursor-pointer ${
-                      item.is_active
-                        ? 'hover:bg-yellow-100 text-yellow-600'
-                        : 'hover:bg-green-100 text-green-600'
-                    }`}
-                    title={item.is_active ? 'Désactiver' : 'Activer'}
-                  >
-                    <i className={item.is_active ? 'ri-eye-off-line' : 'ri-eye-line'}></i>
-                  </button>
-                  <button
-                    onClick={() => handleDelete(item.id, item.name)}
-                    className="w-8 h-8 flex items-center justify-center hover:bg-red-100 text-red-600 rounded transition-colors cursor-pointer"
-                    title="Supprimer"
-                  >
-                    <i className="ri-delete-bin-line"></i>
-                  </button>
-                </div>
-              )}
-            ]}
-            data={filteredCategories}
+      {/* Table */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <AdminTable
+          columns={columns}
+          data={categories}
+          loading={loading}
+          selectable
+          selectedItems={categories.filter(c => selectedCategories.includes(c.id))}
+          onSelectionChange={(selected) => setSelectedCategories(selected.map((c: Category) => c.id))}
+          emptyMessage="Aucune catégorie trouvée"
+        />
+        
+        {/* Pagination */}
+        {pagination.total_pages > 1 && (
+          <AdminPagination
+            currentPage={pagination.page}
+            totalPages={pagination.total_pages}
+            onPageChange={(page) => setPagination(prev => ({ ...prev, page }))}
+            totalItems={pagination.total}
+            itemsPerPage={pagination.limit}
           />
         )}
       </div>
 
-      {/* Pagination */}
-      <AdminPagination
-        currentPage={pagination.page}
-        totalPages={pagination.total_pages}
-        totalItems={pagination.total}
-        itemsPerPage={pagination.limit}
-        onPageChange={handlePageChange}
-      />
-
-      {/* Modal Catégorie */}
+      {/* Category Modal */}
       {showCategoryModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4 overflow-y-auto py-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full p-6 my-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-[#FE7C04] rounded-lg flex items-center justify-center">
-                  <i className="ri-folder-line text-white text-xl"></i>
-                </div>
-                <h3 className="text-2xl font-bold text-gray-800">
-                  {editingCategory ? 'Modifier la catégorie' : 'Créer une catégorie'}
-                </h3>
-              </div>
+        <div className="fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-4 border-b">
+              <h2 className="text-lg font-medium text-gray-900">
+                {editingCategory ? 'Modifier la catégorie' : 'Créer une catégorie'}
+              </h2>
               <button
-                onClick={() => {
-                  setShowCategoryModal(false);
-                  setEditingCategory(null);
-                  resetForm();
-                }}
-                className="w-10 h-10 flex items-center justify-center text-gray-500 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+                onClick={() => setShowCategoryModal(false)}
+                className="text-gray-400 hover:text-gray-500 focus:outline-none"
               >
-                <i className="ri-close-line text-2xl"></i>
+                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
             </div>
+            
+            <form onSubmit={handleSubmit} className="p-4 space-y-4">
+              {/* Name */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Nom de la catégorie *
+                </label>
+                <input
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
+                  placeholder="Ex: Fruits & Légumes"
+                  required
+                />
+              </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Informations de base */}
-                <div className="md:col-span-2">
-                  <div className="bg-gray-50 rounded-lg p-4 mb-4">
-                    <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
-                      <i className="ri-information-line text-[#FE7C04]"></i>
-                      Informations de base
-                    </h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
-                          <i className="ri-price-tag-3-line text-gray-500"></i>
-                          Nom de la catégorie *
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="Ex: Fruits & Légumes"
-                          value={formData.name}
-                          onChange={(e) => handleInputChange('name', e.target.value)}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
-                          <i className="ri-link-line text-gray-500"></i>
-                          Slug (URL) *
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="fruits-legumes"
-                          value={formData.slug}
-                          onChange={(e) => handleInputChange('slug', e.target.value)}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                          required
-                        />
-                        <p className="text-xs text-gray-500 mt-1">Généré automatiquement depuis le nom</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Description */}
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
-                    <i className="ri-file-text-line text-gray-500"></i>
-                    Description de la catégorie
-                  </label>
-                  <textarea
-                    placeholder="Décrivez le contenu de cette catégorie, ses avantages, les produits qu'elle contient..."
-                    value={formData.description}
-                    onChange={(e) => handleInputChange('description', e.target.value)}
-                    rows={3}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
+              {/* Slug */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Slug (URL) *
+                </label>
+                <div className="flex">
+                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">
+                    /
+                  </span>
+                  <input
+                    type="text"
+                    value={formData.slug}
+                    onChange={(e) => setFormData(prev => ({ ...prev, slug: e.target.value }))}
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-r-md focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
+                    placeholder="fruits-legumes"
+                    required
                   />
                 </div>
+              </div>
 
-                {/* Apparence */}
-                <div className="bg-blue-50 rounded-lg p-4">
-                  <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
-                    <i className="ri-palette-line text-blue-600"></i>
-                    Apparence
-                  </h4>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-3">Icône *</label>
-                      <div className="grid grid-cols-6 gap-3 mb-4">
-                        {iconOptions.map(icon => (
-                          <button
-                            key={icon.value}
-                            type="button"
-                            onClick={() => handleInputChange('icon', icon.value)}
-                            className={`w-12 h-12 rounded-lg flex items-center justify-center transition-all hover:scale-110 ${
-                              formData.icon === icon.value
-                                ? `bg-gradient-to-br ${formData.color} ring-2 ring-[#FE7C04] ring-offset-2`
-                                : 'bg-gray-100 hover:bg-gray-200'
-                            }`}
-                            title={icon.label}
-                          >
-                            <i className={`${icon.value} text-xl ${
-                              formData.icon === icon.value ? 'text-white' : 'text-gray-600'
-                            }`}></i>
-                          </button>
-                        ))}
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <div className={`w-12 h-12 bg-gradient-to-br ${formData.color} rounded-lg flex items-center justify-center`}>
-                          <i className={`${formData.icon} text-2xl text-white`}></i>
-                        </div>
-                        <span className="text-sm text-gray-600">
-                          Aperçu de l'icône: <strong>{iconOptions.find(icon => icon.value === formData.icon)?.label}</strong>
-                        </span>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Couleur *</label>
-                      <select
-                        value={formData.color}
-                        onChange={(e) => handleInputChange('color', e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm cursor-pointer"
-                        required
+              {/* Description */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Description de la catégorie
+                </label>
+                <textarea
+                  value={formData.description}
+                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  rows={3}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
+                  placeholder="Décrivez le contenu de cette catégorie, ses avantages, les produits qu'elle contient..."
+                />
+              </div>
+
+              {/* Icon Selection */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Icône *
+                </label>
+                <div className="grid grid-cols-5 gap-2 max-h-48 overflow-y-auto p-2 border border-gray-200 rounded-md">
+                  {iconOptions.map((option) => {
+                    const IconComponent = iconComponents[option.value];
+                    const isSelected = formData.icon === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => setFormData(prev => ({ ...prev, icon: option.value }))}
+                        className={`flex flex-col items-center justify-center p-2 rounded-lg transition-all ${
+                          isSelected 
+                            ? 'bg-orange-100 border-2 border-orange-500' 
+                            : 'hover:bg-gray-100 border-2 border-transparent'
+                        }`}
+                        title={option.label}
                       >
-                        {colorOptions.map(color => (
-                          <option key={color.value} value={color.value}>
-                            {color.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
+                        <IconComponent className={`w-6 h-6 ${isSelected ? 'text-orange-600' : 'text-gray-600'}`} />
+                        <span className="text-xs mt-1 text-gray-600 truncate w-full text-center">{option.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-
-                {/* Organisation */}
-                <div className="bg-green-50 rounded-lg p-4">
-                  <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
-                    <i className="ri-folder-line text-green-600"></i>
-                    Organisation
-                  </h4>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Catégorie parente</label>
-                      <select
-                        value={formData.parent_id}
-                        onChange={(e) => handleInputChange('parent_id', e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm cursor-pointer"
-                      >
-                        <option value="">Aucune (catégorie principale)</option>
-                        {(categories || [])
-                          .filter(cat => !editingCategory || cat.id !== editingCategory.id)
-                          .map(cat => (
-                            <option key={cat.id} value={cat.id}>
-                              {cat.name}
-                            </option>
-                          ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Ordre d'affichage</label>
-                      <input
-                        type="number"
-                        placeholder="0"
-                        value={formData.display_order}
-                        onChange={(e) => handleInputChange('display_order', e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-
-                {/* Statut */}
-                <div className="md:col-span-2">
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <label className="flex items-center gap-3 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={formData.is_active}
-                        onChange={(e) => handleInputChange('is_active', e.target.checked)}
-                        className="w-5 h-5 text-[#FE7C04] border-gray-300 rounded focus:ring-[#FE7C04] cursor-pointer"
-                      />
-                      <div className="flex items-center gap-2">
-                        <i className="ri-eye-line text-gray-500"></i>
-                        <span className="text-sm font-medium text-gray-700">Catégorie visible sur la boutique</span>
-                      </div>
-                    </label>
+                
+                {/* Preview */}
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="text-sm text-gray-500">Aperçu de l'icône:</span>
+                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${formData.color} flex items-center justify-center`}>
+                    {renderIcon(formData.icon, 'w-6 h-6 text-white')}
                   </div>
                 </div>
               </div>
 
-              <div className="flex gap-4 pt-6 border-t border-gray-200">
+              {/* Color Selection */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Couleur *
+                </label>
+                <div className="grid grid-cols-5 gap-2">
+                  {colorOptions.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, color: option.value }))}
+                      className={`h-10 rounded-lg bg-gradient-to-br ${option.value} ${
+                        formData.color === option.value ? 'ring-2 ring-offset-2 ring-gray-400' : ''
+                      }`}
+                      title={option.name}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Display Order */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Ordre d'affichage
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.display_order}
+                  onChange={(e) => setFormData(prev => ({ ...prev, display_order: e.target.value }))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
+                />
+              </div>
+
+              {/* Is Active */}
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  id="is_active"
+                  checked={formData.is_active}
+                  onChange={(e) => setFormData(prev => ({ ...prev, is_active: e.target.checked }))}
+                  className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
+                />
+                <label htmlFor="is_active" className="ml-2 block text-sm text-gray-700">
+                  Catégorie visible sur la boutique
+                </label>
+              </div>
+
+              {/* Actions */}
+              <div className="flex justify-end gap-3 pt-4 border-t">
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowCategoryModal(false);
-                    setEditingCategory(null);
-                    resetForm();
-                  }}
-                  className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-semibold cursor-pointer whitespace-nowrap flex items-center justify-center gap-2"
+                  onClick={() => setShowCategoryModal(false)}
+                  className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500"
                 >
-                  <i className="ri-close-line"></i>
                   Annuler
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 px-6 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 disabled:opacity-50"
                 >
-                  {loading ? (
-                    <>
-                      <i className="ri-loader-4-line animate-spin"></i>
-                      Enregistrement...
-                    </>
-                  ) : (
-                    <>
-                      <i className="ri-save-line"></i>
-                      {editingCategory ? 'Mettre à jour' : 'Créer la catégorie'}
-                    </>
-                  )}
+                  {loading ? 'Enregistrement...' : (editingCategory ? 'Mettre à jour' : 'Créer la catégorie')}
                 </button>
               </div>
             </form>
@@ -1062,31 +794,32 @@ export default function CategoriesPage() {
         </div>
       )}
 
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={deleteDialog.isOpen}
+        title="Confirmer la suppression"
+        message={`Êtes-vous sûr de vouloir supprimer la catégorie "${deleteDialog.categoryName}" ? Cette action est irréversible et affectera tous les produits de cette catégorie.`}
+        confirmText="Supprimer"
+        cancelText="Annuler"
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteDialog(prev => ({ ...prev, isOpen: false }))}
+        variant="danger"
+      />
+
       {/* Success Dialog */}
       <SuccessDialog
         isOpen={successDialog.isOpen}
-        onClose={() => setSuccessDialog({ ...successDialog, isOpen: false })}
         title={successDialog.title}
         message={successDialog.message}
+        onClose={() => setSuccessDialog(prev => ({ ...prev, isOpen: false }))}
       />
 
       {/* Error Dialog */}
       <ErrorDialog
         isOpen={errorDialog.isOpen}
-        onClose={() => setErrorDialog({ ...errorDialog, isOpen: false })}
         title={errorDialog.title}
         message={errorDialog.message}
-      />
-
-      {/* Delete Confirmation Dialog */}
-      <ConfirmDialog
-        isOpen={deleteDialog.isOpen}
-        onClose={() => setDeleteDialog({ isOpen: false, categoryId: 0, categoryName: '' })}
-        onConfirm={confirmDelete}
-        title="Confirmer la suppression"
-        message={`Êtes-vous sûr de vouloir supprimer ${deleteDialog.categoryName} ? Les produits associés ne seront pas supprimés.`}
-        variant="danger"
-        loading={loading}
+        onClose={() => setErrorDialog(prev => ({ ...prev, isOpen: false }))}
       />
     </div>
   );
