@@ -1,0 +1,9 @@
+dist/
+node_modules/
+coverage/
+logs/
+*.log
+.env*
+!.env.example
+monitoring/grafana/dashboards/*.json
+package-lock.json

@@ -1,0 +1,255 @@
+import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
+import { AuthController } from '../controllers/authController';
+import { authenticate } from '../../../core/middlewares/auth';
+import { validateRequest } from '../../../core/middlewares/validation';
+import { registerSchema, loginSchema, refreshTokenSchema } from '../validators/authValidators';
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const router = Router();
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const authController = new AuthController();
+
+// Rate limiter spécifique pour les tentatives de connexion (brute-force protection)
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10, // 10 tentatives max par IP (protection brute-force)
+  message: {
+    success: false,
+    code: 'RATE_LIMIT_EXCEEDED',
+    message: 'Trop de tentatives de connexion. Réessayez dans 15 minutes.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+/**
+ * @swagger
+ * /api/v1/auth/register:
+ *   post:
+ *     summary: Inscription d'un nouvel utilisateur
+ *     tags: [Authentification]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - phone
+ *               - password
+ *               - full_name
+ *             properties:
+ *               phone:
+ *                 type: string
+ *                 description: Numéro de téléphone (format international)
+ *                 example: "+221771234567"
+ *               password:
+ *                 type: string
+ *                 minLength: 6
+ *                 description: Mot de passe
+ *                 example: "password123"
+ *               full_name:
+ *                 type: string
+ *                 description: Nom complet
+ *                 example: "Jean Dupont"
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: Email optionnel
+ *                 example: "jean@example.com"
+ *     responses:
+ *       201:
+ *         description: Inscription réussie
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 code:
+ *                   type: string
+ *                   example: "AUTH_REGISTER_SUCCESS"
+ *                 message:
+ *                   type: string
+ *                   example: "Inscription réussie"
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     user:
+ *                       type: object
+ *                       properties:
+ *                         id:
+ *                           type: string
+ *                         phone:
+ *                           type: string
+ *                         full_name:
+ *                           type: string
+ *                         role:
+ *                           type: string
+ *                           enum: [client, admin]
+ *                     tokens:
+ *                       type: object
+ *                       properties:
+ *                         accessToken:
+ *                           type: string
+ *       400:
+ *         description: Données invalides
+ *       409:
+ *         description: Utilisateur déjà existant
+ */
+router.post('/register', validateRequest(registerSchema), authController.register);
+
+/**
+ * @swagger
+ * /api/v1/auth/login:
+ *   post:
+ *     summary: Connexion utilisateur
+ *     tags: [Authentification]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - phone
+ *               - password
+ *             properties:
+ *               phone:
+ *                 type: string
+ *                 description: Numéro de téléphone
+ *                 example: "+221771234567"
+ *               password:
+ *                 type: string
+ *                 description: Mot de passe
+ *                 example: "password123"
+ *     responses:
+ *       200:
+ *         description: Connexion réussie
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 code:
+ *                   type: string
+ *                   example: "AUTH_LOGIN_SUCCESS"
+ *                 message:
+ *                   type: string
+ *                   example: "Connexion réussie"
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     user:
+ *                       type: object
+ *                       properties:
+ *                         id:
+ *                           type: string
+ *                         phone:
+ *                           type: string
+ *                         full_name:
+ *                           type: string
+ *                         role:
+ *                           type: string
+ *                           enum: [client, admin]
+ *                     tokens:
+ *                       type: object
+ *                       properties:
+ *                         accessToken:
+ *                           type: string
+ *       400:
+ *         description: Données invalides
+ *       401:
+ *         description: Identifiants incorrects
+ *       429:
+ *         description: Trop de tentatives (rate limit)
+ */
+router.post('/login', loginLimiter, validateRequest(loginSchema), authController.login);
+
+/**
+ * @swagger
+ * /api/v1/auth/refresh:
+ *   post:
+ *     summary: Rafraîchir le token d'accès
+ *     tags: [Authentification]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - refreshToken
+ *             properties:
+ *               refreshToken:
+ *                 type: string
+ *                 description: Token de rafraîchissement
+ *     responses:
+ *       200:
+ *         description: Token rafraîchi
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 code:
+ *                   type: string
+ *                   example: "AUTH_TOKEN_REFRESHED"
+ *                 message:
+ *                   type: string
+ *                   example: "Token rafraîchi"
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     tokens:
+ *                       type: object
+ *                       properties:
+ *                         accessToken:
+ *                           type: string
+ *       400:
+ *         description: Token invalide
+ *       401:
+ *         description: Token expiré
+ */
+router.post('/refresh', validateRequest(refreshTokenSchema), authController.refreshToken);
+
+/**
+ * @swagger
+ * /api/v1/auth/logout:
+ *   post:
+ *     summary: Déconnexion utilisateur
+ *     tags: [Authentification]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Déconnexion réussie
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 code:
+ *                   type: string
+ *                   example: "AUTH_LOGOUT_SUCCESS"
+ *                 message:
+ *                   type: string
+ *                   example: "Déconnexion réussie"
+ *       401:
+ *         description: Token manquant ou invalide
+ */
+router.post('/logout', authenticate, authController.logout);
+
+export default router;
