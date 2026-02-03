@@ -132,7 +132,7 @@ class OrdersService {
     // Support pour les environnements Vite et Node.js (pour les scripts de build)
     this.baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) ||
                    (process.env?.VITE_API_BASE_URL as string) ||
-                   'https://ikiga-market-backend.onrender.com/api/v1';
+                   'https://ikiga-market-backend-6a6e.onrender.com/api/v1';
     this.getAccessToken = getAccessToken;
     this.getRefreshToken = getRefreshToken;
     this.refreshAccessToken = refreshAccessToken;
