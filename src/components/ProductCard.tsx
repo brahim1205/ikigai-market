@@ -25,9 +25,19 @@ interface ProductCardProps {
   isFavorite: boolean;
 }
 
+// Skeleton loader pour l'image
+function ImageSkeleton() {
+  return (
+    <div className="w-full h-full bg-gray-200 animate-pulse flex items-center justify-center">
+      <i className="ri-image-line text-gray-400 text-2xl"></i>
+    </div>
+  );
+}
+
 export default function ProductCard({ product, onAddToCart, onToggleFavorite, isFavorite }: ProductCardProps) {
   const { t } = useTranslation();
   const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   
   // Utiliser l'image du produit ou l'image par défaut
   const productImage = product.image || DEFAULT_PRODUCT_IMAGE;
@@ -37,14 +47,20 @@ export default function ProductCard({ product, onAddToCart, onToggleFavorite, is
       <a href={`/product/${product.id}`} className="block">
         <div className="relative">
           <div className="relative w-full h-64">
+            {isLoading && <ImageSkeleton />}
             <img
               src={productImage}
               alt={product.name}
               loading="lazy"
-              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+              decoding="async"
+              className={`w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300 ${
+                isLoading ? 'hidden' : ''
+              }`}
+              onLoad={() => setIsLoading(false)}
               onError={(e) => {
                 // Si l'image échoue, utiliser l'image par défaut
                 const target = e.target as HTMLImageElement;
+                setIsLoading(false);
                 if (target.src !== DEFAULT_PRODUCT_IMAGE) {
                   target.src = DEFAULT_PRODUCT_IMAGE;
                 }

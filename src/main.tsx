@@ -2,6 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { Suspense } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from 'lib/reactQuery'
 import { AppRoutes } from 'router'
 import { I18nextProvider } from 'react-i18next'
 import i18n from 'i18n'
@@ -88,18 +90,21 @@ function AppWithProviders() {
       <BrowserRouter>
         {/* Gestion globale des erreurs avec fallback UI */}
         <ErrorBoundary>
-          {/* Provider pour le système de notifications toast */}
-          <ToastProvider>
-            {/* Provider d'internationalisation pour le support multilingue */}
-            <I18nextProvider i18n={i18n}>
-              {/* Routes de l'application définies dans router/config.tsx */}
-              <Suspense fallback={<LoadingFallback />}>
-                <AppRoutes />
-              </Suspense>
-              {/* Gestionnaire centralisé des popups */}
-              <PopupManager />
-            </I18nextProvider>
-          </ToastProvider>
+          {/* Provider pour React Query */}
+          <QueryClientProvider client={queryClient}>
+            {/* Provider pour le système de notifications toast */}
+            <ToastProvider>
+              {/* Provider d'internationalisation pour le support multilingue */}
+              <I18nextProvider i18n={i18n}>
+                {/* Routes de l'application définies dans router/config.tsx */}
+                <Suspense fallback={<LoadingFallback />}>
+                  <AppRoutes />
+                </Suspense>
+                {/* Gestionnaire centralisé des popups */}
+                <PopupManager />
+              </I18nextProvider>
+            </ToastProvider>
+          </QueryClientProvider>
         </ErrorBoundary>
       </BrowserRouter>
     </>
