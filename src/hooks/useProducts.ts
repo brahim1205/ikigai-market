@@ -29,6 +29,7 @@ export interface ProductFilters {
   sort?: string;
   min_price?: number;
   max_price?: number;
+  [key: string]: unknown;
 }
 
 // Types pour les réponses API
