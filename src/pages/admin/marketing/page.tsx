@@ -467,52 +467,55 @@ export default function AdminMarketingPage() {
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Type de campagne
-                </label>
-                <select
-                  value={newCampaign.type}
-                  onChange={(e) => setNewCampaign(prev => ({ ...prev, type: e.target.value as Campaign['type'] }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  <option value="email">Email</option>
-                  <option value="sms">SMS</option>
-                  <option value="push">Notification Push</option>
-                  <option value="social">Réseaux Sociaux</option>
-                </select>
-              </div>
+              {/* Type, Statut, Audience - Same row */}
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Type de campagne
+                  </label>
+                  <select
+                    value={newCampaign.type}
+                    onChange={(e) => setNewCampaign(prev => ({ ...prev, type: e.target.value as Campaign['type'] }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="email">Email</option>
+                    <option value="sms">SMS</option>
+                    <option value="push">Notification Push</option>
+                    <option value="social">Réseaux Sociaux</option>
+                  </select>
+                </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Statut
-                </label>
-                <select
-                  value={newCampaign.status}
-                  onChange={(e) => setNewCampaign(prev => ({ ...prev, status: e.target.value as Campaign['status'] }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  <option value="draft">Brouillon</option>
-                  <option value="scheduled">Programmée</option>
-                  <option value="sent">Envoyée</option>
-                </select>
-              </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Statut
+                  </label>
+                  <select
+                    value={newCampaign.status}
+                    onChange={(e) => setNewCampaign(prev => ({ ...prev, status: e.target.value as Campaign['status'] }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="draft">Brouillon</option>
+                    <option value="scheduled">Programmée</option>
+                    <option value="sent">Envoyée</option>
+                  </select>
+                </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Audience cible
-                </label>
-                <select
-                  value={newCampaign.target_audience}
-                  onChange={(e) => setNewCampaign(prev => ({ ...prev, target_audience: e.target.value as Campaign['target_audience'] }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  <option value="all">Tous les clients</option>
-                  <option value="active">Clients actifs</option>
-                  <option value="inactive">Clients inactifs</option>
-                  <option value="new">Nouveaux clients</option>
-                  <option value="loyal">Clients fidèles</option>
-                </select>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Audience cible
+                  </label>
+                  <select
+                    value={newCampaign.target_audience}
+                    onChange={(e) => setNewCampaign(prev => ({ ...prev, target_audience: e.target.value as Campaign['target_audience'] }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="all">Tous les clients</option>
+                    <option value="active">Clients actifs</option>
+                    <option value="inactive">Clients inactifs</option>
+                    <option value="new">Nouveaux clients</option>
+                    <option value="loyal">Clients fidèles</option>
+                  </select>
+                </div>
               </div>
 
               {(newCampaign.type === 'email' || newCampaign.type === 'sms') && (

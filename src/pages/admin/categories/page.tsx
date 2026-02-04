@@ -110,6 +110,24 @@ export default function CategoriesPage() {
     is_active: true
   });
 
+  // State pour suivre si le slug a été modifié manuellement
+  const [slugManuallyModified, setSlugManuallyModified] = useState(false);
+
+  // Fonction pour générer un slug à partir d'une chaîne
+  const generateSlug = (text: string): string => {
+    return text
+      .toLowerCase()
+      .trim()
+      .replace(/[àâä]/g, 'a')
+      .replace(/[éèêë]/g, 'e')
+      .replace(/[îï]/g, 'i')
+      .replace(/[ôö]/g, 'o')
+      .replace(/[ùûü]/g, 'u')
+      .replace(/ç/g, 'c')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  };
+
   const iconOptions = [
     { value: 'Panier', label: 'Panier', icon: ShoppingBasket },
     { value: 'Carotte', label: 'Carotte', icon: Carrot },
@@ -234,6 +252,7 @@ export default function CategoriesPage() {
 
   const handleCreateCategory = () => {
     setEditingCategory(null);
+    setSlugManuallyModified(false);
     setFormData({
       name: '',
       slug: '',
@@ -249,6 +268,7 @@ export default function CategoriesPage() {
 
   const handleEditCategory = (category: Category) => {
     setEditingCategory(category);
+    setSlugManuallyModified(true);
     setFormData({
       name: category.name,
       slug: category.slug || '',
@@ -638,38 +658,51 @@ export default function CategoriesPage() {
             </div>
             
             <form onSubmit={handleSubmit} className="p-4 space-y-4">
-              {/* Name */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Nom de la catégorie *
-                </label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
-                  placeholder="Ex: Fruits & Légumes"
-                  required
-                />
-              </div>
-
-              {/* Slug */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Slug (URL) *
-                </label>
-                <div className="flex">
-                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">
-                    /
-                  </span>
+              {/* Name & Slug - Same row */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Name */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Nom de la catégorie *
+                  </label>
                   <input
                     type="text"
-                    value={formData.slug}
-                    onChange={(e) => setFormData(prev => ({ ...prev, slug: e.target.value }))}
-                    className="flex-1 px-3 py-2 border border-gray-300 rounded-r-md focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
-                    placeholder="fruits-legumes"
+                    value={formData.name}
+                    onChange={(e) => {
+                      const newName = e.target.value;
+                      setFormData(prev => ({ ...prev, name: newName }));
+                      // Générer automatiquement le slug si pas encore modifié manuellement
+                      if (!slugManuallyModified) {
+                        setFormData(prev => ({ ...prev, slug: generateSlug(newName) }));
+                      }
+                    }}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
+                    placeholder="Ex: Fruits & Légumes"
                     required
                   />
+                </div>
+
+                {/* Slug */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Slug (URL) *
+                  </label>
+                  <div className="flex">
+                    <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">
+                      /
+                    </span>
+                    <input
+                      type="text"
+                      value={formData.slug}
+                      onChange={(e) => {
+                        setFormData(prev => ({ ...prev, slug: e.target.value }));
+                        setSlugManuallyModified(true);
+                      }}
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-r-md focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
+                      placeholder="fruits-legumes"
+                      required
+                    />
+                  </div>
                 </div>
               </div>
 

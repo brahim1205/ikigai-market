@@ -95,7 +95,7 @@ export default function CheckoutPage() {
       const response: any = await apiRequest('/client/promo-codes/validate', {
         method: 'POST',
         body: JSON.stringify({
-          code: promoCode.trim(),
+          code: promoCode.trim().toUpperCase(),
           order_amount: subtotalWithDelivery
         })
       });
@@ -250,7 +250,7 @@ export default function CheckoutPage() {
       <div className="min-h-screen bg-gray-50">
         <CommonNavbar cartItemsCount={cartItemsCount} />
 
-        <main className="pt-24 pb-16">
+        <main className="pt-40 pb-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="mb-8">
               <button 
@@ -446,7 +446,7 @@ export default function CheckoutPage() {
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center border border-gray-200">
                             <img
-                              src="/src/assets/images/om.png"
+                              src="/images/om.png"
                               alt="Orange Money"
                               className="w-8 h-8 object-contain"
                             />
@@ -476,7 +476,7 @@ export default function CheckoutPage() {
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center border border-gray-200">
                             <img
-                              src="/src/assets/images/wave.png"
+                              src="/images/wave.png"
                               alt="Wave"
                               className="w-8 h-8 object-contain"
                             />
