@@ -161,26 +161,20 @@ export class PromoCodeRepository {
         is_active: true,
         valid_from: { lte: now },
         valid_until: { gte: now },
-        AND: [
-          {
-            OR: [
-              { usage_limit: null },
-              { used_count: { lt: 10 } }, // Utiliser une valeur fixe ou null pour éviter l'erreur
-            ],
-          },
-          {
-            OR: [{ minimum_amount: null }, { minimum_amount: { lte: orderAmount } }],
-          },
+        OR: [
+          { minimum_amount: null },
+          { minimum_amount: { lte: orderAmount } },
         ],
       },
     });
 
-    // Vérifier manuellement la limite d'utilisation si elle existe
-    if (
-      promoCode &&
-      promoCode.usage_limit !== null &&
-      promoCode.used_count >= promoCode.usage_limit
-    ) {
+    // Vérifier manuellement toutes les conditions
+    if (!promoCode) {
+      return null;
+    }
+
+    // Vérifier la limite d'utilisation
+    if (promoCode.usage_limit !== null && promoCode.used_count >= promoCode.usage_limit) {
       return null;
     }
 
