@@ -7,6 +7,7 @@ import SEOHead from '../../components/SEOHead';
 import { AdminPagination } from '../../components/admin';
 import { useCartStore } from '../../store/useCartStore';
 import { useWishlistStore } from '../../store/useWishlistStore';
+import { useAuthStore } from '../../store/useAuthStore';
 import { mockProducts, mockCategories, type Product } from '../../lib/data';
 
 // API utility functions
@@ -34,6 +35,7 @@ export default function CatalogPage() {
   const { t } = useTranslation();
   const { getTotalItems } = useCartStore();
   const { toggleItem, isInWishlist } = useWishlistStore();
+  const { user } = useAuthStore();
   const [searchParams] = useSearchParams();
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -419,18 +421,20 @@ export default function CatalogPage() {
                             )}
                           </div>
 
-                          {/* Stock */}
-                          <div className="flex items-center gap-1 mb-2 sm:mb-3">
-                            <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2">
-                              <div
-                                className="bg-[#FE7C04] h-1.5 sm:h-2 rounded-full transition-all duration-300"
-                                style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }}
-                              ></div>
+                          {/* Stock - Admin uniquement */}
+                          {user && user.role === 'ADMIN' && (
+                            <div className="flex items-center gap-1 mb-2 sm:mb-3">
+                              <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2">
+                                <div
+                                  className="bg-[#FE7C04] h-1.5 sm:h-2 rounded-full transition-all duration-300"
+                                  style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }}
+                                ></div>
+                              </div>
+                              <span className="text-[10px] sm:text-xs text-gray-600 whitespace-nowrap">
+                                {product.stock} restants
+                              </span>
                             </div>
-                            <span className="text-[10px] sm:text-xs text-gray-600 whitespace-nowrap">
-                              {product.stock} restants
-                            </span>
-                          </div>
+                          )}
                         </div>
                       </a>
 

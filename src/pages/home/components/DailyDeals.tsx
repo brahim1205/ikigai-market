@@ -1,5 +1,10 @@
 import { useState, useEffect } from 'react';
 import { mockProducts, type Product } from '../../../lib/data';
+import { useWishlistStore } from '../../../store/useWishlistStore';
+import { useCartStore } from '../../../store/useCartStore';
+import { useAuthStore } from '../../../store/useAuthStore';
+import { SkeletonProductCard } from '../../../components/ui/Skeleton';
+import { Clock, Tag, Heart, ShoppingCart } from 'lucide-react';
 
 // API utility functions
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://ikiga-market-backend.onrender.com/api/v1';
@@ -20,10 +25,6 @@ const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
 
   return response.json();
 };
-import { useWishlistStore } from '../../../store/useWishlistStore';
-import { useCartStore } from '../../../store/useCartStore';
-import { SkeletonProductCard } from '../../../components/ui/Skeleton';
-import { Clock, Tag, Heart, ShoppingCart } from 'lucide-react';
 
 export default function DailyDeals() {
   const [deals, setDeals] = useState<Product[]>([]);
@@ -32,6 +33,7 @@ export default function DailyDeals() {
   const [stockErrors, setStockErrors] = useState<Record<number, string>>({});
   const { toggleItem, isInWishlist } = useWishlistStore();
   const { addItem } = useCartStore();
+  const { user } = useAuthStore();
 
   useEffect(() => {
     loadDeals();
@@ -223,17 +225,20 @@ export default function DailyDeals() {
                         </span>
                       </div>
   
-                      <div className="flex items-center gap-1 mb-2 sm:mb-3">
-                        <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2">
-                          <div
-                            className="bg-[#FE7C04] h-1.5 sm:h-2 rounded-full transition-all duration-300"
-                            style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }}
-                          ></div>
+                      {/* Stock - Admin uniquement */}
+                      {user && user.role === 'ADMIN' && (
+                        <div className="flex items-center gap-1 mb-2 sm:mb-3">
+                          <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2">
+                            <div
+                              className="bg-[#FE7C04] h-1.5 sm:h-2 rounded-full transition-all duration-300"
+                              style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }}
+                            ></div>
+                          </div>
+                          <span className="text-[10px] sm:text-xs text-gray-600 whitespace-nowrap">
+                            {product.stock} restants
+                          </span>
                         </div>
-                        <span className="text-[10px] sm:text-xs text-gray-600 whitespace-nowrap">
-                          {product.stock} restants
-                        </span>
-                      </div>
+                      )}
                     </div>
                   </a>
   
@@ -350,18 +355,20 @@ export default function DailyDeals() {
                       </span>
                     </div>
 
-                    {/* Stock */}
-                    <div className="flex items-center gap-1 mb-2 sm:mb-3">
-                      <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2">
-                        <div
-                          className="bg-[#FE7C04] h-1.5 sm:h-2 rounded-full transition-all duration-300"
-                          style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }}
-                        ></div>
+                    {/* Stock - Admin uniquement */}
+                    {user && user.role === 'ADMIN' && (
+                      <div className="flex items-center gap-1 mb-2 sm:mb-3">
+                        <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2">
+                          <div
+                            className="bg-[#FE7C04] h-1.5 sm:h-2 rounded-full transition-all duration-300"
+                            style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }}
+                          ></div>
+                        </div>
+                        <span className="text-[10px] sm:text-xs text-gray-600 whitespace-nowrap">
+                          {product.stock} restants
+                        </span>
                       </div>
-                      <span className="text-[10px] sm:text-xs text-gray-600 whitespace-nowrap">
-                        {product.stock} restants
-                      </span>
-                    </div>
+                    )}
                   </div>
                 </a>
 
@@ -469,17 +476,20 @@ export default function DailyDeals() {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1 mb-2 sm:mb-3">
-                      <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2">
-                        <div
-                          className="bg-[#FE7C04] h-1.5 sm:h-2 rounded-full transition-all duration-300"
-                          style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }}
-                        ></div>
+                    {/* Stock - Admin uniquement */}
+                    {user && user.role === 'ADMIN' && (
+                      <div className="flex items-center gap-1 mb-2 sm:mb-3">
+                        <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2">
+                          <div
+                            className="bg-[#FE7C04] h-1.5 sm:h-2 rounded-full transition-all duration-300"
+                            style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }}
+                          ></div>
+                        </div>
+                        <span className="text-[10px] sm:text-xs text-gray-600 whitespace-nowrap">
+                          {product.stock} restants
+                        </span>
                       </div>
-                      <span className="text-[10px] sm:text-xs text-gray-600 whitespace-nowrap">
-                        {product.stock} restants
-                      </span>
-                    </div>
+                    )}
                   </div>
                 </a>
 
