@@ -16,7 +16,7 @@ export class AuthService {
 
   async register(input: RegisterInput, req?: any) {
     // Check if user already exists
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const existingUser = await this.userRepository.findByPhone(input.phone);
     if (existingUser) {
       // Audit: Tentative d'inscription avec téléphone existant
@@ -33,7 +33,6 @@ export class AuthService {
     }
 
     if (input.email) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const existingEmail = await this.userRepository.findByEmail(input.email);
       if (existingEmail) {
         // Audit: Tentative d'inscription avec email existant
@@ -51,7 +50,7 @@ export class AuthService {
     }
 
     // Hash password
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const hashedPassword = await bcrypt.hash(input.password, config.bcryptRounds);
 
     // Préparer les données avec chiffrement
@@ -68,22 +67,20 @@ export class AuthService {
     }
 
     // Create user
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const user = await this.userRepository.create(userData);
 
     // Generate tokens
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const tokens = await this.generateTokens(user.id, user.role);
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const fullName = user.full_name || '';
     const [firstName, ...lastNameParts] = fullName.split(' ');
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const lastName = lastNameParts.join(' ');
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const roleMap = {
-      client: 'USER',
+      client: 'CLIENT',
       admin: 'ADMIN',
     } as const;
 
@@ -94,7 +91,7 @@ export class AuthService {
         firstName,
         lastName,
         email: user.email,
-        role: roleMap[user.role as keyof typeof roleMap] || 'USER',
+        role: roleMap[user.role as keyof typeof roleMap] || 'CLIENT',
       },
       tokens,
     };
@@ -118,7 +115,7 @@ export class AuthService {
     }
 
     // Verify password
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const isValidPassword = await bcrypt.compare(input.password, user.password);
     if (!isValidPassword) {
       throw new AuthenticationError(
@@ -128,16 +125,14 @@ export class AuthService {
     }
 
     // Generate tokens
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const tokens = await this.generateTokens(user.id, user.role);
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const fullName = user.full_name || '';
     const [firstName, ...lastNameParts] = fullName.split(' ');
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const lastName = lastNameParts.join(' ');
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const roleMap = {
       client: 'CLIENT',
       admin: 'ADMIN',
@@ -150,7 +145,7 @@ export class AuthService {
         firstName,
         lastName,
         email: user.email,
-        role: roleMap[user.role as keyof typeof roleMap] || 'USER',
+        role: roleMap[user.role as keyof typeof roleMap] || 'CLIENT',
       },
       tokens,
     };
@@ -169,18 +164,17 @@ export class AuthService {
       );
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const userId = decoded.userId;
 
     // Get user
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const user = await this.userRepository.findById(userId);
     if (!user) {
       throw new NotFoundError('Utilisateur non trouvé', ResponseCodes.AUTH_USER_NOT_FOUND);
     }
 
     // Find valid refresh tokens for this user
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const storedTokens = await prisma.refreshToken.findMany({
       where: {
         user_id: userId,
@@ -191,10 +185,9 @@ export class AuthService {
     });
 
     // Check if any stored token matches
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     let validToken = null;
     for (const token of storedTokens) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const isValid = await this.refreshTokenRepository.verifyTokenHash(
         refreshToken,
         token.token_hash
@@ -216,18 +209,16 @@ export class AuthService {
     await this.refreshTokenRepository.deleteByTokenHash(validToken.token_hash);
 
     // Generate new tokens
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const tokens = await this.generateTokens(user.id, user.role);
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const fullName = user.full_name || '';
     const [firstName, ...lastNameParts] = fullName.split(' ');
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const lastName = lastNameParts.join(' ');
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const roleMap = {
-      client: 'USER',
+      client: 'CLIENT',
       admin: 'ADMIN',
     } as const;
 
@@ -238,7 +229,7 @@ export class AuthService {
         firstName,
         lastName,
         email: user.email,
-        role: roleMap[user.role as keyof typeof roleMap] || 'USER',
+        role: roleMap[user.role as keyof typeof roleMap] || 'CLIENT',
       },
       tokens,
     };
@@ -251,21 +242,21 @@ export class AuthService {
 
   private async generateTokens(userId: string, role: string) {
     // Generate access token
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const accessToken = jwt.sign({ userId, role }, config.jwt.accessTokenSecret, {
       expiresIn: config.jwt.accessTokenExpiry,
     } as any);
 
     // Generate refresh token
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const refreshToken = jwt.sign({ userId }, config.jwt.refreshTokenSecret, {
       expiresIn: config.jwt.refreshTokenExpiry,
     } as any);
 
     // Hash and store refresh token
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const hashedRefreshToken = await this.refreshTokenRepository.hashToken(refreshToken);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
 
     await this.refreshTokenRepository.create({

@@ -29,7 +29,6 @@ import redisService from './core/services/redisService';
 import { FeatureFlagService } from './core/services/featureFlagService';
 import { TracingService } from './core/services/tracingService';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const app = express();
 
 // Correlation ID middleware (doit être en premier)
@@ -40,12 +39,10 @@ app.use(TracingService.tracingMiddleware());
 
 // Metrics middleware
 app.use((req, res, next) => {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const start = Date.now();
   res.on('finish', () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const duration = (Date.now() - start) / 1000;
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const endpoint = req.route?.path || req.path;
 
     // Métriques Prometheus existantes
@@ -124,7 +121,6 @@ app.use(
       // Allow requests with no origin (mobile apps, curl, etc.)
       if (!origin) return callback(null, true);
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const allowedOrigins = [
         'http://localhost:3000',
         'http://localhost:3001', // Port utilisé par le frontend en développement
@@ -185,7 +181,7 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
 app.get('/metrics', async (req, res) => {
   try {
     res.set('Content-Type', register.contentType);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const metrics = await register.metrics();
     res.end(metrics);
   } catch (error) {
@@ -200,7 +196,7 @@ app.get('/health', async (req, res) => {
     await prisma.$queryRaw`SELECT 1`;
 
     // Vérifier Redis (optionnel)
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const redisOk = await redisService.ping().catch(() => false);
 
     res.json({
@@ -238,27 +234,6 @@ app.use('/api/v1/search', searchRoutes);
 app.use('/api/v1/analytics', analyticsRoutes);
 app.use('/api/v1', promoCodeRoutes);
 app.use('/api/v1', notificationRoutes);
-
-// Metrics endpoint
-app.get('/metrics', async (req, res) => {
-  try {
-    res.set('Content-Type', register.contentType);
-    res.end(await register.metrics());
-  } catch (ex) {
-    res.status(500).end(ex);
-  }
-});
-
-// Health check
-app.get('/health', (req, res) => {
-  res.json({
-    status: 'OK',
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
-    memory: process.memoryUsage(),
-    version: process.env.npm_package_version || '1.0.0',
-  });
-});
 
 // Error handling
 app.use(errorHandler);
