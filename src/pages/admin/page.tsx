@@ -68,7 +68,7 @@ export default function AdminDashboard() {
     if (!isAdmin || !accessToken) return;
 
     try {
-      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://ikiga-market-backend.onrender.com/api/v1';
+      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
       
       // Créer un AbortController pour gérer les timeouts
       const controller = new AbortController();

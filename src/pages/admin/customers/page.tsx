@@ -97,7 +97,7 @@ export default function AdminCustomersPage() {
         ...(status !== 'all' && { status })
       });
 
-      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://ikiga-market-backend.onrender.com/api/v1';
+      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
 
       const response = await fetch(`${API_BASE}/users?${params}`, {
         headers: {

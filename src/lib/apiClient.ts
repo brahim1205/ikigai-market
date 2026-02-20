@@ -27,7 +27,7 @@ export async function apiRequest<T>(
     // Le backend tourne sur le port 3001 par défaut
     const baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) ||
                    (process.env?.VITE_API_BASE_URL as string) ||
-                   'https://ikiga-market-backend-6a6e.onrender.com/api/v1';
+                   'https://api.ikigaimarketsn.com/api/v1';
     fullUrl = `${baseUrl}${url.startsWith('/') ? url : '/' + url}`;
   }
 

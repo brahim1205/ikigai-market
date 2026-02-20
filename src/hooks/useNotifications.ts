@@ -46,7 +46,7 @@ const getSingletonEventSource = (token: string, onMessage?: (notification: Notif
 
   const baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) || 
                   (process.env?.VITE_API_BASE_URL as string) ||
-                  'https://ikiga-market-backend-6a6e.onrender.com/api/v1';
+                  'https://api.ikigaimarketsn.com/api/v1';
   
   const es = new EventSource(`${baseUrl}/admin/notifications/stream?token=${encodeURIComponent(token)}`);
 

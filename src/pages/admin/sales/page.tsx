@@ -33,6 +33,8 @@ interface SalesStats {
 }
 
 export default function AdminSalesPage() {
+  const API_BASE =
+    import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
   const { isAdmin, loading } = useAdminCheck();
   const { showSuccess, showError } = usePopup();
   const [stats, setStats] = useState<SalesStats>({
@@ -61,7 +63,7 @@ export default function AdminSalesPage() {
       if (!token) return;
 
       // Charger les statistiques des commandes
-      const statsResponse = await fetch('/api/v1/orders/stats', {
+      const statsResponse = await fetch(`${API_BASE}/orders/stats`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
@@ -79,7 +81,6 @@ export default function AdminSalesPage() {
       }
 
       // Charger la liste des commandes
-      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://ikiga-market-backend.onrender.com/api/v1';
       const ordersResponse = await fetch(`${API_BASE}/orders?page=${currentPage}&limit=${itemsPerPage}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -133,7 +134,6 @@ export default function AdminSalesPage() {
       const token = useAuthStore.getState().accessToken;
       if (!token) return;
 
-      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://ikiga-market-backend.onrender.com/api/v1';
       const response = await fetch(`${API_BASE}/orders/${orderId}/status`, {
         method: 'PATCH',
         headers: {

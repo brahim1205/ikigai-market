@@ -6,6 +6,8 @@ import SEOHead from '../../components/SEOHead';
 import CommonNavbar from '../../components/CommonNavbar';
 
 export default function AccountPage() {
+  const API_BASE =
+    import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
   const { user, signOut, loading: authLoading, initialized } = useAuthStore();
   const { showInfo, showError } = usePopup();
   const navigate = useNavigate();
@@ -71,7 +73,7 @@ export default function AccountPage() {
       const token = useAuthStore.getState().accessToken;
       if (!token) return;
 
-      const response = await fetch('/api/v1/orders/my-orders', {
+      const response = await fetch(`${API_BASE}/orders/my-orders`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -89,7 +91,7 @@ export default function AccountPage() {
     } finally {
       setOrdersLoading(false);
     }
-  }, [user]);
+  }, [user, API_BASE]);
 
   // Charger les commandes quand on va sur l'onglet orders
   useEffect(() => {
