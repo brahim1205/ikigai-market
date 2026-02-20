@@ -28,8 +28,16 @@ import { prisma } from './core/prisma/client';
 import redisService from './core/services/redisService';
 import { FeatureFlagService } from './core/services/featureFlagService';
 import { TracingService } from './core/services/tracingService';
+import { config } from './core/config';
 
 const app = express();
+
+if (config.nodeEnv === 'production') {
+  // Needed behind reverse proxies (Nginx/Render/Heroku) for secure cookies and IP handling.
+  const trustProxy =
+    process.env.TRUST_PROXY !== undefined ? Number(process.env.TRUST_PROXY) || 1 : 1;
+  app.set('trust proxy', trustProxy);
+}
 
 // Correlation ID middleware (doit être en premier)
 app.use(correlationMiddleware);
@@ -54,8 +62,6 @@ app.use((req, res, next) => {
   });
   next();
 });
-
-import { config } from './core/config';
 
 // =============================================================================
 // SÉCURITÉ - RATE LIMITING DIFFÉRENCIÉ
@@ -121,26 +127,34 @@ app.use(
       // Allow requests with no origin (mobile apps, curl, etc.)
       if (!origin) return callback(null, true);
 
-      const allowedOrigins = [
-        'http://localhost:3000',
-        'http://localhost:3001', // Port utilisé par le frontend en développement
-        'http://localhost:5173', // Port par défaut de Vite
-        'http://127.0.0.1:3000',
-        'http://127.0.0.1:3001', // Port alternatif
-        'http://127.0.0.1:5173', // Port alternatif Vite
-        'http://192.168.1.14:3000', // Adresse IP actuelle du frontend
-        'http://192.168.1.14:3001', // Port alternatif
-        'http://192.168.1.14:5173', // Port Vite sur IP
-        'http://192.168.1.19:3000', // Adresse IP locale de développement
-        'http://192.168.1.19:3001', // Adresse IP alternative
-        'http://192.168.1.19:5173', // Port Vite sur IP alternative
-        'https://ikigaifrontend.vercel.app',
-        'https://ikigaimarketsn.vercel.app',
-        'https://ikigai-sandy.vercel.app', // Nouveau frontend
-        process.env.FRONTEND_URL,
-      ].filter(Boolean);
+      const envOrigins = (process.env.CORS_ORIGINS || '')
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean);
 
-      if (allowedOrigins.includes(origin)) {
+      const allowedOrigins = new Set(
+        [
+          'http://localhost:3000',
+          'http://localhost:3001', // Port utilisé par le frontend en développement
+          'http://localhost:5173', // Port par défaut de Vite
+          'http://127.0.0.1:3000',
+          'http://127.0.0.1:3001', // Port alternatif
+          'http://127.0.0.1:5173', // Port alternatif Vite
+          'http://192.168.1.14:3000', // Adresse IP actuelle du frontend
+          'http://192.168.1.14:3001', // Port alternatif
+          'http://192.168.1.14:5173', // Port Vite sur IP
+          'http://192.168.1.19:3000', // Adresse IP locale de développement
+          'http://192.168.1.19:3001', // Adresse IP alternative
+          'http://192.168.1.19:5173', // Port Vite sur IP alternative
+          'https://ikigaifrontend.vercel.app',
+          'https://ikigaimarketsn.vercel.app',
+          'https://ikigai-sandy.vercel.app', // Nouveau frontend
+          config.frontendUrl,
+          ...envOrigins,
+        ].filter(Boolean)
+      );
+
+      if (allowedOrigins.has(origin)) {
         return callback(null, true);
       }
       return callback(new Error('Not allowed by CORS'));

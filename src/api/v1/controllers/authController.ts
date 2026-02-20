@@ -2,9 +2,35 @@ import { Request, Response, NextFunction } from 'express';
 import { AuthService } from '../services/authService';
 import { ResponseCodes } from '../../../core/enums/responseCodes';
 import { ValidationError } from '../../../core/errors/AppError';
+import type { CookieOptions } from 'express';
 
 export class AuthController {
   private authService = new AuthService();
+
+  private getCookieDomain(): string | undefined {
+    if (process.env.NODE_ENV !== 'production') {
+      return undefined;
+    }
+
+    const configuredDomain = process.env.COOKIE_DOMAIN?.trim();
+    if (configuredDomain) {
+      return configuredDomain;
+    }
+
+    return undefined;
+  }
+
+  private getRefreshCookieOptions(): CookieOptions {
+    const isProduction = process.env.NODE_ENV === 'production';
+
+    return {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      domain: this.getCookieDomain(),
+    };
+  }
 
   register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -12,14 +38,7 @@ export class AuthController {
       const result = await this.authService.register(req.body);
 
       // Set refresh token as httpOnly cookie
-      // Note: SameSite=None requires Secure=true (HTTPS only)
-      res.cookie('refreshToken', result.tokens.refreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-        domain: process.env.NODE_ENV === 'production' ? '.onrender.com' : undefined,
-      });
+      res.cookie('refreshToken', result.tokens.refreshToken, this.getRefreshCookieOptions());
 
       // Remove refreshToken from response data
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -46,14 +65,7 @@ export class AuthController {
       const result = await this.authService.login(req.body);
 
       // Set refresh token as httpOnly cookie
-      // Note: SameSite=None requires Secure=true (HTTPS only)
-      res.cookie('refreshToken', result.tokens.refreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-        domain: process.env.NODE_ENV === 'production' ? '.onrender.com' : undefined,
-      });
+      res.cookie('refreshToken', result.tokens.refreshToken, this.getRefreshCookieOptions());
 
       // Remove refreshToken from response data
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -86,13 +98,7 @@ export class AuthController {
       const result = await this.authService.refreshToken(refreshToken);
 
       // Set new refresh token as httpOnly cookie
-      res.cookie('refreshToken', result.tokens.refreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'none', // Required for cross-origin cookies
-        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-        domain: process.env.NODE_ENV === 'production' ? '.onrender.com' : undefined,
-      });
+      res.cookie('refreshToken', result.tokens.refreshToken, this.getRefreshCookieOptions());
 
       // Remove refreshToken from response data
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -122,12 +128,7 @@ export class AuthController {
       await this.authService.logout(req.user.id);
 
       // Clear refresh token cookie
-      res.clearCookie('refreshToken', {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-        domain: process.env.NODE_ENV === 'production' ? '.onrender.com' : undefined,
-      });
+      res.clearCookie('refreshToken', this.getRefreshCookieOptions());
 
       res.json({
         success: true,

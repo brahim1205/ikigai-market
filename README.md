@@ -113,6 +113,10 @@ npm start
 | `JWT_REFRESH_SECRET` | Secret pour les tokens de rafraîchissement | -           |
 | `PORT`               | Port du serveur                            | 3000        |
 | `NODE_ENV`           | Environnement                              | development |
+| `FRONTEND_URL`       | URL frontend autorisée (CORS)              | -           |
+| `CORS_ORIGINS`       | Origines CORS additionnelles (csv)         | -           |
+| `COOKIE_DOMAIN`      | Domaine cookie refresh token               | -           |
+| `TRUST_PROXY`        | Proxy trust level Express                  | 1           |
 
 ## 🗄️ Configuration Base de Données
 
@@ -322,6 +326,7 @@ Pour alimenter la base de données avec des données de test, vous avez deux opt
 1. Dans le dashboard Render, allez dans votre service web
 2. Cliquez sur **Shell** pour ouvrir une console
 3. Exécutez :
+
 ```bash
 npm run db:seed
 ```
@@ -344,6 +349,7 @@ Pour activer cette fonctionnalité sur Render :
    - **Value** : `true`
 
 2. Ou modifiez le **Start Command** pour inclure le seed :
+
 ```bash
 npm run db:seed && npm start
 ```
@@ -352,6 +358,7 @@ npm run db:seed && npm start
 
 1. Dans Prisma Studio (accessible via `npm run db:studio` en local), supprimez tous les enregistrements
 2. Ou utilisez le script de nettoyage :
+
 ```bash
 npm run db:clean
 ```
@@ -362,6 +369,7 @@ Après le déploiement et le seed, créez un utilisateur administrateur :
 
 1. Ouvrez une console Shell sur Render
 2. Exécutez :
+
 ```bash
 npm run create-admin email@exemple.com motdepasse123
 ```
