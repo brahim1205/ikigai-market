@@ -17,6 +17,7 @@ export default function AdminAnalyticsPage() {
   const [salesData, setSalesData] = useState([]);
   const [categoryData, setCategoryData] = useState([]);
   const [trafficData, setTrafficData] = useState([]);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null);
 
   useEffect(() => {
     const checkAdmin = async () => {
@@ -73,6 +74,7 @@ export default function AdminAnalyticsPage() {
         retentionRate: conversion.retentionRate,
         pagesPerSession: conversion.pagesPerSession
       });
+      setLastUpdatedAt(new Date());
 
       // Transformer les données pour les graphiques
       setSalesData(sales.map(item => ({
@@ -166,7 +168,9 @@ export default function AdminAnalyticsPage() {
             </select>
           </div>
           <div className="text-sm text-gray-500">
-            Données mises à jour il y a 5 min
+            {lastUpdatedAt
+              ? `Dernière mise à jour: ${lastUpdatedAt.toLocaleTimeString('fr-FR')}`
+              : 'Chargement des données...'}
           </div>
         </div>
       </div>
@@ -183,11 +187,6 @@ export default function AdminAnalyticsPage() {
               <i className="ri-money-euro-circle-line text-xl text-green-600"></i>
             </div>
           </div>
-          <div className="flex items-center gap-1 text-sm text-green-600">
-            <i className="ri-arrow-up-line"></i>
-            <span className="font-medium">+12.5%</span>
-            <span className="text-gray-500 ml-1">vs période précédente</span>
-          </div>
         </div>
 
         <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
@@ -199,11 +198,6 @@ export default function AdminAnalyticsPage() {
             <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
               <i className="ri-shopping-bag-line text-xl text-[#FE7C04]"></i>
             </div>
-          </div>
-          <div className="flex items-center gap-1 text-sm text-green-600">
-            <i className="ri-arrow-up-line"></i>
-            <span className="font-medium">+8.3%</span>
-            <span className="text-gray-500 ml-1">vs période précédente</span>
           </div>
         </div>
 
@@ -217,11 +211,6 @@ export default function AdminAnalyticsPage() {
               <i className="ri-user-line text-xl text-blue-600"></i>
             </div>
           </div>
-          <div className="flex items-center gap-1 text-sm text-green-600">
-            <i className="ri-arrow-up-line"></i>
-            <span className="font-medium">+15.2%</span>
-            <span className="text-gray-500 ml-1">vs période précédente</span>
-          </div>
         </div>
 
         <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
@@ -233,11 +222,6 @@ export default function AdminAnalyticsPage() {
             <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
               <i className="ri-shopping-cart-line text-xl text-purple-600"></i>
             </div>
-          </div>
-          <div className="flex items-center gap-1 text-sm text-green-600">
-            <i className="ri-arrow-up-line"></i>
-            <span className="font-medium">+5.7%</span>
-            <span className="text-gray-500 ml-1">vs période précédente</span>
           </div>
         </div>
       </div>
@@ -384,16 +368,12 @@ export default function AdminAnalyticsPage() {
           </div>
           <div className="space-y-6">
             <div className="text-center">
-              <div className="text-4xl font-bold text-gray-800 mb-2">{(analyticsData?.conversionRate * 100 || 0).toFixed(1)}%</div>
+              <div className="text-4xl font-bold text-gray-800 mb-2">{(analyticsData?.conversionRate || 0).toFixed(1)}%</div>
               <div className="text-sm text-gray-600 mb-3">Taux de conversion global</div>
-              <div className="flex items-center justify-center gap-1 text-sm text-green-600">
-                <i className="ri-arrow-up-line"></i>
-                <span>+0.5% vs mois dernier</span>
-              </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="text-center p-3 bg-gray-50 rounded-lg">
-                <div className="text-2xl font-bold text-[#FE7C04]">{(analyticsData?.retentionRate * 100 || 0).toFixed(0)}%</div>
+                <div className="text-2xl font-bold text-[#FE7C04]">{(analyticsData?.retentionRate || 0).toFixed(1)}%</div>
                 <div className="text-xs text-gray-600">Taux de rétention</div>
               </div>
               <div className="text-center p-3 bg-gray-50 rounded-lg">

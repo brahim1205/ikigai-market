@@ -1,6 +1,6 @@
 // Types pour les réponses API backend du marketing
 export interface Campaign {
-  id: number;
+  id: string;
   name: string;
   type: 'email' | 'sms' | 'push' | 'social';
   status: 'draft' | 'scheduled' | 'sending' | 'sent' | 'cancelled';
@@ -16,7 +16,7 @@ export interface Campaign {
   unsubscribed_count: number;
   created_at: string;
   updated_at: string;
-  created_by: number;
+  created_by?: string;
 }
 
 export interface CampaignStats {
@@ -103,6 +103,14 @@ export class ApiError extends Error {
   }
 }
 
+function resolveApiBaseUrl(): string {
+  const envBaseUrl =
+    (import.meta.env?.VITE_API_BASE_URL as string) || (process.env?.VITE_API_BASE_URL as string);
+  if (envBaseUrl) return envBaseUrl;
+
+  return 'https://api.ikigaimarketsn.com/api/v1';
+}
+
 // Service de gestion du marketing
 class MarketingService {
   private baseUrl: string;
@@ -115,11 +123,7 @@ class MarketingService {
     getRefreshToken: () => string | null,
     refreshAccessToken: () => Promise<{ error: ApiError | null }>
   ) {
-    // Utiliser la configuration d'environnement pour l'URL de base
-    // Support pour les environnements Vite et Node.js (pour les scripts de build)
-    this.baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) ||
-                   (process.env?.VITE_API_BASE_URL as string) ||
-                   'https://api.ikigaimarketsn.com/api/v1';
+    this.baseUrl = resolveApiBaseUrl();
     this.getAccessToken = getAccessToken;
     this.getRefreshToken = getRefreshToken;
     this.refreshAccessToken = refreshAccessToken;
@@ -253,7 +257,7 @@ class MarketingService {
   }
 
   // Récupérer une campagne par ID
-  async getCampaignById(id: number): Promise<Campaign> {
+  async getCampaignById(id: string): Promise<Campaign> {
     const response = await this.request<{ success: boolean; data: Campaign }>(`/campaigns/${id}`);
 
     if (!response.data) {
@@ -278,7 +282,7 @@ class MarketingService {
   }
 
   // Mettre à jour une campagne
-  async updateCampaign(id: number, campaignData: UpdateCampaignRequest): Promise<Campaign> {
+  async updateCampaign(id: string, campaignData: UpdateCampaignRequest): Promise<Campaign> {
     const response = await this.request<{ success: boolean; data: Campaign }>(`/campaigns/${id}`, {
       method: 'PUT',
       body: JSON.stringify(campaignData),
@@ -292,7 +296,7 @@ class MarketingService {
   }
 
   // Supprimer une campagne
-  async deleteCampaign(id: number): Promise<{ message: string }> {
+  async deleteCampaign(id: string): Promise<{ message: string }> {
     const response = await this.request<{ success: boolean; message?: string }>(`/campaigns/${id}`, {
       method: 'DELETE',
     });
@@ -301,7 +305,7 @@ class MarketingService {
   }
 
   // Dupliquer une campagne
-  async duplicateCampaign(id: number): Promise<Campaign> {
+  async duplicateCampaign(id: string): Promise<Campaign> {
     const response = await this.request<{ success: boolean; data: Campaign }>(`/campaigns/${id}/duplicate`, {
       method: 'POST',
     });
@@ -314,7 +318,7 @@ class MarketingService {
   }
 
   // Envoyer une campagne immédiatement
-  async sendCampaign(id: number): Promise<{ message: string }> {
+  async sendCampaign(id: string): Promise<{ message: string }> {
     const response = await this.request<{ success: boolean; message?: string }>(`/campaigns/${id}/send`, {
       method: 'POST',
     });
@@ -323,7 +327,7 @@ class MarketingService {
   }
 
   // Annuler une campagne programmée
-  async cancelCampaign(id: number): Promise<Campaign> {
+  async cancelCampaign(id: string): Promise<Campaign> {
     const response = await this.request<{ success: boolean; data: Campaign }>(`/campaigns/${id}/cancel`, {
       method: 'POST',
     });
@@ -361,7 +365,7 @@ class MarketingService {
   }
 
   // Tester l'envoi d'une campagne
-  async testCampaign(id: number, testEmails: string[]): Promise<{ message: string }> {
+  async testCampaign(id: string, testEmails: string[]): Promise<{ message: string }> {
     const response = await this.request<{ success: boolean; message?: string }>(`/campaigns/${id}/test`, {
       method: 'POST',
       body: JSON.stringify({ test_emails: testEmails }),

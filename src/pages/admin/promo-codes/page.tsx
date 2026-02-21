@@ -23,8 +23,8 @@ interface PromoCode {
 interface PromoCodeStats {
   total_codes: number;
   active_codes: number;
-  total_used: number;
-  total_discount_given: number;
+  total_usage: number;
+  total_discount_given?: number;
 }
 
 export default function AdminPromoCodesPage() {
@@ -353,7 +353,7 @@ export default function AdminPromoCodesPage() {
                     </div>
                     <div>
                       <p className="text-sm text-gray-600">Utilisations</p>
-                      <p className="text-2xl font-bold text-gray-800">{stats.total_used}</p>
+                      <p className="text-2xl font-bold text-gray-800">{stats.total_usage}</p>
                     </div>
                   </div>
                 </div>

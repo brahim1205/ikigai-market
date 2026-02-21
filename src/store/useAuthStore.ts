@@ -318,9 +318,8 @@ export const useAuthStore = create<AuthState>()(
       name: 'auth-storage',
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
-            user: state.user,
-            accessToken: state.accessToken,
-          }),
+        user: state.user,
+      }),
     }
   )
 );
@@ -330,7 +329,8 @@ export const useAuthStore = create<AuthState>()(
  * Récupère l'utilisateur depuis le localStorage et restaure la session si valide
  */
 export function initializeAuth() {
-  const { setUser, setTokens, setLoading, setInitialized, startAutoRefresh } = useAuthStore.getState();
+  const { setUser, setTokens, setLoading, setInitialized, startAutoRefresh, refreshAccessToken } =
+    useAuthStore.getState();
 
   // Fonction async pour gérer l'initialisation
   const init = async () => {
@@ -341,10 +341,13 @@ export function initializeAuth() {
       const state = useAuthStore.getState();
 
       if (state.user) {
-        // Utilisateur persisté - restaurer la session
-        // Restaurer le token s'il existe
-        if (state.accessToken) {
-          setTokens(state.accessToken);
+        // Utilisateur persisté: restaurer un access token frais via cookie HttpOnly
+        const { error } = await refreshAccessToken();
+        if (error) {
+          setUser(null);
+          setTokens(null);
+        } else {
+          startAutoRefresh();
         }
       }
     } catch (error) {
@@ -363,4 +366,3 @@ export function initializeAuth() {
   // Retourner une fonction de nettoyage vide
   return () => {};
 }
-

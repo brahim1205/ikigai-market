@@ -129,16 +129,20 @@ class CategoryService {
   private refreshAccessToken: () => Promise<{ error: ApiError | null }>;
   private initialized: boolean = false;
 
+  private resolveApiBaseUrl(): string {
+    const envBaseUrl =
+      (import.meta.env?.VITE_API_BASE_URL as string) || (process.env?.VITE_API_BASE_URL as string);
+    if (envBaseUrl) return envBaseUrl;
+
+    return 'https://api.ikigaimarketsn.com/api/v1';
+  }
+
   constructor(
     getAccessToken: () => string | null,
     getRefreshToken: () => string | null,
     refreshAccessToken: () => Promise<{ error: ApiError | null }>
   ) {
-    // Utiliser la configuration d'environnement pour l'URL de base
-    // Le backend tourne sur le port 3001 par défaut
-    this.baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) ||
-                   (process.env?.VITE_API_BASE_URL as string) ||
-                   'https://api.ikigaimarketsn.com/api/v1';
+    this.baseUrl = this.resolveApiBaseUrl();
     this.getAccessToken = getAccessToken;
     this.getRefreshToken = getRefreshToken;
     this.refreshAccessToken = refreshAccessToken;

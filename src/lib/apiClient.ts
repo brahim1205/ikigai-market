@@ -10,6 +10,14 @@ interface RequestOptions extends RequestInit {
 let isRefreshing = false;
 let refreshPromise: Promise<any> | null = null;
 
+function resolveApiBaseUrl(): string {
+  const envBaseUrl =
+    (import.meta.env?.VITE_API_BASE_URL as string) || (process.env?.VITE_API_BASE_URL as string);
+  if (envBaseUrl) return envBaseUrl;
+
+  return 'https://api.ikigaimarketsn.com/api/v1';
+}
+
 export async function apiRequest<T>(
   url: string,
   options: RequestOptions = {}
@@ -23,11 +31,7 @@ export async function apiRequest<T>(
   // Construire l'URL complète si c'est un chemin relatif
   let fullUrl = url;
   if (!url.startsWith('http')) {
-    // Utiliser la variable d'environnement pour l'URL de base
-    // Le backend tourne sur le port 3001 par défaut
-    const baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) ||
-                   (process.env?.VITE_API_BASE_URL as string) ||
-                   'https://api.ikigaimarketsn.com/api/v1';
+    const baseUrl = resolveApiBaseUrl();
     fullUrl = `${baseUrl}${url.startsWith('/') ? url : '/' + url}`;
   }
 

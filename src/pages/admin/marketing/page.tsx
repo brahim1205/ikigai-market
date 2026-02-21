@@ -7,7 +7,7 @@ import { usePopup } from '../../../hooks/usePopup';
 export default function AdminMarketingPage() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { showError } = usePopup();
+  const { showError, showSuccess, showConfirm } = usePopup();
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -35,7 +35,7 @@ export default function AdminMarketingPage() {
 
       try {
         // Vérifier si l'utilisateur a le rôle admin
-        if (user.role !== 'ADMIN') {
+        if (user.role !== 'ADMIN' && user.role !== 'admin') {
           showError('Accès refusé', 'Vous n\'êtes pas administrateur');
           navigate('/');
           return;
@@ -117,6 +117,7 @@ export default function AdminMarketingPage() {
         content: ''
       });
       setShowCreateModal(false);
+      showSuccess('Succès', 'Campagne créée avec succès');
     } catch (error) {
       // Error silently ignored;
       showError('Erreur de création', 'Impossible de créer la campagne');
@@ -140,23 +141,29 @@ export default function AdminMarketingPage() {
       await loadCampaigns();
       setShowEditModal(false);
       setEditingCampaign(null);
+      showSuccess('Succès', 'Campagne modifiée avec succès');
     } catch (error) {
       // Error silently ignored;
       showError('Erreur de modification', 'Impossible de modifier la campagne');
     }
   };
 
-  const handleDeleteCampaign = async (campaignId: number) => {
-    if (!confirm('Êtes-vous sûr de vouloir supprimer cette campagne ?')) return;
-
-    try {
-      const marketingService = getMarketingService();
-      await marketingService.deleteCampaign(campaignId);
-      await loadCampaigns();
-    } catch (error) {
-      // Error silently ignored;
-      showError('Erreur de suppression', 'Impossible de supprimer la campagne');
-    }
+  const handleDeleteCampaign = async (campaignId: string) => {
+    showConfirm(
+      'Supprimer la campagne',
+      'Êtes-vous sûr de vouloir supprimer cette campagne ?',
+      async () => {
+        try {
+          const marketingService = getMarketingService();
+          await marketingService.deleteCampaign(campaignId);
+          await loadCampaigns();
+          showSuccess('Succès', 'Campagne supprimée avec succès');
+        } catch (error) {
+          // Error silently ignored;
+          showError('Erreur de suppression', 'Impossible de supprimer la campagne');
+        }
+      }
+    );
   };
 
   const handleDuplicateCampaign = async (campaign: Campaign) => {
@@ -171,23 +178,32 @@ export default function AdminMarketingPage() {
       });
 
       await loadCampaigns();
+      showSuccess('Succès', 'Campagne dupliquée avec succès');
     } catch (error) {
       // Error silently ignored;
       showError('Erreur de duplication', 'Impossible de dupliquer la campagne');
     }
   };
 
-  const handleSendCampaign = async (campaignId: number) => {
-    if (!confirm('Êtes-vous sûr de vouloir envoyer cette campagne ? Cette action est irréversible.')) return;
-
-    try {
-      const marketingService = getMarketingService();
-      await marketingService.sendCampaign(campaignId);
-      await loadCampaigns();
-    } catch (error) {
-      // Error silently ignored;
-      showError('Erreur d\'envoi', 'Impossible d\'envoyer la campagne');
-    }
+  const handleSendCampaign = async (campaignId: string) => {
+    showConfirm(
+      'Envoyer la campagne',
+      'Êtes-vous sûr de vouloir envoyer cette campagne ? Cette action est irréversible.',
+      async () => {
+        try {
+          const marketingService = getMarketingService();
+          await marketingService.sendCampaign(campaignId);
+          await loadCampaigns();
+          showSuccess('Succès', 'Campagne envoyée avec succès');
+        } catch (error) {
+          // Error silently ignored;
+          showError('Erreur d\'envoi', 'Impossible d\'envoyer la campagne');
+        }
+      },
+      undefined,
+      'Envoyer',
+      'Annuler'
+    );
   };
 
   const openEditModal = (campaign: Campaign) => {

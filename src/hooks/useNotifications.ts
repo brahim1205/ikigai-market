@@ -29,7 +29,7 @@ const notifySubscribers = () => {
 };
 
 // Singleton SSE Connection Manager
-const getSingletonEventSource = (token: string, onMessage?: (notification: NotificationData) => void): EventSource | null => {
+const getSingletonEventSource = (onMessage?: (notification: NotificationData) => void): EventSource | null => {
   if (sharedEventSource && sharedEventSource.readyState === EventSource.OPEN) {
     return sharedEventSource;
   }
@@ -40,15 +40,13 @@ const getSingletonEventSource = (token: string, onMessage?: (notification: Notif
     sharedEventSource = null;
   }
 
-  if (!token) {
-    return null;
-  }
-
   const baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) || 
                   (process.env?.VITE_API_BASE_URL as string) ||
                   'https://api.ikigaimarketsn.com/api/v1';
-  
-  const es = new EventSource(`${baseUrl}/admin/notifications/stream?token=${encodeURIComponent(token)}`);
+
+  const es = new EventSource(`${baseUrl}/admin/notifications/stream`, {
+    withCredentials: true,
+  });
 
   es.onopen = () => {
     sharedIsConnected = true;
@@ -153,7 +151,7 @@ export const useNotifications = () => {
 
     // Se connecter au singleton si pas déjà fait
     if (token && !sharedEventSource) {
-      getSingletonEventSource(token);
+      getSingletonEventSource();
     }
 
     return () => {
@@ -172,7 +170,7 @@ export const useNotifications = () => {
       console.warn('Pas de token, impossible de se connecter au stream de notifications');
       return;
     }
-    getSingletonEventSource(token);
+    getSingletonEventSource();
   }, [token]);
 
   const disconnect = useCallback(() => {

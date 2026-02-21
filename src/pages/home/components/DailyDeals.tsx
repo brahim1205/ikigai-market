@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { mockProducts, type Product } from '../../../lib/data';
+import { type Product } from '../../../lib/data';
 import { useWishlistStore } from '../../../store/useWishlistStore';
 import { useCartStore } from '../../../store/useCartStore';
 import { useAuthStore } from '../../../store/useAuthStore';
@@ -60,20 +60,8 @@ export default function DailyDeals() {
       setDeals(dealsData);
       setRecentProducts(recentData);
     } catch (err) {
-      // Error silently ignored;
-      // Fallback to mock data
-      const dealsData = mockProducts
-        .filter(product => product.is_active && product.discount && product.discount > 0)
-        .sort((a, b) => (b.discount || 0) - (a.discount || 0))
-        .slice(0, 8);
-
-      const recentData = mockProducts
-        .filter(product => product.is_active)
-        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-        .slice(0, 8);
-
-      setDeals(dealsData);
-      setRecentProducts(recentData);
+      setDeals([]);
+      setRecentProducts([]);
     } finally {
       setLoading(false);
     }
@@ -142,7 +130,7 @@ export default function DailyDeals() {
             <span className="font-bold text-sm sm:text-base">Offres limitées</span>
           </div>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
+        <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
           {Array.from({ length: 8 }).map((_, index) => (
             <SkeletonProductCard key={index} />
           ))}
@@ -183,7 +171,7 @@ export default function DailyDeals() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
+            <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
               {recentProducts.map((product) => (
                 <div
                   key={product.id}
@@ -307,7 +295,7 @@ export default function DailyDeals() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6" data-product-shop>
+          <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6" data-product-shop>
             {deals.map((product) => (
               <div
                 key={product.id}
@@ -434,7 +422,7 @@ export default function DailyDeals() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
+          <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
             {recentProducts.map((product) => (
               <div
                 key={product.id}

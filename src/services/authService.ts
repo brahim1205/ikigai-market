@@ -23,8 +23,6 @@ export interface RegisterRequest {
 export interface AuthTokens {
   accessToken?: string;
   access_token?: string;
-  refreshToken?: string;
-  refresh_token?: string;
 }
 
 export interface User {
@@ -179,7 +177,7 @@ class AuthService {
 
   // Login
   async login(credentials: LoginRequest): Promise<LoginResponse> {
-    const response = await this.request<{ user: User; access_token: string; refresh_token: string }>('/auth/login', {
+    const response = await this.request<{ user: User; access_token: string }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
@@ -194,14 +192,13 @@ class AuthService {
       user: data.user,
       tokens: {
         accessToken: data['access_token'],
-        refreshToken: data['refresh_token'],
       },
     };
   }
 
   // Register
   async register(userData: RegisterRequest): Promise<RegisterResponse> {
-    const response = await this.request<{ user: User; access_token: string; refresh_token: string }>('/auth/register', {
+    const response = await this.request<{ user: User; access_token: string }>('/auth/register', {
       method: 'POST',
       body: JSON.stringify(userData),
     });
@@ -216,7 +213,6 @@ class AuthService {
       user: data.user,
       tokens: {
         accessToken: data['access_token'],
-        refreshToken: data['refresh_token'],
       },
     };
   }
@@ -232,7 +228,7 @@ class AuthService {
 
   // Refresh token
   async refreshToken(): Promise<AuthTokens> {
-    const response = await this.request<{ user: User; access_token: string; refresh_token: string }>('/auth/refresh', {
+    const response = await this.request<{ user: User; access_token: string }>('/auth/refresh', {
       method: 'POST',
     });
 
@@ -244,7 +240,6 @@ class AuthService {
     const data = response.data;
     return {
       accessToken: data['access_token'],
-      refreshToken: data['refresh_token'],
     };
   }
 
@@ -286,4 +281,3 @@ export function getAuthService(): AuthService {
   }
   return authService;
 }
-
