@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 
 export interface PopupConfig {
   title: string;
@@ -15,12 +15,37 @@ export interface PopupState extends PopupConfig {
   isOpen: boolean;
 }
 
+let globalPopups: PopupState[] = [];
+const popupSubscribers = new Set<(popups: PopupState[]) => void>();
+
+function notifySubscribers() {
+  popupSubscribers.forEach((listener) => listener(globalPopups));
+}
+
+function addGlobalPopup(popup: PopupState) {
+  globalPopups = [...globalPopups, popup];
+  notifySubscribers();
+}
+
+function updateGlobalPopups(updater: (prev: PopupState[]) => PopupState[]) {
+  globalPopups = updater(globalPopups);
+  notifySubscribers();
+}
+
 /**
  * Hook pour gérer les popups de manière centralisée
  * Remplace les alert() natifs par des composants de popup modernes
  */
 export function usePopup() {
-  const [popups, setPopups] = useState<PopupState[]>([]);
+  const [popups, setPopups] = useState<PopupState[]>(globalPopups);
+
+  useEffect(() => {
+    popupSubscribers.add(setPopups);
+    setPopups(globalPopups);
+    return () => {
+      popupSubscribers.delete(setPopups);
+    };
+  }, []);
 
   /**
    * Affiche un popup de succès
@@ -39,7 +64,7 @@ export function usePopup() {
         closePopup(id);
       },
     };
-    setPopups(prev => [...prev, popup]);
+    addGlobalPopup(popup);
   }, []);
 
   /**
@@ -59,7 +84,7 @@ export function usePopup() {
         closePopup(id);
       },
     };
-    setPopups(prev => [...prev, popup]);
+    addGlobalPopup(popup);
   }, []);
 
   /**
@@ -79,7 +104,7 @@ export function usePopup() {
         closePopup(id);
       },
     };
-    setPopups(prev => [...prev, popup]);
+    addGlobalPopup(popup);
   }, []);
 
   /**
@@ -99,7 +124,7 @@ export function usePopup() {
         closePopup(id);
       },
     };
-    setPopups(prev => [...prev, popup]);
+    addGlobalPopup(popup);
   }, []);
 
   /**
@@ -131,20 +156,20 @@ export function usePopup() {
         closePopup(id);
       },
     };
-    setPopups(prev => [...prev, popup]);
+    addGlobalPopup(popup);
   }, []);
 
   /**
    * Ferme un popup spécifique
    */
   const closePopup = useCallback((id: string) => {
-    setPopups(prev => prev.map(popup =>
-      popup.id === id ? { ...popup, isOpen: false } : popup
-    ));
+    updateGlobalPopups((prev) =>
+      prev.map((popup) => (popup.id === id ? { ...popup, isOpen: false } : popup))
+    );
 
     // Supprime le popup après l'animation de fermeture
     setTimeout(() => {
-      setPopups(prev => prev.filter(popup => popup.id !== id));
+      updateGlobalPopups((prev) => prev.filter((popup) => popup.id !== id));
     }, 300);
   }, []);
 
@@ -152,9 +177,9 @@ export function usePopup() {
    * Ferme tous les popups
    */
   const closeAllPopups = useCallback(() => {
-    setPopups(prev => prev.map(popup => ({ ...popup, isOpen: false })));
+    updateGlobalPopups((prev) => prev.map((popup) => ({ ...popup, isOpen: false })));
     setTimeout(() => {
-      setPopups([]);
+      updateGlobalPopups(() => []);
     }, 300);
   }, []);
 

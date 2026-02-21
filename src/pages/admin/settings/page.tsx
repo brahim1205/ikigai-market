@@ -81,7 +81,7 @@ export default function AdminSettingsPage() {
       try {
         // Vérification frontend uniquement - utiliser le rôle du user depuis le store
         if (user.role !== 'ADMIN') {
-          alert('⛔ Accès refusé : Vous n\'êtes pas administrateur');
+          showError('Accès refusé', "Vous n'êtes pas administrateur");
           navigate('/');
           return;
         }
@@ -299,12 +299,12 @@ export default function AdminSettingsPage() {
 
   const handleChangePassword = async () => {
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      alert('❌ Les mots de passe ne correspondent pas');
+      showError('Erreur', 'Les mots de passe ne correspondent pas');
       return;
     }
 
     if (passwordData.newPassword.length < 6) {
-      alert('❌ Le mot de passe doit contenir au moins 6 caractères');
+      showError('Erreur', 'Le mot de passe doit contenir au moins 6 caractères');
       return;
     }
 
