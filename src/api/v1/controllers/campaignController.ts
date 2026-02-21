@@ -3,6 +3,64 @@ import { prisma } from '../../../core/prisma/client';
 import { successResponse } from '../../../core/utils/responseFormatter';
 
 export class CampaignController {
+  // GET /api/v1/campaigns/public/home - Campagnes publiques pour la page d'accueil
+  getPublicHomeCampaigns = async (req: Request, res: Response) => {
+    try {
+      const parsedLimit = parseInt(req.query.limit as string, 10);
+      const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 10) : 5;
+      const now = new Date();
+
+      let campaigns = await prisma.campaign.findMany({
+        where: {
+          OR: [
+            { status: 'sent' },
+            { status: 'scheduled', scheduled_at: { lte: now } },
+            { status: 'draft' },
+          ],
+        },
+        orderBy: [{ sent_at: 'desc' }, { scheduled_at: 'desc' }, { created_at: 'desc' }],
+        take: limit,
+        select: {
+          id: true,
+          name: true,
+          type: true,
+          status: true,
+          subject: true,
+          content: true,
+          scheduled_at: true,
+          sent_at: true,
+          created_at: true,
+        },
+      });
+
+      // Fallback: si aucun résultat, on expose les dernières campagnes non annulées
+      if (campaigns.length === 0) {
+        campaigns = await prisma.campaign.findMany({
+          where: {
+            status: { not: 'cancelled' },
+          },
+          orderBy: [{ created_at: 'desc' }],
+          take: limit,
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            status: true,
+            subject: true,
+            content: true,
+            scheduled_at: true,
+            sent_at: true,
+            created_at: true,
+          },
+        });
+      }
+
+      res.json(successResponse({ campaigns }));
+    } catch (error) {
+      this.handleError(error, res);
+    }
+  };
+
   // GET /api/v1/campaigns - Récupérer toutes les campagnes
   getCampaigns = async (req: Request, res: Response) => {
     try {

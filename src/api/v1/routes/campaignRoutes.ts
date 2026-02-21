@@ -7,6 +7,9 @@ const router = Router();
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const campaignController = new CampaignController();
 
+// Route publique pour la home (pas d'auth)
+router.get('/public/home', campaignController.getPublicHomeCampaigns);
+
 // Middleware d'authentification + autorisation admin requis pour toutes les routes
 router.use(authenticate);
 router.use(authorize('admin'));

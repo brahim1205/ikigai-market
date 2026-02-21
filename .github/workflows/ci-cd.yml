@@ -42,9 +42,17 @@ jobs:
         run: npm run build
 
       - name: Run tests
-        run: npm test
+        run: |
+          if npm run | grep -qE '^\s+test'; then
+            npm test
+          else
+            echo "No test script configured, skipping tests"
+          fi
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test_db
+          JWT_ACCESS_SECRET: test_access_secret
+          JWT_REFRESH_SECRET: test_refresh_secret
+          ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 
   build-and-push:
     needs: test

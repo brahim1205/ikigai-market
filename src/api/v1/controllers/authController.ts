@@ -32,6 +32,18 @@ export class AuthController {
     };
   }
 
+  private getAccessCookieOptions(): CookieOptions {
+    const isProduction = process.env.NODE_ENV === 'production';
+
+    return {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax',
+      maxAge: 15 * 60 * 1000, // 15 minutes
+      domain: this.getCookieDomain(),
+    };
+  }
+
   register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -39,6 +51,8 @@ export class AuthController {
 
       // Set refresh token as httpOnly cookie
       res.cookie('refreshToken', result.tokens.refreshToken, this.getRefreshCookieOptions());
+      // Set access token as httpOnly cookie (utile pour SSE sans token URL)
+      res.cookie('accessToken', result.tokens.accessToken, this.getAccessCookieOptions());
 
       // Remove refreshToken from response data
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -51,7 +65,6 @@ export class AuthController {
         data: {
           user: result.user,
           access_token: result.tokens.accessToken,
-          refresh_token: result.tokens.refreshToken,
         },
       });
     } catch (error) {
@@ -66,6 +79,8 @@ export class AuthController {
 
       // Set refresh token as httpOnly cookie
       res.cookie('refreshToken', result.tokens.refreshToken, this.getRefreshCookieOptions());
+      // Set access token as httpOnly cookie (utile pour SSE sans token URL)
+      res.cookie('accessToken', result.tokens.accessToken, this.getAccessCookieOptions());
 
       // Remove refreshToken from response data
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -78,7 +93,6 @@ export class AuthController {
         data: {
           user: result.user,
           access_token: result.tokens.accessToken,
-          refresh_token: result.tokens.refreshToken,
         },
       });
     } catch (error) {
@@ -99,6 +113,8 @@ export class AuthController {
 
       // Set new refresh token as httpOnly cookie
       res.cookie('refreshToken', result.tokens.refreshToken, this.getRefreshCookieOptions());
+      // Rotate access token cookie
+      res.cookie('accessToken', result.tokens.accessToken, this.getAccessCookieOptions());
 
       // Remove refreshToken from response data
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -111,7 +127,6 @@ export class AuthController {
         data: {
           user: result.user,
           access_token: result.tokens.accessToken,
-          refresh_token: result.tokens.refreshToken,
         },
       });
     } catch (error) {
@@ -129,6 +144,8 @@ export class AuthController {
 
       // Clear refresh token cookie
       res.clearCookie('refreshToken', this.getRefreshCookieOptions());
+      // Clear access token cookie
+      res.clearCookie('accessToken', this.getAccessCookieOptions());
 
       res.json({
         success: true,

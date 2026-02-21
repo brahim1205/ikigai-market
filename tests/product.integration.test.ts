@@ -1,5 +1,4 @@
 /// <reference types="jest" />
-/// <reference path="global.d.ts" />
 
 import request from 'supertest';
 import app from '../src/app';

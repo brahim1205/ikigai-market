@@ -1,5 +1,7 @@
 import { Router } from 'express';
+import { Prisma } from '@prisma/client';
 import { authenticate, authorize } from '../../../core/middlewares/auth';
+import { prisma } from '../../../core/prisma/client';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const router = Router();
@@ -7,6 +9,236 @@ const router = Router();
 // Middleware d'authentification + autorisation admin requis pour toutes les routes d'analyse
 router.use(authenticate);
 router.use(authorize('admin'));
+
+type SupportedPeriod = '7d' | '30d' | '3m' | '12m';
+
+function parseDate(value?: unknown): Date | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function endOfDay(date: Date): Date {
+  const result = new Date(date);
+  result.setHours(23, 59, 59, 999);
+  return result;
+}
+
+function resolveDateRange(query: Record<string, unknown>) {
+  const now = new Date();
+  const parsedStart = parseDate(query.start_date);
+  const parsedEnd = parseDate(query.end_date);
+
+  if (parsedStart || parsedEnd) {
+    return {
+      startDate: parsedStart ?? new Date(0),
+      endDate: parsedEnd ? endOfDay(parsedEnd) : now,
+    };
+  }
+
+  const period = (query.period as SupportedPeriod) || '7d';
+  const startDate = new Date(now);
+
+  switch (period) {
+    case '30d':
+      startDate.setDate(startDate.getDate() - 30);
+      break;
+    case '3m':
+      startDate.setMonth(startDate.getMonth() - 3);
+      break;
+    case '12m':
+      startDate.setMonth(startDate.getMonth() - 12);
+      break;
+    case '7d':
+    default:
+      startDate.setDate(startDate.getDate() - 7);
+      break;
+  }
+
+  return { startDate, endDate: now };
+}
+
+function buildOrderDateFilter(query: Record<string, unknown>): Prisma.OrderWhereInput {
+  const { startDate, endDate } = resolveDateRange(query);
+  return {
+    created_at: {
+      gte: startDate,
+      lte: endDate,
+    },
+  };
+}
+
+function toSafeNumber(value: unknown): number {
+  if (typeof value === 'number') return value;
+  if (value && typeof value === 'object' && 'toString' in value) {
+    return Number((value as { toString: () => string }).toString()) || 0;
+  }
+  return Number(value) || 0;
+}
+
+async function getTopProducts(orderWhere: Prisma.OrderWhereInput) {
+  const orderItems = await prisma.orderItem.findMany({
+    where: {
+      order: {
+        ...orderWhere,
+        payment_status: 'completed',
+      },
+    },
+    select: {
+      product_id: true,
+      product_name: true,
+      quantity: true,
+      total: true,
+    },
+  });
+
+  const byProduct = new Map<number, { id: number; name: string; sales: number; revenue: number }>();
+
+  for (const item of orderItems) {
+    const current = byProduct.get(item.product_id) ?? {
+      id: item.product_id,
+      name: item.product_name,
+      sales: 0,
+      revenue: 0,
+    };
+    current.sales += item.quantity;
+    current.revenue += toSafeNumber(item.total);
+    byProduct.set(item.product_id, current);
+  }
+
+  return [...byProduct.values()]
+    .sort((a, b) => b.revenue - a.revenue)
+    .slice(0, 10);
+}
+
+async function getSalesByPeriod(orderWhere: Prisma.OrderWhereInput) {
+  const orders = await prisma.order.findMany({
+    where: orderWhere,
+    select: {
+      created_at: true,
+      total: true,
+      payment_status: true,
+    },
+    orderBy: { created_at: 'asc' },
+  });
+
+  const byDay = new Map<string, { date: string; revenue: number; orders: number }>();
+
+  for (const order of orders) {
+    const dateKey = order.created_at.toISOString().slice(0, 10);
+    const current = byDay.get(dateKey) ?? { date: dateKey, revenue: 0, orders: 0 };
+
+    current.orders += 1;
+    if (order.payment_status === 'completed') {
+      current.revenue += toSafeNumber(order.total);
+    }
+
+    byDay.set(dateKey, current);
+  }
+
+  return [...byDay.values()];
+}
+
+async function getCategoryStats(orderWhere: Prisma.OrderWhereInput) {
+  const orderItems = await prisma.orderItem.findMany({
+    where: {
+      order: {
+        ...orderWhere,
+        payment_status: 'completed',
+      },
+    },
+    select: {
+      total: true,
+      product: {
+        select: {
+          category: {
+            select: { name: true },
+          },
+        },
+      },
+    },
+  });
+
+  const totals = new Map<string, number>();
+  for (const item of orderItems) {
+    const categoryName = item.product.category?.name || 'Sans catégorie';
+    totals.set(categoryName, (totals.get(categoryName) || 0) + toSafeNumber(item.total));
+  }
+
+  const totalRevenue = [...totals.values()].reduce((sum, value) => sum + value, 0);
+  if (totalRevenue <= 0) return [];
+
+  return [...totals.entries()]
+    .map(([category, revenue]) => ({
+      category,
+      revenue: Math.round(revenue * 100) / 100,
+      percentage: Math.round((revenue / totalRevenue) * 1000) / 10,
+    }))
+    .sort((a, b) => b.revenue - a.revenue);
+}
+
+async function getTrafficSources(orderWhere: Prisma.OrderWhereInput) {
+  const [usersCount, distinctCustomers] = await Promise.all([
+    prisma.user.count(),
+    prisma.order.findMany({
+      where: orderWhere,
+      select: { user_id: true },
+      distinct: ['user_id'],
+    }),
+  ]);
+
+  const activeCustomers = distinctCustomers.length;
+  const inactiveUsers = Math.max(usersCount - activeCustomers, 0);
+  const totalBase = activeCustomers + inactiveUsers;
+
+  if (totalBase === 0) {
+    return [];
+  }
+
+  const activePct = Math.round((activeCustomers / totalBase) * 1000) / 10;
+  const inactivePct = Math.round((inactiveUsers / totalBase) * 1000) / 10;
+
+  return [
+    { source: 'Clients actifs', visitors: activeCustomers, percentage: activePct },
+    { source: 'Clients inactifs', visitors: inactiveUsers, percentage: inactivePct },
+  ];
+}
+
+async function getConversionMetrics(orderWhere: Prisma.OrderWhereInput) {
+  const [totalUsers, periodOrders, itemsAggregate] = await Promise.all([
+    prisma.user.count(),
+    prisma.order.findMany({
+      where: orderWhere,
+      select: { user_id: true },
+    }),
+    prisma.orderItem.aggregate({
+      where: {
+        order: orderWhere,
+      },
+      _sum: { quantity: true },
+    }),
+  ]);
+
+  const activeCustomers = new Set(periodOrders.map((order) => order.user_id)).size;
+  const conversionRate = totalUsers > 0 ? (activeCustomers / totalUsers) * 100 : 0;
+
+  const ordersByUser = new Map<string, number>();
+  for (const order of periodOrders) {
+    ordersByUser.set(order.user_id, (ordersByUser.get(order.user_id) || 0) + 1);
+  }
+
+  const retainedCustomers = [...ordersByUser.values()].filter((count) => count > 1).length;
+  const retentionRate = activeCustomers > 0 ? (retainedCustomers / activeCustomers) * 100 : 0;
+
+  const totalItems = itemsAggregate._sum.quantity || 0;
+  const pagesPerSession = periodOrders.length > 0 ? totalItems / periodOrders.length : 0;
+
+  return {
+    conversionRate: Math.round(conversionRate * 10) / 10,
+    retentionRate: Math.round(retentionRate * 10) / 10,
+    pagesPerSession: Math.round(pagesPerSession * 10) / 10,
+  };
+}
 
 /**
  * @swagger
@@ -112,48 +344,48 @@ router.use(authorize('admin'));
  */
 router.get('/', async (req, res) => {
   try {
-    const { start_date, end_date, period } = req.query;
+    const orderWhere = buildOrderDateFilter(req.query as Record<string, unknown>);
 
-    // Pour l'instant, retourner des données simulées
-    // TODO: Implémenter la vraie logique d'analyse avec la base de données
+    const [orders, topProducts, salesByPeriod, categoryStats, trafficSources, conversionMetrics] =
+      await Promise.all([
+        prisma.order.findMany({
+          where: orderWhere,
+          select: {
+            user_id: true,
+            total: true,
+            payment_status: true,
+          },
+        }),
+        getTopProducts(orderWhere),
+        getSalesByPeriod(orderWhere),
+        getCategoryStats(orderWhere),
+        getTrafficSources(orderWhere),
+        getConversionMetrics(orderWhere),
+      ]);
 
-    const mockData = {
-      totalRevenue: 47920.18,
-      totalOrders: 20,
-      totalCustomers: 4,
-      averageOrderValue: 2396.01,
-      topProducts: [
-        { id: 1, name: 'Produit 1', sales: 5, revenue: 5000 },
-        { id: 2, name: 'Produit 2', sales: 3, revenue: 3000 },
-        { id: 3, name: 'Produit 3', sales: 2, revenue: 2000 },
-      ],
-      salesByPeriod: [
-        { date: '2024-01-18', revenue: 5000, orders: 2 },
-        { date: '2024-01-19', revenue: 3000, orders: 1 },
-        { date: '2024-01-20', revenue: 7000, orders: 3 },
-        { date: '2024-01-21', revenue: 4000, orders: 2 },
-        { date: '2024-01-22', revenue: 6000, orders: 2 },
-        { date: '2024-01-23', revenue: 8000, orders: 4 },
-        { date: '2024-01-24', revenue: 14920.18, orders: 6 },
-      ],
-      categoryStats: [
-        { category: 'Électronique', revenue: 20000, percentage: 41.8 },
-        { category: 'Vêtements', revenue: 15000, percentage: 31.3 },
-        { category: 'Alimentation', revenue: 12920.18, percentage: 27.0 },
-      ],
-      trafficSources: [
-        { source: 'Google', visitors: 150, percentage: 45.5 },
-        { source: 'Facebook', visitors: 100, percentage: 30.3 },
-        { source: 'Direct', visitors: 80, percentage: 24.2 },
-      ],
-      conversionRate: 3.2,
-      retentionRate: 68.5,
-      pagesPerSession: 2.8,
+    const totalOrders = orders.length;
+    const completedOrders = orders.filter((order) => order.payment_status === 'completed');
+    const totalRevenue = completedOrders.reduce((sum, order) => sum + toSafeNumber(order.total), 0);
+    const totalCustomers = new Set(orders.map((order) => order.user_id)).size;
+    const averageOrderValue = completedOrders.length > 0 ? totalRevenue / completedOrders.length : 0;
+
+    const analyticsData = {
+      totalRevenue: Math.round(totalRevenue * 100) / 100,
+      totalOrders,
+      totalCustomers,
+      averageOrderValue: Math.round(averageOrderValue * 100) / 100,
+      topProducts,
+      salesByPeriod,
+      categoryStats,
+      trafficSources,
+      conversionRate: conversionMetrics.conversionRate,
+      retentionRate: conversionMetrics.retentionRate,
+      pagesPerSession: conversionMetrics.pagesPerSession,
     };
 
     res.json({
       success: true,
-      data: mockData,
+      data: analyticsData,
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
@@ -196,16 +428,8 @@ router.get('/', async (req, res) => {
  */
 router.get('/sales', async (req, res) => {
   try {
-    // Données simulées pour les ventes par période
-    const salesData = [
-      { date: '2024-01-18', revenue: 5000, orders: 2 },
-      { date: '2024-01-19', revenue: 3000, orders: 1 },
-      { date: '2024-01-20', revenue: 7000, orders: 3 },
-      { date: '2024-01-21', revenue: 4000, orders: 2 },
-      { date: '2024-01-22', revenue: 6000, orders: 2 },
-      { date: '2024-01-23', revenue: 8000, orders: 4 },
-      { date: '2024-01-24', revenue: 14920.18, orders: 6 },
-    ];
+    const orderWhere = buildOrderDateFilter(req.query as Record<string, unknown>);
+    const salesData = await getSalesByPeriod(orderWhere);
 
     res.json({
       success: true,
@@ -235,12 +459,8 @@ router.get('/sales', async (req, res) => {
  */
 router.get('/categories', async (req, res) => {
   try {
-    // Données simulées pour les statistiques par catégorie
-    const categoryStats = [
-      { category: 'Électronique', revenue: 20000, percentage: 41.8 },
-      { category: 'Vêtements', revenue: 15000, percentage: 31.3 },
-      { category: 'Alimentation', revenue: 12920.18, percentage: 27.0 },
-    ];
+    const orderWhere = buildOrderDateFilter(req.query as Record<string, unknown>);
+    const categoryStats = await getCategoryStats(orderWhere);
 
     res.json({
       success: true,
@@ -270,12 +490,8 @@ router.get('/categories', async (req, res) => {
  */
 router.get('/top-products', async (req, res) => {
   try {
-    // Données simulées pour les produits populaires
-    const topProducts = [
-      { id: 1, name: 'Produit 1', sales: 5, revenue: 5000 },
-      { id: 2, name: 'Produit 2', sales: 3, revenue: 3000 },
-      { id: 3, name: 'Produit 3', sales: 2, revenue: 2000 },
-    ];
+    const orderWhere = buildOrderDateFilter(req.query as Record<string, unknown>);
+    const topProducts = await getTopProducts(orderWhere);
 
     res.json({
       success: true,
@@ -305,12 +521,8 @@ router.get('/top-products', async (req, res) => {
  */
 router.get('/conversion', async (req, res) => {
   try {
-    // Données simulées pour les métriques de conversion
-    const conversionMetrics = {
-      conversionRate: 3.2,
-      retentionRate: 68.5,
-      pagesPerSession: 2.8,
-    };
+    const orderWhere = buildOrderDateFilter(req.query as Record<string, unknown>);
+    const conversionMetrics = await getConversionMetrics(orderWhere);
 
     res.json({
       success: true,
@@ -346,14 +558,8 @@ router.get('/conversion', async (req, res) => {
  */
 router.get('/traffic', async (req, res) => {
   try {
-    const { period } = req.query;
-
-    // Données simulées pour les sources de trafic
-    const trafficSources = [
-      { source: 'Google', visitors: 150, percentage: 45.5, conversions: 12 },
-      { source: 'Facebook', visitors: 100, percentage: 30.3, conversions: 8 },
-      { source: 'Direct', visitors: 80, percentage: 24.2, conversions: 15 },
-    ];
+    const orderWhere = buildOrderDateFilter(req.query as Record<string, unknown>);
+    const trafficSources = await getTrafficSources(orderWhere);
 
     res.json({
       success: true,

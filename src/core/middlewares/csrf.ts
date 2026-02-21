@@ -26,7 +26,14 @@ function computeTokenSignature(token: string, secret: string): string {
 // =============================================================================
 
 // Secret pour signer les tokens CSRF (doit être stocké en sécurité)
-const CSRF_SECRET = process.env.CSRF_SECRET || 'ikigai-market-csrf-secret-2024';
+let CSRF_SECRET = process.env.CSRF_SECRET;
+if (!CSRF_SECRET) {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('CSRF_SECRET manquant en production');
+  }
+  console.warn('⚠️ CSRF_SECRET manquant en développement, secret temporaire généré');
+  CSRF_SECRET = crypto.randomBytes(32).toString('hex');
+}
 
 // Nom des cookies
 export const CSRF_COOKIE_NAME = 'csrf_token';

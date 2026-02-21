@@ -9,7 +9,7 @@ const prisma = new PrismaClient();
 
 // Identifiants admin par défaut
 const ADMIN_PHONE = '+221774543741';
-const ADMIN_PASSWORD = 'Roumna@1946';
+const ADMIN_PASSWORD = process.env.ADMIN_SEED_PASSWORD || '';
 const ADMIN_FULL_NAME = 'Administrateur';
 
 // Données d'exemple pour les catégories
@@ -289,8 +289,119 @@ const sampleProducts = [
   },
 ];
 
+// Données d'exemple pour les codes promo
+const samplePromoCodes = [
+  {
+    code: 'WELCOME10',
+    discount_type: 'percentage' as const,
+    discount_value: 10,
+    minimum_amount: 5000,
+    maximum_discount: 3000,
+    usage_limit: 500,
+    valid_from: new Date('2026-01-01T00:00:00.000Z'),
+    valid_until: new Date('2026-12-31T23:59:59.000Z'),
+    is_active: true,
+  },
+  {
+    code: 'RAMADAN2026',
+    discount_type: 'percentage' as const,
+    discount_value: 15,
+    minimum_amount: 10000,
+    maximum_discount: 5000,
+    usage_limit: 300,
+    valid_from: new Date('2026-02-15T00:00:00.000Z'),
+    valid_until: new Date('2026-04-30T23:59:59.000Z'),
+    is_active: true,
+  },
+  {
+    code: 'LIVRAISON500',
+    discount_type: 'fixed' as const,
+    discount_value: 500,
+    minimum_amount: 3000,
+    maximum_discount: null,
+    usage_limit: 1000,
+    valid_from: new Date('2026-01-01T00:00:00.000Z'),
+    valid_until: new Date('2026-12-31T23:59:59.000Z'),
+    is_active: true,
+  },
+  {
+    code: 'WEEKEND20',
+    discount_type: 'percentage' as const,
+    discount_value: 20,
+    minimum_amount: 15000,
+    maximum_discount: 7000,
+    usage_limit: 200,
+    valid_from: new Date('2026-01-01T00:00:00.000Z'),
+    valid_until: new Date('2026-12-31T23:59:59.000Z'),
+    is_active: true,
+  },
+];
+
+// Données d'exemple pour les campagnes marketing
+const sampleCampaigns = [
+  {
+    name: 'Promo Bienvenue 2026',
+    type: 'email' as const,
+    status: 'sent' as const,
+    subject: 'Bienvenue chez IKIGAI Market',
+    content:
+      'Profitez de votre code WELCOME10 pour obtenir -10% sur votre première commande.',
+    target_audience: JSON.stringify({ segment: 'new' }),
+    scheduled_at: null,
+    sent_at: new Date('2026-01-10T10:00:00.000Z'),
+    sent_count: 200,
+    opened_count: 145,
+    clicked_count: 62,
+  },
+  {
+    name: 'Campagne Ramadan 2026',
+    type: 'sms' as const,
+    status: 'scheduled' as const,
+    subject: 'Offre Ramadan',
+    content: 'Ramadan2026: -15% dès 10 000 FCFA. Offre limitée.',
+    target_audience: JSON.stringify({ segment: 'all' }),
+    scheduled_at: new Date('2026-02-01T08:00:00.000Z'),
+    sent_at: null,
+    sent_count: 0,
+    opened_count: 0,
+    clicked_count: 0,
+  },
+  {
+    name: 'Relance Clients Inactifs',
+    type: 'push' as const,
+    status: 'sent' as const,
+    subject: null,
+    content: 'Revenez découvrir nos nouveautés et offres exclusives cette semaine.',
+    target_audience: JSON.stringify({ segment: 'inactive' }),
+    scheduled_at: null,
+    sent_at: new Date('2026-02-10T15:30:00.000Z'),
+    sent_count: 120,
+    opened_count: 54,
+    clicked_count: 18,
+  },
+  {
+    name: 'Annonce Réseaux Sociaux Avril',
+    type: 'social' as const,
+    status: 'draft' as const,
+    subject: null,
+    content: 'Nouvelle sélection de produits frais. Commandez sur ikigaimarketsn.com',
+    target_audience: JSON.stringify({ segment: 'all' }),
+    scheduled_at: null,
+    sent_at: null,
+    sent_count: 0,
+    opened_count: 0,
+    clicked_count: 0,
+  },
+];
+
 async function main() {
   console.log('🌱 Database seeding started...');
+
+  if (!ADMIN_PASSWORD) {
+    throw new Error(
+      'ADMIN_SEED_PASSWORD manquant. Définissez cette variable pour créer l\'admin en seed.'
+    );
+  }
 
   // 1. Créer l'admin
   const existingAdmin = await prisma.user.findUnique({
@@ -371,7 +482,45 @@ async function main() {
   }
 
   const productCount = await prisma.product.count({ where: { deleted_at: null } });
+
+  // 4. Créer les codes promo
+  console.log('\n🎟️ Création des codes promo...');
+  for (const promo of samplePromoCodes) {
+    const existingPromoCode = await prisma.promoCode.findUnique({
+      where: { code: promo.code },
+    });
+
+    if (!existingPromoCode) {
+      await prisma.promoCode.create({ data: promo });
+      console.log(`✅ Code promo créé: ${promo.code}`);
+    } else {
+      console.log(`⏭️  Code promo existe déjà: ${promo.code}`);
+    }
+  }
+
+  // 5. Créer les campagnes marketing
+  console.log('\n📣 Création des campagnes marketing...');
+  for (const campaign of sampleCampaigns) {
+    const existingCampaign = await prisma.campaign.findFirst({ where: { name: campaign.name } });
+
+    if (existingCampaign) {
+      await prisma.campaign.update({
+        where: { id: existingCampaign.id },
+        data: campaign,
+      });
+      console.log(`♻️  Campagne mise à jour: ${campaign.name}`);
+      continue;
+    }
+
+    await prisma.campaign.create({ data: campaign });
+    console.log(`✅ Campagne créée: ${campaign.name}`);
+  }
+
+  const promoCount = await prisma.promoCode.count();
+  const campaignCount = await prisma.campaign.count();
   console.log(`\n🎉 Seeding terminé! Total des produits: ${productCount}`);
+  console.log(`🎟️ Codes promo: ${promoCount}`);
+  console.log(`📣 Campagnes marketing: ${campaignCount}`);
 }
 
 main()

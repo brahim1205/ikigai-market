@@ -1,45 +1,24 @@
 import { Request, Response } from 'express';
-import jwt from 'jsonwebtoken';
-import { config } from '../../../core/config';
 import { NotificationService } from '../services/notificationService';
 
 export class NotificationController {
   /**
    * Établit une connexion Server-Sent Events pour les notifications en temps réel
    * GET /api/v1/admin/notifications/stream
-   * Supporte l'authentification via query param (token=...) car SSE ne supporte pas les headers
+   * Route protégée via middlewares authenticate + authorize('admin')
    */
   streamNotifications = (req: Request, res: Response): void => {
     try {
-      // Extraire le token soit du header Authorization, soit du query param
-      const authHeader = req.headers.authorization;
-      let token =
-        authHeader && authHeader.startsWith('Bearer ')
-          ? authHeader.substring(7)
-          : (req.query.token as string);
-
-      if (!token) {
+      if (!req.user) {
         res.status(401).json({
           success: false,
-          message: 'Token manquant. Utilisez ?token=xxx ou Authorization header',
-        });
-        return;
-      }
-
-      // Vérifier le token
-      const decoded = jwt.verify(token, config.jwt.accessTokenSecret) as any;
-
-      // Vérifier que c'est un admin
-      if (decoded.role !== 'admin') {
-        res.status(403).json({
-          success: false,
-          message: 'Accès réservé aux administrateurs',
+          message: 'Utilisateur non authentifié',
         });
         return;
       }
 
       // Générer un ID unique pour ce client
-      const clientId = `admin_${decoded.userId}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      const clientId = `admin_${req.user.id}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
       // Ajouter ce client à la liste des clients SSE (la cleanup est gérée automatiquement)
       NotificationService.addClient(clientId, res);
@@ -47,17 +26,10 @@ export class NotificationController {
       // Le cleanup est géré automatiquement par le service via res.on('close')
     } catch (error: any) {
       console.error("Erreur lors de l'établissement du stream SSE:", error);
-      if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
-        res.status(401).json({
-          success: false,
-          message: 'Token invalide ou expiré',
-        });
-      } else {
-        res.status(500).json({
-          success: false,
-          message: 'Erreur interne du serveur',
-        });
-      }
+      res.status(500).json({
+        success: false,
+        message: 'Erreur interne du serveur',
+      });
     }
   };
 

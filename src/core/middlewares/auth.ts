@@ -19,8 +19,12 @@ export const authenticate = (req: Request, res: Response, next: NextFunction): v
   try {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const authHeader = req.headers.authorization;
+    const bearerToken =
+      authHeader && authHeader.startsWith('Bearer ') ? authHeader.substring(7) : null;
+    const cookieToken = req.cookies?.accessToken;
+    // Priorité au header Authorization, fallback cookie HttpOnly
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.substring(7) : null;
+    const token = bearerToken || cookieToken;
 
     if (!token) {
       throw new AuthenticationError('Token manquant', ResponseCodes.UNAUTHORIZED);

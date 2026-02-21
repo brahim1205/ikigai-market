@@ -32,8 +32,9 @@ import { TracingService } from './core/services/tracingService';
 import { config } from './core/config';
 
 const app = express();
+const isProduction = config.nodeEnv === 'production';
 
-if (config.nodeEnv === 'production') {
+if (isProduction) {
   // Needed behind reverse proxies (Nginx/Render/Heroku) for secure cookies and IP handling.
   const trustProxy =
     process.env.TRUST_PROXY !== undefined ? Number(process.env.TRUST_PROXY) || 1 : 1;
@@ -98,19 +99,21 @@ const apiLimiter = rateLimit({
 // Security middleware
 app.use(
   helmet({
-    contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'self'"],
-        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-        scriptSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", 'data:', 'https:', 'http:'],
-        connectSrc: ["'self'", 'https://api.paydunya.com'],
-        frameSrc: ["'self'", 'https://app.paydunya.com'],
-        objectSrc: ["'none'"],
-        upgradeInsecureRequests: [],
-      },
-    },
+    contentSecurityPolicy: isProduction
+      ? {
+          directives: {
+            defaultSrc: ["'self'"],
+            styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+            fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+            scriptSrc: ["'self'", "'unsafe-inline'"],
+            imgSrc: ["'self'", 'data:', 'https:'],
+            connectSrc: ["'self'", 'https://api.paydunya.com'],
+            frameSrc: ["'self'", 'https://app.paydunya.com'],
+            objectSrc: ["'none'"],
+            upgradeInsecureRequests: [],
+          },
+        }
+      : false,
     hsts: {
       maxAge: 31536000,
       includeSubDomains: true,
@@ -122,38 +125,30 @@ app.use(
   })
 );
 app.use(compression());
+
+const envOrigins = (process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map((item) => item.trim())
+  .filter(Boolean);
+
+const localDevOrigins = [
+  'http://localhost:3000',
+  'http://localhost:4173',
+  'http://localhost:5173',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:4173',
+  'http://127.0.0.1:5173',
+];
+
+const allowedOrigins = new Set(
+  [config.frontendUrl, ...envOrigins, ...(isProduction ? [] : localDevOrigins)].filter(Boolean)
+);
+
 app.use(
   cors({
     origin: function (origin, callback) {
       // Allow requests with no origin (mobile apps, curl, etc.)
       if (!origin) return callback(null, true);
-
-      const envOrigins = (process.env.CORS_ORIGINS || '')
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean);
-
-      const allowedOrigins = new Set(
-        [
-          'http://localhost:3000',
-          'http://localhost:3001', // Port utilisé par le frontend en développement
-          'http://localhost:5173', // Port par défaut de Vite
-          'http://127.0.0.1:3000',
-          'http://127.0.0.1:3001', // Port alternatif
-          'http://127.0.0.1:5173', // Port alternatif Vite
-          'http://192.168.1.14:3000', // Adresse IP actuelle du frontend
-          'http://192.168.1.14:3001', // Port alternatif
-          'http://192.168.1.14:5173', // Port Vite sur IP
-          'http://192.168.1.19:3000', // Adresse IP locale de développement
-          'http://192.168.1.19:3001', // Adresse IP alternative
-          'http://192.168.1.19:5173', // Port Vite sur IP alternative
-          'https://ikigaifrontend.vercel.app',
-          'https://ikigaimarketsn.vercel.app',
-          'https://ikigai-sandy.vercel.app', // Nouveau frontend
-          config.frontendUrl,
-          ...envOrigins,
-        ].filter(Boolean)
-      );
 
       if (allowedOrigins.has(origin)) {
         return callback(null, true);
