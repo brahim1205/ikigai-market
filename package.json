@@ -19,8 +19,6 @@
     "db:migrate:status": "prisma migrate status",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
-    "db:seed": "ts-node prisma/seed.ts",
-    "db:unseed": "ts-node scripts/unseed-db.ts",
     "db:purge-catalog": "ts-node scripts/purge-catalog.ts",
     "db:clean": "ts-node scripts/clean-db.ts",
     "create-admin": "ts-node scripts/create-admin.ts",
@@ -28,7 +26,6 @@
     "list-users": "ts-node scripts/list-users.ts",
     "campaign:home": "ts-node scripts/ensure-home-campaign.ts",
     "postinstall": "prisma generate",
-    "postdeploy": "npm run db:seed",
     "docker:build": "docker build -t ikigai-market-backend .",
     "docker:run": "docker run -p 3000:3000 ikigai-market-backend",
     "docker:up": "docker-compose up -d",
@@ -57,9 +54,6 @@
   "author": "",
   "license": "ISC",
   "type": "commonjs",
-  "prisma": {
-    "seed": "ts-node prisma/seed.ts"
-  },
   "lint-staged": {
     "*.{js,ts}": [
       "eslint --fix",

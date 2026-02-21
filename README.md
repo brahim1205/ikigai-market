@@ -328,53 +328,10 @@ Pour alimenter la base de données avec des données de test, vous avez deux opt
 3. Exécutez :
 
 ```bash
-npm run db:seed
-```
-
-**Option B : Créer un script de seed automatique**
-
-Le fichier `package.json` inclut un script `postdeploy` qui s'exécute automatiquement après le build :
-
-```json
-{
-  "postinstall": "prisma generate",
-  "postdeploy": "npm run db:seed"
-}
-```
-
-Pour activer cette fonctionnalité sur Render :
-
-1. Dans les paramètres du service web, ajoutez une variable d'environnement :
-   - **Key** : `RUN_SEED_ON_DEPLOY`
-   - **Value** : `true`
-
-2. Ou modifiez le **Start Command** pour inclure le seed :
-
-```bash
-npm run db:seed && npm start
-```
-
-**⚠️ Note** : Le seed ne s'exécutera que si la base de données est vide. Pour réinitialiser la base de données :
-
-1. Dans Prisma Studio (accessible via `npm run db:studio` en local), supprimez tous les enregistrements
-2. Ou utilisez le script de nettoyage :
-
-```bash
-npm run db:clean
-```
-
-#### 5. Créer un utilisateur admin
-
-Après le déploiement et le seed, créez un utilisateur administrateur :
-
-1. Ouvrez une console Shell sur Render
-2. Exécutez :
-
-```bash
 npm run create-admin email@exemple.com motdepasse123
 ```
 
-3. Connectez-vous à l'API avec ces credentials à `/api/v1/auth/login`
+4. Connectez-vous à l'API avec ces credentials à `/api/v1/auth/login`
 
 ### Vérification du déploiement
 
@@ -392,9 +349,8 @@ npm run create-admin email@exemple.com motdepasse123
 
 **La base de données est vide après le déploiement**
 
-1. Vérifiez que le seed s'est exécuté dans les logs
-2. Exécutez manuellement `npm run db:seed` via la console Shell
-3. Vérifiez que la `DATABASE_URL` est correcte
+1. Vérifiez que la `DATABASE_URL` est correcte
+2. Exécutez manuellement les migrations
 
 **Erreur de connexion à la base de données**
 
@@ -492,7 +448,6 @@ npm run test:coverage
 - `npm run db:migrate` - Appliquer les migrations
 - `npm run db:push` - Pousser le schéma vers la DB
 - `npm run db:studio` - Ouvrir Prisma Studio
-- `npm run db:seed` - Alimenter la base avec des données de test
 
 ### Docker
 

@@ -5,10 +5,14 @@ import { RefreshTokenRepository } from '../repositories/refreshTokenRepository';
 import { config } from '../../../core/config';
 import { AuthenticationError, NotFoundError, ValidationError } from '../../../core/errors/AppError';
 import { ResponseCodes } from '../../../core/enums/responseCodes';
-import { RegisterInput, LoginInput } from '../validators/authValidators';
+import { RegisterInput, LoginInput, ForgotPasswordInput, ResetPasswordInput } from '../validators/authValidators';
 import { prisma } from '../../../core/prisma/client';
 import { Encryption } from '../../../core/utils/encryption';
 import { AuditLogger } from '../../../core/utils/auditLogger';
+import crypto from 'crypto';
+
+// Store for verification codes (in production, use Redis or database)
+const verificationCodes = new Map<string, { code: string; expiresAt: Date }>();
 
 export class AuthService {
   private userRepository = new UserRepository();
@@ -238,6 +242,91 @@ export class AuthService {
   async logout(userId: string) {
     // Delete all refresh tokens for user
     await this.refreshTokenRepository.deleteByUserId(userId);
+  }
+
+  async forgotPassword(input: ForgotPasswordInput) {
+    // Find user by phone
+    const user = await this.userRepository.findByPhone(input.phone);
+    
+    // Always return success to prevent phone enumeration
+    // But only send code if user exists
+    if (user) {
+      // Generate 6-digit verification code
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      
+      // Store code with 10 minute expiration
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+      verificationCodes.set(input.phone, { code, expiresAt });
+      
+      // In production, send SMS here
+      // For now, log the code (remove in production)
+      console.log(`[SMS] Code de vérification pour ${input.phone}: ${code}`);
+      
+      // Audit log
+      AuditLogger.logSecurityIncident('PASSWORD_RESET_REQUESTED', 'low', {
+        ip: 'unknown',
+        userId: user.id,
+        description: 'Demande de réinitialisation de mot de passe',
+        metadata: { phone: input.phone },
+      });
+    }
+    
+    // Always return success
+    return { message: 'Si un compte existe avec ce numéro, un code de vérification sera envoyé' };
+  }
+
+  async resetPassword(input: ResetPasswordInput) {
+    // Find user by phone
+    const user = await this.userRepository.findByPhone(input.phone);
+    
+    if (!user) {
+      throw new ValidationError('Utilisateur non trouvé', []);
+    }
+    
+    // Verify the code
+    const storedCode = verificationCodes.get(input.phone);
+    
+    if (!storedCode) {
+      throw new ValidationError('Code de vérification invalide ou expiré', []);
+    }
+    
+    if (storedCode.expiresAt < new Date()) {
+      verificationCodes.delete(input.phone);
+      throw new ValidationError('Code de vérification expiré', []);
+    }
+    
+    if (storedCode.code !== input.verificationCode) {
+      // Increment failed attempts (in production, implement rate limiting)
+      AuditLogger.logSecurityIncident('PASSWORD_RESET_INVALID_CODE', 'medium', {
+        ip: 'unknown',
+        userId: user.id,
+        description: 'Code de vérification incorrect',
+        metadata: { phone: input.phone },
+      });
+      throw new ValidationError('Code de vérification incorrect', []);
+    }
+    
+    // Hash new password
+    const hashedPassword = await bcrypt.hash(input.newPassword, config.bcryptRounds);
+    
+    // Update password using the update method
+    await this.userRepository.update(user.id, { password: hashedPassword });
+    
+    // Delete all refresh tokens (force logout all devices)
+    await this.refreshTokenRepository.deleteByUserId(user.id);
+    
+    // Delete used verification code
+    verificationCodes.delete(input.phone);
+    
+    // Audit log
+    AuditLogger.logSecurityIncident('PASSWORD_RESET_SUCCESS', 'low', {
+      ip: 'unknown',
+      userId: user.id,
+      description: 'Mot de passe réinitialisé avec succès',
+      metadata: { phone: input.phone },
+    });
+    
+    return { message: 'Mot de passe réinitialisé avec succès' };
   }
 
   private async generateTokens(userId: string, role: string) {

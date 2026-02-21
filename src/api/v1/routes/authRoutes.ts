@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { AuthController } from '../controllers/authController';
 import { authenticate } from '../../../core/middlewares/auth';
 import { validateRequest } from '../../../core/middlewares/validation';
-import { registerSchema, loginSchema, refreshTokenSchema } from '../validators/authValidators';
+import { registerSchema, loginSchema, refreshTokenSchema, forgotPasswordSchema, resetPasswordSchema } from '../validators/authValidators';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const router = Router();
@@ -251,5 +251,69 @@ router.post('/refresh', validateRequest(refreshTokenSchema), authController.refr
  *         description: Token manquant ou invalide
  */
 router.post('/logout', authenticate, authController.logout);
+
+/**
+ * @swagger
+ * /api/v1/auth/forgot-password:
+ *   post:
+ *     summary: Demander un code de réinitialisation de mot de passe
+ *     tags: [Authentification]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - phone
+ *             properties:
+ *               phone:
+ *                 type: string
+ *                 description: Numéro de téléphone
+ *                 example: "+221771234567"
+ *     responses:
+ *       200:
+ *         description: Code envoyé (si utilisateur existe)
+ *       400:
+ *         description: Données invalides
+ */
+router.post('/forgot-password', validateRequest(forgotPasswordSchema), authController.forgotPassword);
+
+/**
+ * @swagger
+ * /api/v1/auth/reset-password:
+ *   post:
+ *     summary: Réinitialiser le mot de passe avec le code de vérification
+ *     tags: [Authentification]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - phone
+ *               - verificationCode
+ *               - newPassword
+ *             properties:
+ *               phone:
+ *                 type: string
+ *                 description: Numéro de téléphone
+ *                 example: "+221771234567"
+ *               verificationCode:
+ *                 type: string
+ *                 description: Code de vérification à 6 chiffres
+ *                 example: "123456"
+ *               newPassword:
+ *                 type: string
+ *                 description: Nouveau mot de passe
+ *                 example: "NewPassword123!"
+ *     responses:
+ *       200:
+ *         description: Mot de passe réinitialisé
+ *       400:
+ *         description: Code invalide ou expiré
+ */
+router.post('/reset-password', validateRequest(resetPasswordSchema), authController.resetPassword);
 
 export default router;

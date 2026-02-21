@@ -88,14 +88,6 @@ git push heroku main 2>/dev/null || git push heroku master
 log "Exécution des migrations de base de données..."
 heroku run npx prisma migrate deploy --app="$HEROKU_APP_NAME"
 
-# Exécuter le seeding si demandé
-read -p "Voulez-vous exécuter le seeding de la base de données ? (y/N): " -n 1 -r
-echo
-if [[ $REPLY =~ ^[Yy]$ ]]; then
-    log "Exécution du seeding..."
-    heroku run npm run db:seed --app="$HEROKU_APP_NAME"
-fi
-
 # Ouvrir l'app dans le navigateur
 log "Ouverture de l'application dans le navigateur..."
 heroku open --app="$HEROKU_APP_NAME"

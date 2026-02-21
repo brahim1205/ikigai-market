@@ -3,6 +3,7 @@ import { AuthService } from '../services/authService';
 import { ResponseCodes } from '../../../core/enums/responseCodes';
 import { ValidationError } from '../../../core/errors/AppError';
 import type { CookieOptions } from 'express';
+import { ForgotPasswordInput, ResetPasswordInput } from '../validators/authValidators';
 
 export class AuthController {
   private authService = new AuthService();
@@ -151,6 +152,37 @@ export class AuthController {
         success: true,
         code: ResponseCodes.AUTH_LOGOUT_SUCCESS,
         message: 'Déconnexion réussie',
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  forgotPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const input = req.body as ForgotPasswordInput;
+      await this.authService.forgotPassword(input);
+
+      // Always return success to prevent phone enumeration
+      res.json({
+        success: true,
+        code: ResponseCodes.AUTH_PASSWORD_RESET_SENT,
+        message: 'Si un compte existe avec ce numéro, un code de vérification sera envoyé',
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  resetPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const input = req.body as ResetPasswordInput;
+      await this.authService.resetPassword(input);
+
+      res.json({
+        success: true,
+        code: ResponseCodes.AUTH_PASSWORD_RESET_SUCCESS,
+        message: 'Mot de passe réinitialisé avec succès',
       });
     } catch (error) {
       next(error);

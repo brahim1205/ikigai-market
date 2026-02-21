@@ -51,13 +51,6 @@ cd ~/Bureau/Bakary/ikigaifrontend
 ./scripts/bootstrap-prod.sh
 ```
 
-Option seed backend (si nécessaire):
-
-```bash
-cd ~/Bureau/Bakary/IKIGA-Market-BACKEND
-RUN_DB_SEED=1 ./scripts/bootstrap-prod.sh
-```
-
 ## 4) Vérifications
 
 ```bash
