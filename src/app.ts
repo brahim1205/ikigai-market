@@ -12,6 +12,7 @@ import paymentRoutes from './api/v1/routes/paymentRoutes';
 import searchRoutes from './api/v1/routes/searchRoutes';
 import healthRoutes from './api/v1/routes/healthRoutes';
 import adminRoutes from './api/v1/routes/adminRoutes';
+import adminSettingsRoutes from './api/v1/routes/adminSettingsRoutes';
 import userRoutes from './api/v1/routes/userRoutes';
 import clientRoutes from './api/v1/routes/clientRoutes';
 import campaignRoutes from './api/v1/routes/campaignRoutes';
@@ -237,6 +238,7 @@ app.use('/api/v1', healthRoutes);
 // Routes
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/admin', adminRoutes);
+app.use('/api/v1/admin/settings', adminSettingsRoutes);
 app.use('/api/v1/client', clientRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/campaigns', campaignRoutes);

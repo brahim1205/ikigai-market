@@ -6,7 +6,7 @@ const router = Router();
 
 // Toutes les routes admin settings nécessitent l'authentification et le rôle admin
 router.use(authenticate);
-router.use(authorize('ADMIN'));
+router.use(authorize('admin'));
 
 // Routes pour la gestion des settings admin
 router.get('/', adminSettingsController.getAllSettings);
