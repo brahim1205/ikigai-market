@@ -243,11 +243,25 @@ class AuthService {
     };
   }
 
-  // Reset password
-  async resetPassword(phone: string): Promise<{ message: string }> {
-    const response = await this.request<{ message: string }>('/auth/reset-password', {
+  // Request password reset code
+  async forgotPassword(phone: string): Promise<{ message: string }> {
+    const response = await this.request<{ message: string }>('/auth/forgot-password', {
       method: 'POST',
       body: JSON.stringify({ phone }),
+    });
+
+    if (!response.data) {
+      throw new ApiError('Réponse de demande de réinitialisation manquante');
+    }
+
+    return response.data;
+  }
+
+  // Verify code and reset password
+  async resetPassword(phone: string, verificationCode: string, newPassword: string): Promise<{ message: string }> {
+    const response = await this.request<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ phone, verificationCode, newPassword }),
     });
 
     if (!response.data) {

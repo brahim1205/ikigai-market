@@ -71,8 +71,10 @@ interface AuthState {
   startAutoRefresh: () => void;
   /** Arrête le renouvellement automatique des tokens */
   stopAutoRefresh: () => void;
-  /** Réinitialise le mot de passe */
-  resetPassword: (phone: string) => Promise<{ error: ApiError | null }>;
+  /** Demande un code de réinitialisation de mot de passe */
+  forgotPassword: (phone: string) => Promise<{ error: ApiError | null }>;
+  /** Vérifie le code et réinitialise le mot de passe */
+  resetPassword: (phone: string, verificationCode: string, newPassword: string) => Promise<{ error: ApiError | null }>;
 }
 
 /**
@@ -301,13 +303,29 @@ export const useAuthStore = create<AuthState>()(
       },
 
       /**
-        * Réinitialise le mot de passe
+        * Demande un code de réinitialisation de mot de passe
         * @param phone - Numéro de téléphone
+        * @returns Résultat de la demande
+        */
+      forgotPassword: async (phone: string) => {
+        try {
+          await getAuthService().forgotPassword(phone);
+          return { error: null };
+        } catch (error: any) {
+          return { error: error as ApiError };
+        }
+      },
+
+      /**
+        * Vérifie le code et réinitialise le mot de passe
+        * @param phone - Numéro de téléphone
+        * @param verificationCode - Code de vérification à 6 chiffres
+        * @param newPassword - Nouveau mot de passe
         * @returns Résultat de la réinitialisation
         */
-      resetPassword: async (phone: string) => {
+      resetPassword: async (phone: string, verificationCode: string, newPassword: string) => {
         try {
-          await getAuthService().resetPassword(phone);
+          await getAuthService().resetPassword(phone, verificationCode, newPassword);
           return { error: null };
         } catch (error: any) {
           return { error: error as ApiError };
