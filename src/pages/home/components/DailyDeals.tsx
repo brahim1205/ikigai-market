@@ -7,7 +7,7 @@ import { SkeletonProductCard } from '../../../components/ui/Skeleton';
 import { Clock, Tag, Heart, ShoppingCart } from 'lucide-react';
 
 // API utility functions
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://ikiga-market-backend.onrender.com/api/v1';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
 
 const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
   const response = await fetch(`${API_BASE}${endpoint}`, {
@@ -80,7 +80,8 @@ export default function DailyDeals() {
   };
 
   const handleToggleFavorite = async (productId: number) => {
-    const product = deals.find(d => d.id === productId);
+    // Chercher dans deals et recentProducts
+    const product = deals.find(d => d.id === productId) || recentProducts.find(p => p.id === productId);
     if (!product) return;
 
     await toggleItem({
