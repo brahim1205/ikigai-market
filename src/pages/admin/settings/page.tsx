@@ -1,10 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/useAuthStore';
+import { usePopup } from '@/hooks/usePopup';
+
+const API_BASE =
+  import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
 
 export default function AdminSettingsPage() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuthStore();
+  const { showError, showSuccess, showInfo } = usePopup();
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [settingsTab, setSettingsTab] = useState('profile');
@@ -47,7 +52,7 @@ export default function AdminSettingsPage() {
     }
   });
 
-  // État pour charger les préférences depuis localStorage
+  // État pour afficher l'UI une fois les préférences chargées
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
 
   const [paymentSettings, setPaymentSettings] = useState({
@@ -104,6 +109,41 @@ export default function AdminSettingsPage() {
     }
   }, [user, isAdmin]);
 
+  const getAuthHeaders = () => {
+    const token = useAuthStore.getState().accessToken;
+    return {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    };
+  };
+
+  const fetchSetting = async (key: string): Promise<string | null> => {
+    const response = await fetch(`${API_BASE}/admin/settings/${key}`, {
+      headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+      return null;
+    }
+    const payload = await response.json();
+    return payload?.data?.value ?? null;
+  };
+
+  const saveSetting = async (key: string, value: unknown, description: string, category: string) => {
+    const response = await fetch(`${API_BASE}/admin/settings`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({
+        key,
+        value: JSON.stringify(value),
+        description,
+        category,
+      }),
+    });
+    if (!response.ok) {
+      throw new Error('Échec de sauvegarde');
+    }
+  };
+
   const loadProfile = async () => {
     if (!user) return;
 
@@ -126,44 +166,47 @@ export default function AdminSettingsPage() {
     }
   };
 
-  const loadPreferences = () => {
-    const saved = localStorage.getItem('adminPreferences');
-    if (saved) {
-      try {
+  const loadPreferences = async () => {
+    try {
+      const serverValue = await fetchSetting('admin_preferences');
+      const saved = serverValue || localStorage.getItem('adminPreferences');
+      if (saved) {
         const parsed = JSON.parse(saved);
-        // Fusionner avec les valeurs par défaut pour s'assurer que toutes les propriétés existent
         setPreferences(prev => ({
           ...prev,
           ...parsed,
           notifications: { ...prev.notifications, ...parsed.notifications },
           dashboard: { ...prev.dashboard, ...parsed.dashboard }
         }));
-      } catch (err) {
-        console.error('Erreur lors du chargement des préférences:', err);
       }
+    } catch (err) {
+      console.error('Erreur lors du chargement des préférences:', err);
+    } finally {
+      setPreferencesLoaded(true);
     }
-    setPreferencesLoaded(true);
   };
 
-  const loadStoreSettings = () => {
-    const saved = localStorage.getItem('storeSettings');
-    if (saved) {
-      try {
+  const loadStoreSettings = async () => {
+    try {
+      const serverValue = await fetchSetting('store_settings');
+      const saved = serverValue || localStorage.getItem('storeSettings');
+      if (saved) {
         setStoreSettings(JSON.parse(saved));
-      } catch (err) {
-        console.error('Erreur lors du chargement des paramètres boutique:', err);
       }
+    } catch (err) {
+      console.error('Erreur lors du chargement des paramètres boutique:', err);
     }
   };
 
-  const loadPaymentSettings = () => {
-    const saved = localStorage.getItem('paymentSettings');
-    if (saved) {
-      try {
+  const loadPaymentSettings = async () => {
+    try {
+      const serverValue = await fetchSetting('payment_settings');
+      const saved = serverValue || localStorage.getItem('paymentSettings');
+      if (saved) {
         setPaymentSettings(JSON.parse(saved));
-      } catch (err) {
-        console.error('Erreur lors du chargement des paramètres paiement:', err);
       }
+    } catch (err) {
+      console.error('Erreur lors du chargement des paramètres paiement:', err);
     }
   };
 
@@ -197,28 +240,61 @@ export default function AdminSettingsPage() {
   const handleSaveProfile = async () => {
     setSaving(true);
     try {
-      alert('✅ Profil mis à jour avec succès !');
+      showInfo('Information', 'Mise à jour profil backend non implémentée pour le moment.');
     } catch (err: any) {
       console.error('Erreur:', err);
-      alert('❌ Erreur lors de la mise à jour du profil');
+      showError('Erreur', 'Erreur lors de la mise à jour du profil');
     } finally {
       setSaving(false);
     }
   };
 
   const handleSaveStore = async () => {
-    localStorage.setItem('storeSettings', JSON.stringify(storeSettings));
-    alert('✅ Paramètres boutique sauvegardés !');
+    try {
+      await saveSetting(
+        'store_settings',
+        storeSettings,
+        'Paramètres boutique administrateur',
+        'store'
+      );
+      localStorage.setItem('storeSettings', JSON.stringify(storeSettings));
+      showSuccess('Succès', 'Paramètres boutique sauvegardés');
+    } catch (err) {
+      localStorage.setItem('storeSettings', JSON.stringify(storeSettings));
+      showError('Erreur', 'Sauvegarde backend échouée, sauvegarde locale effectuée');
+    }
   };
 
   const handleSavePreferences = async () => {
-    localStorage.setItem('adminPreferences', JSON.stringify(preferences));
-    alert('✅ Préférences sauvegardées !');
+    try {
+      await saveSetting(
+        'admin_preferences',
+        preferences,
+        'Préférences admin UI',
+        'preferences'
+      );
+      localStorage.setItem('adminPreferences', JSON.stringify(preferences));
+      showSuccess('Succès', 'Préférences sauvegardées');
+    } catch (err) {
+      localStorage.setItem('adminPreferences', JSON.stringify(preferences));
+      showError('Erreur', 'Sauvegarde backend échouée, sauvegarde locale effectuée');
+    }
   };
 
   const handleSavePayments = async () => {
-    localStorage.setItem('paymentSettings', JSON.stringify(paymentSettings));
-    alert('✅ Paramètres de paiement sauvegardés !');
+    try {
+      await saveSetting(
+        'payment_settings',
+        paymentSettings,
+        'Paramètres de paiement admin',
+        'payment'
+      );
+      localStorage.setItem('paymentSettings', JSON.stringify(paymentSettings));
+      showSuccess('Succès', 'Paramètres de paiement sauvegardés');
+    } catch (err) {
+      localStorage.setItem('paymentSettings', JSON.stringify(paymentSettings));
+      showError('Erreur', 'Sauvegarde backend échouée, sauvegarde locale effectuée');
+    }
   };
 
   const handleChangePassword = async () => {
@@ -234,7 +310,7 @@ export default function AdminSettingsPage() {
 
     setSaving(true);
     try {
-      alert('✅ Mot de passe mis à jour avec succès !');
+      showInfo('Information', 'Changement de mot de passe backend non implémenté pour le moment.');
       setPasswordData({
         currentPassword: '',
         newPassword: '',
@@ -242,7 +318,7 @@ export default function AdminSettingsPage() {
       });
     } catch (err: any) {
       console.error('Erreur:', err);
-      alert('❌ Erreur lors de la mise à jour du mot de passe');
+      showError('Erreur', 'Erreur lors de la mise à jour du mot de passe');
     } finally {
       setSaving(false);
     }

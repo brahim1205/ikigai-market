@@ -4,12 +4,12 @@ import { useAuthStore as useAuth } from 'store/useAuthStore';
 import { usePopup } from '@/hooks/usePopup';
 import { AdminTable } from 'components/admin';
 
-// Données de paiements (sera chargé depuis l'API)
-const mockPayments: Payment[] = [];
+const API_BASE =
+  import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
 
 interface Payment {
   id: string;
-  order_id: number;
+  order_id: string;
   amount: number;
   method: string;
   status: string;
@@ -29,6 +29,19 @@ export default function AdminPaymentsPage() {
   const [statusFilter, setStatusFilter] = useState('Tous');
 
   const statusOptions = ['Tous', 'Réussi', 'En attente', 'Échec', 'Remboursé'];
+  const paymentStatusFromApi: Record<string, string> = {
+    pending: 'En attente',
+    processing: 'En attente',
+    completed: 'Réussi',
+    failed: 'Échec',
+    cancelled: 'Échec',
+    refunded: 'Remboursé',
+  };
+  const paymentMethodFromApi: Record<string, string> = {
+    orange_money: 'Orange Money',
+    wave: 'Wave',
+    cash_on_delivery: 'Espèces',
+  };
 
   useEffect(() => {
     const checkAdmin = async () => {
@@ -66,10 +79,34 @@ export default function AdminPaymentsPage() {
 
   const loadPayments = async () => {
     try {
-      // Utiliser les données mockées
-      setPayments(mockPayments);
+      const token = useAuth.getState().accessToken;
+      if (!token) return;
+
+      const response = await fetch(`${API_BASE}/orders?page=1&limit=100`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Erreur lors du chargement des paiements');
+      }
+
+      const payload = await response.json();
+      const orders = Array.isArray(payload.data) ? payload.data : [];
+      const paymentRows: Payment[] = orders.map((order: any) => ({
+        id: String(order.payment_reference || order.transaction_id || order.id),
+        order_id: String(order.id),
+        amount: Number(order.total || 0),
+        method: paymentMethodFromApi[order.payment_method] || order.payment_method || 'N/A',
+        status: paymentStatusFromApi[order.payment_status] || 'En attente',
+        customer_name: order.user?.full_name || order.user?.phone || 'Client',
+        created_at: order.created_at,
+        transaction_id: order.transaction_id || null,
+      }));
+      setPayments(paymentRows);
     } catch (err) {
-      // Error silently ignored;
+      showError('Erreur', "Impossible de charger les paiements");
     }
   };
 

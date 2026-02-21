@@ -5,19 +5,18 @@ import { useAuthStore as useAuth } from 'store/useAuthStore';
 import { usePopup } from '@/hooks/usePopup';
 import { AdminTable, AdminPagination } from 'components/admin';
 
-// Données de commandes (sera chargé depuis l'API)
-const mockOrders: Order[] = [];
-
+const API_BASE =
+  import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
 
 interface Order {
-  id: number;
+  id: string;
   user_id: string;
   total: number;
   status: string;
   payment_status: string;
-  shipping_address: any;
+  shipping_address?: string;
   created_at: string;
-  items: any[];
+  items: Array<{ id: string; quantity: number; product_name: string }>;
   user_name?: string;
   user_email?: string;
 }
@@ -31,9 +30,34 @@ export default function AdminInboxPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Toutes');
-  const [openMenuId, setOpenMenuId] = useState<number | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(20);
 
   const statusOptions = ['Toutes', 'En attente', 'Confirmée', 'En préparation', 'Expédiée', 'Livrée', 'Annulée'];
+  const statusToApi: Record<string, string> = {
+    'En attente': 'pending',
+    'Confirmée': 'processing',
+    'En préparation': 'processing',
+    'Expédiée': 'shipped',
+    'Livrée': 'delivered',
+    'Annulée': 'cancelled',
+  };
+  const statusFromApi: Record<string, string> = {
+    pending: 'En attente',
+    processing: 'En préparation',
+    shipped: 'Expédiée',
+    delivered: 'Livrée',
+    cancelled: 'Annulée',
+  };
+  const paymentStatusFromApi: Record<string, string> = {
+    pending: 'En attente',
+    processing: 'En cours',
+    completed: 'Payé',
+    failed: 'Échec',
+    cancelled: 'Annulé',
+    refunded: 'Remboursé',
+  };
 
   useEffect(() => {
     const checkAdmin = async () => {
@@ -71,26 +95,72 @@ export default function AdminInboxPage() {
 
   const loadOrders = async () => {
     try {
-      // Utiliser les données mockées
-      setOrders(mockOrders);
+      const token = useAuth.getState().accessToken;
+      if (!token) return;
+
+      const response = await fetch(`${API_BASE}/orders?page=1&limit=100`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Erreur lors du chargement des commandes');
+      }
+
+      const payload = await response.json();
+      const data = Array.isArray(payload.data) ? payload.data : [];
+      const mappedOrders: Order[] = data.map((order: any) => ({
+        id: String(order.id),
+        user_id: String(order.user_id || ''),
+        total: Number(order.total || 0),
+        status: statusFromApi[order.status] || order.status || 'En attente',
+        payment_status:
+          paymentStatusFromApi[order.payment_status] || order.payment_status || 'En attente',
+        shipping_address: order.delivery_address || '',
+        created_at: order.created_at,
+        items: Array.isArray(order.order_items) ? order.order_items : [],
+        user_name: order.user?.full_name || 'Client',
+        user_email: order.user?.email || order.user?.phone || 'N/A',
+      }));
+      setOrders(mappedOrders);
     } catch (err) {
-      // Error silently ignored;
+      showError('Erreur', "Impossible de charger les commandes");
     }
   };
 
-  const updateOrderStatus = async (orderId: number, newStatus: string) => {
+  const updateOrderStatus = async (orderId: string, newStatus: string) => {
     try {
-      // Simuler la mise à jour du statut
-      setOrders(prev => prev.map(order =>
-        order.id === orderId ? { ...order, status: newStatus } : order
-      ));
+      const token = useAuth.getState().accessToken;
+      if (!token) return;
+
+      const apiStatus = statusToApi[newStatus];
+      if (!apiStatus) {
+        throw new Error('Statut non supporté');
+      }
+
+      const response = await fetch(`${API_BASE}/orders/${orderId}/status`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status: apiStatus }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Erreur lors de la mise à jour du statut');
+      }
+
+      setOrders(prev => prev.map(order => (order.id === orderId ? { ...order, status: newStatus } : order)));
       showSuccess('Statut mis à jour', `La commande ${orderId} est maintenant ${newStatus}`);
     } catch (err: any) {
       showError('Erreur', err.message || 'Une erreur est survenue');
     }
   };
 
-  const filteredOrders = orders.filter(order => {
+  const filteredOrders = orders.filter((order) => {
     const matchesSearch =
       order.id.toString().includes(searchQuery) ||
       (order.user_name && order.user_name.toLowerCase().includes(searchQuery.toLowerCase())) ||
@@ -98,6 +168,10 @@ export default function AdminInboxPage() {
     const matchesStatus = statusFilter === 'Toutes' || order.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
+  const paginatedOrders = filteredOrders.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -161,7 +235,7 @@ export default function AdminInboxPage() {
             <div>
               <p className="text-sm font-medium text-gray-600">En attente</p>
               <p className="text-2xl font-bold text-gray-900">
-                {orders.filter(o => o.status === 'En attente').length}
+              {orders.filter((o) => o.status === 'En attente').length}
               </p>
             </div>
             <div className="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
@@ -175,7 +249,7 @@ export default function AdminInboxPage() {
             <div>
               <p className="text-sm font-medium text-gray-600">Confirmées</p>
               <p className="text-2xl font-bold text-gray-900">
-                {orders.filter(o => o.status === 'Confirmée').length}
+                {orders.filter((o) => o.status === 'Confirmée').length}
               </p>
             </div>
             <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
@@ -299,7 +373,7 @@ export default function AdminInboxPage() {
                 )
               }
             ]}
-            data={filteredOrders.map(order => ({
+            data={paginatedOrders.map(order => ({
               id: order.id,
               created_at: new Date(order.created_at).toLocaleDateString('fr-FR'),
               user_email: order.user_name || 'Client',
@@ -312,6 +386,16 @@ export default function AdminInboxPage() {
           />
         )}
       </div>
+
+      {filteredOrders.length > itemsPerPage && (
+        <AdminPagination
+          currentPage={currentPage}
+          totalPages={Math.ceil(filteredOrders.length / itemsPerPage)}
+          onPageChange={setCurrentPage}
+          totalItems={filteredOrders.length}
+          itemsPerPage={itemsPerPage}
+        />
+      )}
     </div>
   );
 }
