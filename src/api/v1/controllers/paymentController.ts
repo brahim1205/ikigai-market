@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import crypto from 'crypto';
 import { PayTechService } from '../../../core/services/payTechService';
 import { OrderService } from '../services/orderService';
 import { AppError } from '../../../core/errors/AppError';
@@ -61,8 +62,8 @@ export class PaymentController {
         currency: 'XOF', // Franc CFA
         description: `Commande #${order.data.id} - Ikigai Market`,
         callback_url: `${config.frontendUrl}/api/v1/payments/callback`,
-        return_url: `${config.frontendUrl}/order-success/${order_id}`,
-        cancel_url: `${config.frontendUrl}/order-cancelled/${order_id}`,
+        return_url: `${config.frontendUrl}/order-confirmation/${order_id}`,
+        cancel_url: `${config.frontendUrl}/checkout`,
         channels: payment_method === 'orange_money' ? ['orange-money-senegal'] : ['wave-senegal'],
         customer: {
           name: order.data.user.full_name || 'Client Ikigai Market',
@@ -128,6 +129,15 @@ export class PaymentController {
 
       console.log('PayDunya Callback:', callbackData);
 
+      // 🔒 SÉCURITÉ: Vérifier la signature HMAC du callback
+      const signature = req.headers['x-paydunya-signature'] as string;
+      if (!this.verifyCallbackSignature(req.body, signature)) {
+        console.error('Signature HMAC invalide du callback PayDunya');
+        // Ne pas révéler que la signature est invalide pour éviter les attaques
+        res.status(200).json({ success: true, message: 'Callback reçu' });
+        return;
+      }
+
       // Traiter le callback
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const result = await this.payTechService.processCallback(callbackData);
@@ -157,6 +167,42 @@ export class PaymentController {
       res.status(500).json({ success: false, error: 'Erreur interne' });
     }
   };
+
+  /**
+   * Vérifie la signature HMAC du callback PayDunya
+   */
+  private verifyCallbackSignature(body: any, signature?: string): boolean {
+    // Si pas de signature configurée, accepter le callback (mode développement)
+    const webhookSecret = config.paytech.webhookSecret;
+    if (!webhookSecret) {
+      console.log('Mode développement: signature non vérifiée');
+      return true;
+    }
+
+    // Si pas de signature dans la requête, rejeter
+    if (!signature) {
+      console.error('Pas de signature dans le callback');
+      return false;
+    }
+
+    try {
+      // Créer la signature à partir du body
+      const payload = JSON.stringify(body);
+      const expectedSignature = crypto
+        .createHmac('sha256', webhookSecret)
+        .update(payload)
+        .digest('hex');
+
+      // Comparer les signatures de manière constante pour éviter les attaques temporelles
+      return crypto.timingSafeEqual(
+        Buffer.from(signature),
+        Buffer.from(expectedSignature)
+      );
+    } catch (error) {
+      console.error('Erreur lors de la vérification de la signature:', error);
+      return false;
+    }
+  }
 
   // GET /api/v1/payments/status/:orderId
   checkPaymentStatus = async (req: Request, res: Response) => {

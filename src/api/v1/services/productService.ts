@@ -164,10 +164,20 @@ export class ProductService {
     // Upload des images si fournies
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     let mainImageUrl = '';
+    console.log('[ProductService] Images received:', data.images?.length || 0);
     if (data.images && data.images.length > 0) {
       for (let i = 0; i < data.images.length; i++) {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const file = data.images[i];
+        
+        console.log('[ProductService] Processing image', i, ':', file?.originalname, 'Buffer:', file?.buffer?.length);
+        
+        // Skip empty/null files
+        if (!file || !file.buffer) {
+          console.log('[ProductService] Skipping image', i, '- no buffer');
+          continue;
+        }
+        
         try {
           // Validation du fichier
           CloudinaryService.validateImageFile(file, 'product');
@@ -212,8 +222,8 @@ export class ProductService {
     // Incrémenter la métrique business
     productsCreatedTotal.inc();
 
-    // Invalider le cache des statistiques
-    await smartCacheService.invalidateByTags(['product:stats']);
+    // Invalider le cache des produits et des statistiques
+    await smartCacheService.invalidateByTags(['product:stats', 'product', 'product:list']);
 
     return successResponse(productWithImages, generateProductLinks(productWithImages));
   }
@@ -444,6 +454,16 @@ export class ProductService {
   ) {
     const errors: Record<string, string[]> = {};
 
+    // Fonction pour parser les nombres (supporte format français avec virgule)
+    const parseNumber = (value: any): number | undefined => {
+      if (value === undefined || value === null || value === '') return undefined;
+      if (typeof value === 'number') return value;
+      // Remplacer la virgule par un point pour supporter le format français
+      const normalized = value.toString().replace(',', '.');
+      const parsed = Number.parseFloat(normalized);
+      return isNaN(parsed) ? undefined : parsed;
+    };
+
     // Validation du nom
     if (data.name !== undefined) {
       if (!data.name || data.name.trim().length === 0) {
@@ -459,38 +479,31 @@ export class ProductService {
     }
 
     // Validation du prix
-    if (data.price !== undefined) {
-      if (data.price <= 0) {
+    const price = parseNumber(data.price);
+    if (price !== undefined) {
+      if (price <= 0) {
         errors.price = ['Le prix doit être positif'];
-      } else if (data.price > 999999.99) {
+      } else if (price > 999999.99) {
         errors.price = ['Le prix ne peut pas dépasser 999999.99'];
       }
     }
 
     // Validation du prix original
-    if (data.original_price !== undefined && data.original_price !== null) {
-      if (data.original_price <= 0) {
+    const originalPrice = parseNumber(data.original_price);
+    if (originalPrice !== undefined) {
+      if (originalPrice <= 0) {
         errors.original_price = ['Le prix original doit être positif'];
-      } else if (data.original_price > 999999.99) {
+      } else if (originalPrice > 999999.99) {
         errors.original_price = ['Le prix original ne peut pas dépasser 999999.99'];
       }
     }
 
-    // Validation croisée prix/original_price
-    if (
-      data.original_price !== undefined &&
-      data.price !== undefined &&
-      data.original_price !== null &&
-      data.price > data.original_price
-    ) {
-      errors.original_price = ['Le prix original doit être supérieur ou égal au prix de vente'];
-    }
-
     // Validation de la remise
-    if (data.discount !== undefined && data.discount !== null) {
-      if (data.discount < 0) {
+    const discount = parseNumber(data.discount);
+    if (discount !== undefined) {
+      if (discount < 0) {
         errors.discount = ['La remise ne peut pas être négative'];
-      } else if (data.discount > 100) {
+      } else if (discount > 100) {
         errors.discount = ['La remise ne peut pas dépasser 100%'];
       }
     }
@@ -505,8 +518,9 @@ export class ProductService {
     }
 
     // Validation du stock
-    if (data.stock !== undefined) {
-      if (!Number.isInteger(data.stock) || data.stock < 0) {
+    const stock = parseNumber(data.stock);
+    if (stock !== undefined) {
+      if (!Number.isInteger(stock) || stock < 0) {
         errors.stock = ['Le stock doit être un entier positif'];
       }
     }

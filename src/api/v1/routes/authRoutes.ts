@@ -23,6 +23,66 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Rate limiter pour la réinitialisation de mot de passe
+const forgotPasswordLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 heure
+  max: 5, // 5 demandes par heure par IP + téléphone
+  keyGenerator: (req) => {
+    // Safely extract phone from body or query with null checks
+    const phone = (req.body && typeof req.body === 'object' && req.body.phone) 
+      || (req.query && typeof req.query === 'object' && req.query.phone) 
+      || '';
+    // Normalize phone - extract only digits
+    const normalizedPhone = String(phone).replace(/\D/g, '');
+    // Use req.ip or manually extracted IP for IPv4/IPv6
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    // Use minimum 8 digits for valid phone (most phone numbers are 8-15 digits)
+    // This prevents rate limiter bypass with invalid numbers
+    if (normalizedPhone.length < 8) {
+      return `ip-only:${ip}`;
+    }
+    return `${ip}-${normalizedPhone}`;
+  },
+  validate: false,
+  message: {
+    success: false,
+    code: 'RATE_LIMIT_EXCEEDED',
+    message: 'Trop de demandes de réinitialisation. Réessayez dans 1 heure.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Rate limiter pour la vérification du code de réinitialisation
+const resetPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10, // 10 tentatives max par IP + téléphone
+  keyGenerator: (req) => {
+    // Safely extract phone from body or query with null checks
+    const phone = (req.body && typeof req.body === 'object' && req.body.phone) 
+      || (req.query && typeof req.query === 'object' && req.query.phone) 
+      || '';
+    // Normalize phone - extract only digits
+    const normalizedPhone = String(phone).replace(/\D/g, '');
+    // Use req.ip or manually extracted IP for IPv4/IPv6
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    // Use minimum 8 digits for valid phone (most phone numbers are 8-15 digits)
+    // This prevents rate limiter bypass with invalid numbers
+    if (normalizedPhone.length < 8) {
+      return `ip-only:${ip}`;
+    }
+    return `${ip}-${normalizedPhone}`;
+  },
+  validate: false,
+  message: {
+    success: false,
+    code: 'RATE_LIMIT_EXCEEDED',
+    message: 'Trop de tentatives. Réessayez dans 15 minutes.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 /**
  * @swagger
  * /api/v1/auth/register:
@@ -277,7 +337,7 @@ router.post('/logout', authenticate, authController.logout);
  *       400:
  *         description: Données invalides
  */
-router.post('/forgot-password', validateRequest(forgotPasswordSchema), authController.forgotPassword);
+router.post('/forgot-password', forgotPasswordLimiter, validateRequest(forgotPasswordSchema), authController.forgotPassword);
 
 /**
  * @swagger
@@ -314,6 +374,6 @@ router.post('/forgot-password', validateRequest(forgotPasswordSchema), authContr
  *       400:
  *         description: Code invalide ou expiré
  */
-router.post('/reset-password', validateRequest(resetPasswordSchema), authController.resetPassword);
+router.post('/reset-password', resetPasswordLimiter, validateRequest(resetPasswordSchema), authController.resetPassword);
 
 export default router;

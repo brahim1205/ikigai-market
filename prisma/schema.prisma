@@ -45,21 +45,22 @@ enum DiscountType {
 }
 
 model User {
-  id              String   @id
-  phone           String   @unique
+  id              String    @id
+  phone           String    @unique
   full_name       String?
-  email           String?  @unique
+  email           String?   @unique
   encrypted_email String? // Email chiffré pour protection
   email_hash      String? // Hash pour recherche (non réversible)
   password        String
-  role            UserRole @default(client)
-  created_at      DateTime @default(now())
-  updated_at      DateTime @updatedAt
+  role            UserRole  @default(client)
+  is_active       Boolean   @default(true)
+  deleted_at      DateTime?
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
 
   // Relations
   orders         Order[]
   cart_items     CartItem[]
-  wishlist_items WishlistItem[]
   user_roles     UserRoleEntity[]
   refresh_tokens RefreshToken[]
   wishlists      Wishlist[]
@@ -69,7 +70,8 @@ model User {
   @@index([role])
   @@index([created_at])
   @@index([phone])
-  @@index([email_hash]) // Pour recherche par email
+  @@index([email_hash])
+  @@index([deleted_at])
   @@map("users")
 }
 
@@ -116,7 +118,6 @@ model Product {
   category       Category?       @relation(fields: [category_id], references: [id])
   order_items    OrderItem[]
   cart_items     CartItem[]
-  wishlist_items WishlistItem[]
   product_images ProductImage[]
   wishlists      Wishlist[]
   productReviews ProductReview[]
@@ -149,8 +150,10 @@ model Order {
   delivery_notes     String?
   promo_code         String?
   discount_amount    Decimal?      @db.Decimal(10, 2)
-  created_at         DateTime      @default(now())
-  updated_at         DateTime      @updatedAt
+  is_active         Boolean       @default(true)
+  deleted_at        DateTime?
+  created_at        DateTime      @default(now())
+  updated_at        DateTime      @updatedAt
 
   // Relations
   user        User        @relation(fields: [user_id], references: [id])
@@ -163,6 +166,7 @@ model Order {
   @@index([created_at])
   @@index([user_id, status])
   @@index([status, created_at])
+  @@index([deleted_at])
   @@map("orders")
 }
 
@@ -202,24 +206,6 @@ model CartItem {
   product Product @relation(fields: [product_id], references: [id])
 
   @@map("cart_items")
-}
-
-model WishlistItem {
-  id               Int      @id @default(autoincrement())
-  user_id          String
-  product_id       Int
-  product_name     String
-  product_price    Decimal  @db.Decimal(10, 2)
-  product_image    String?
-  product_category String?
-  created_at       DateTime @default(now())
-
-  // Relations
-  user    User    @relation(fields: [user_id], references: [id])
-  product Product @relation(fields: [product_id], references: [id])
-
-  @@unique([user_id, product_id])
-  @@map("wishlist_items")
 }
 
 model PromoCode {
@@ -280,6 +266,38 @@ model RefreshToken {
   user User @relation(fields: [user_id], references: [id])
 
   @@map("refresh_tokens")
+}
+
+// Modèle pour les codes de vérification de mot de passe
+model PasswordResetCode {
+  id          String   @id @default(cuid())
+  phone       String
+  codeHash    String   // Hash du code de vérification (SHA-256)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime @default(now())
+
+  // Index pour les requêtes fréquentes
+  @@index([phone])
+  @@index([expiresAt]) // Pour nettoyer les codes expirés
+  @@index([usedAt]) // Pour nettoyer les codes utilisés anciens
+  @@map("password_reset_codes")
+}
+
+// Modèle pour suivre les tentatives de réinitialisation échouées
+model PasswordResetAttempt {
+  id          String   @id @default(cuid())
+  phone       String   @unique // Contrainte unique pour permettre l'upsert
+  ip          String?
+  attempts    Int      @default(1)
+  lockedUntil DateTime?
+  lastAttempt DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  // Index pour les requêtes
+  @@index([phone])
+  @@index([lockedUntil]) // Pour nettoyer les verrouillages expirés
+  @@map("password_reset_attempts")
 }
 
 model Wishlist {

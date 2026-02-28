@@ -11,6 +11,7 @@ import {
 } from '../../../core/utils/responseFormatter';
 import { ordersCreatedTotal } from '../../../core/services/metricsService';
 import { NotificationService } from './notificationService';
+import { DELIVERY_PRICING, DEFAULT_DELIVERY_FEE, ORDER_CONFIG } from '../../../core/config/constants';
 
 export interface CreateOrderData {
   user_id: string;
@@ -41,22 +42,8 @@ export class OrderService {
   private orderRepository = new OrderRepository();
   private promoCodeService = new PromoCodeService();
 
-  // Tarification des livraisons par zone
-  private readonly DELIVERY_PRICING: Record<string, number> = {
-    guediawaye: 1000,
-    parcelle: 1500,
-    pikine: 1500,
-    apixe: 1500,
-    'keur massar': 2000,
-    'sacré cœur': 2000,
-    mariste: 2500,
-    diamaguene: 2500,
-    'petit mbao': 2500,
-    'sicap mbao': 3000,
-    'centre ville': 3000,
-    rufisque: 3000,
-    diamniadio: 3500,
-  };
+  // Tarification des livraisons par zone - maintenant importée depuis constants
+  private readonly DELIVERY_PRICING = DELIVERY_PRICING;
 
   /**
    * Vérifie les prix des produits depuis la base de données
@@ -114,7 +101,7 @@ export class OrderService {
    * Calcule le prix de livraison basé sur l'adresse
    */
   private calculateDeliveryPrice(address: string): number {
-    if (!address) return 3000; // Prix par défaut
+    if (!address) return DEFAULT_DELIVERY_FEE; // Prix par défaut
 
     const normalizedAddress = address.toLowerCase().trim();
 
@@ -126,7 +113,7 @@ export class OrderService {
     }
 
     // Si aucune zone trouvée, prix par défaut
-    return 3000;
+    return DEFAULT_DELIVERY_FEE;
   }
 
   async getOrders(filters: OrderFilters = {}, page = 1, limit = 20) {
@@ -168,57 +155,20 @@ export class OrderService {
     // 🚨 SÉCURITÉ: Vérifier les prix depuis la base de données
     const productMap = await this.verifyProductPrices(data.cart_items);
 
-    // Calculer le total avec les prix vérifiés
-    let subtotal = 0;
-    const orderItems = [];
-
-    for (const item of data.cart_items) {
-      const product = productMap.get(item.product_id)!;
-      const itemTotal = product.price * item.quantity;
-      subtotal += itemTotal;
-
-      orderItems.push({
-        product_id: item.product_id,
-        product_name: product.name,
-        quantity: item.quantity,
-        price: new Decimal(product.price),
-        total: new Decimal(itemTotal),
-      });
-    }
+    // Extraire les items de commande
+    const { orderItems, subtotal } = this.buildOrderItems(data.cart_items, productMap);
 
     // Calculer les frais de livraison
-    const deliveryFee = data.delivery_option
-      ? new Decimal(this.calculateDeliveryPrice(data.delivery_address || ''))
-      : new Decimal(0);
-
-    const baseTotal = new Decimal(subtotal).add(deliveryFee);
-
-    let finalTotal = baseTotal;
-    let discountAmount = new Decimal(0);
-    let appliedPromoCode = null;
+    const deliveryFee = this.calculateOrderDeliveryFee(data);
 
     // Appliquer le code promo si fourni
-    if (data.promo_code) {
-      try {
-        const promoResult = await this.promoCodeService.applyPromoCode(
-          data.promo_code,
-          Number(baseTotal)
-        );
-
-        discountAmount = new Decimal(promoResult.discount_amount);
-        finalTotal = baseTotal.sub(discountAmount);
-        appliedPromoCode = promoResult.promo_code;
-
-        if (Number(finalTotal) < 0) {
-          finalTotal = new Decimal(0);
-        }
-      } catch (error) {
-        console.warn('Code promo invalide:', error);
-      }
-    }
+    const { finalTotal, discountAmount, appliedPromoCode } = await this.applyPromoCodeIfProvided(
+      data.promo_code,
+      subtotal,
+      deliveryFee
+    );
 
     // Créer la commande
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const order = await this.orderRepository.create({
       user_id: data.user_id,
       total: finalTotal,
@@ -237,19 +187,95 @@ export class OrderService {
     ordersCreatedTotal.inc();
 
     // Envoyer une notification aux admins
-    try {
-      if (order) {
-        NotificationService.notifyNewOrder(
-          order.id,
-          order.user?.full_name || 'Client',
-          Number(order.total)
-        );
-      }
-    } catch (error) {
-      console.error("Erreur lors de l'envoi de la notification:", error);
+    console.log('[OrderService] Sending order notification for order:', order?.id);
+    if (order) {
+      this.sendOrderNotification(order);
     }
 
     return successResponse(order, generateOrderLinks(order));
+  }
+
+  /**
+   * Construit les items de commande à partir du panier
+   */
+  private buildOrderItems(
+    cartItems: CreateOrderData['cart_items'],
+    productMap: Map<number, any>
+  ): { orderItems: any[]; subtotal: number } {
+    let subtotal = 0;
+    const orderItems = [];
+
+    for (const item of cartItems) {
+      const product = productMap.get(item.product_id)!;
+      const itemTotal = product.price * item.quantity;
+      subtotal += itemTotal;
+
+      orderItems.push({
+        product_id: item.product_id,
+        product_name: product.name,
+        quantity: item.quantity,
+        price: new Decimal(product.price),
+        total: new Decimal(itemTotal),
+      });
+    }
+
+    return { orderItems, subtotal };
+  }
+
+  /**
+   * Calcule les frais de livraison pour la commande
+   */
+  private calculateOrderDeliveryFee(data: CreateOrderData): Decimal {
+    if (!data.delivery_option) {
+      return new Decimal(0);
+    }
+    return new Decimal(this.calculateDeliveryPrice(data.delivery_address || ''));
+  }
+
+  /**
+   * Applique un code promo si fourni
+   */
+  private async applyPromoCodeIfProvided(
+    promoCode: string | undefined,
+    subtotal: number,
+    deliveryFee: Decimal
+  ): Promise<{ finalTotal: Decimal; discountAmount: Decimal; appliedPromoCode: any }> {
+    const baseTotal = new Decimal(subtotal).add(deliveryFee);
+    let finalTotal = baseTotal;
+    let discountAmount = new Decimal(0);
+    let appliedPromoCode = null;
+
+    if (promoCode) {
+      try {
+        const promoResult = await this.promoCodeService.applyPromoCode(promoCode, Number(baseTotal));
+        discountAmount = new Decimal(promoResult.discount_amount);
+        finalTotal = baseTotal.sub(discountAmount);
+        appliedPromoCode = promoResult.promo_code;
+
+        if (Number(finalTotal) < 0) {
+          finalTotal = new Decimal(0);
+        }
+      } catch (error) {
+        console.warn('Code promo invalide:', error);
+      }
+    }
+
+    return { finalTotal, discountAmount, appliedPromoCode };
+  }
+
+  /**
+   * Envoie une notification pour nouvelle commande
+   */
+  private sendOrderNotification(order: any): void {
+    try {
+      NotificationService.notifyNewOrder(
+        order.id,
+        order.user?.full_name || 'Client',
+        Number(order.total)
+      );
+    } catch (error) {
+      console.error("Erreur lors de l'envoi de la notification:", error);
+    }
   }
 
   async updateOrderStatus(id: string, status: string) {
@@ -279,6 +305,13 @@ export class OrderService {
       throw new AppError("La commande demandée n'existe pas", ResponseCodes.ORDER_NOT_FOUND, 404);
     }
 
+    // Si le paiement est confirmé, automatiquement confirmer la commande
+    if (paymentStatus === 'completed' && existingOrder.status === 'pending') {
+      // Automatically set order status to 'processing' when payment is completed
+      await this.orderRepository.update(id, { status: 'processing' });
+      console.log(`[OrderService] Auto-updating order ${id} status to 'processing' due to payment completion`);
+    }
+
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const updatedOrder = await this.orderRepository.updatePaymentStatus(
       id,
@@ -287,7 +320,57 @@ export class OrderService {
       transactionId
     );
 
+    // Décrémenter le stock si le paiement est confirmé
+    if (paymentStatus === 'completed') {
+      await this.decrementStock(id);
+      
+      // 📢 Envoyer notification de paiement réussi aux admins
+      console.log('[OrderService] Sending payment notification for order:', id);
+      NotificationService.notifyPaymentSuccess(
+        id,
+        Number(existingOrder.total),
+        existingOrder.payment_method || 'unknown'
+      );
+      
+      // TODO: Envoyer email/SMS au client pour confirmer la validation
+      // Pour l'instant, on log simplement
+      console.log(`[OrderService] Notification client: Votre commande ${id} a été validée!`);
+    }
+
     return successResponse(updatedOrder, generateOrderLinks(updatedOrder));
+  }
+
+  /**
+   * Décrémente le stock des produits après confirmation du paiement
+   */
+  private async decrementStock(orderId: string): Promise<void> {
+    try {
+      // Récupérer les articles de la commande
+      const orderItems = await prisma.orderItem.findMany({
+        where: { order_id: orderId },
+        select: { product_id: true, quantity: true },
+      });
+
+      // Utiliser une transaction pour décrémenter le stock atomiquement
+      await prisma.$transaction(
+        orderItems.map((item) =>
+          prisma.product.update({
+            where: { id: item.product_id },
+            data: {
+              stock: {
+                decrement: item.quantity,
+              },
+            },
+          })
+        )
+      );
+
+      console.log(`Stock décrémenté pour la commande ${orderId}`);
+    } catch (error) {
+      console.error('Erreur lors de la décrémentation du stock:', error);
+      // Ne pas bloquer la mise à jour du statut si le stock échoue
+      throw error;
+    }
   }
 
   async updateDeliveryInfo(

@@ -138,19 +138,36 @@ export class ProductController {
   createProduct = async (req: Request, res: Response) => {
     try {
       // For FormData, parse the body fields
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      // Helper function to parse French number format (comma as decimal separator)
+      const parseFrenchNumber = (value: any): number | undefined => {
+        if (value === undefined || value === null || value === '') return undefined;
+        if (typeof value === 'number') return value;
+        // Replace comma with dot for French format
+        const normalized = value.toString().replace(',', '.');
+        const parsed = Number.parseFloat(normalized);
+        return isNaN(parsed) ? undefined : parsed;
+      };
+
       const productData = {
         name: req.body.name,
         description: req.body.description || undefined,
-        price: parseFloat(req.body.price),
-        original_price: req.body.original_price ? parseFloat(req.body.original_price) : undefined,
-        discount: req.body.discount ? parseFloat(req.body.discount) : undefined,
+        price: parseFrenchNumber(req.body.price),
+        original_price: parseFrenchNumber(req.body.original_price),
+        discount: parseFrenchNumber(req.body.discount),
         category_id: req.body.category_id ? parseInt(req.body.category_id) : undefined,
         unit: req.body.unit,
-        stock: parseInt(req.body.stock),
+        stock: parseFrenchNumber(req.body.stock) ? parseInt(req.body.stock.toString().replace(',', '.')) : 0,
         is_active: req.body.is_active === 'true',
         images: req.files as Express.Multer.File[], // Images from multer
       };
+
+      // DEBUG: Log received files
+      console.log('[ProductController] Files received:', req.files ? (req.files as Express.Multer.File[]).length : 0);
+      if (req.files && (req.files as Express.Multer.File[]).length > 0) {
+        (req.files as Express.Multer.File[]).forEach((file, i) => {
+          console.log(`[ProductController] File ${i}:`, file.originalname, 'Size:', file.size, 'Buffer:', file.buffer?.length);
+        });
+      }
 
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const validationResult = createProductSchema.safeParse(productData);

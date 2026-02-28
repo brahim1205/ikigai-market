@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { OrderController } from '../controllers/orderController';
-import { authenticate } from '../../../core/middlewares/auth';
+import { authenticate, authorize } from '../../../core/middlewares/auth';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const router = Router();
@@ -38,7 +38,7 @@ router.use(authenticate);
  *       200:
  *         description: Liste de mes commandes
  */
-// Routes pour les utilisateurs authentifiés
+// Routes utilisateur uniquement
 router.get('/my-orders', orderController.getMyOrders);
 
 /**
@@ -87,6 +87,12 @@ router.get('/my-orders', orderController.getMyOrders);
  */
 router.post('/', orderController.createOrder);
 
+// ============================================
+// Routes ADMIN uniquement - nécessitent le rôle admin
+// ============================================
+const adminRouter = Router();
+adminRouter.use(authorize('admin'));
+
 /**
  * @swagger
  * /api/v1/orders:
@@ -125,7 +131,7 @@ router.post('/', orderController.createOrder);
  *         description: Liste des commandes
  */
 // Routes admin uniquement (nécessitent le rôle admin)
-router.get('/', orderController.getOrders);
+adminRouter.get('/', orderController.getOrders);
 
 /**
  * @swagger
@@ -139,7 +145,7 @@ router.get('/', orderController.getOrders);
  *       200:
  *         description: Statistiques des commandes
  */
-router.get('/stats', orderController.getOrderStats);
+adminRouter.get('/stats', orderController.getOrderStats);
 
 /**
  * @swagger
@@ -161,7 +167,7 @@ router.get('/stats', orderController.getOrderStats);
  *       404:
  *         description: Commande non trouvée
  */
-router.get('/:id', orderController.getOrderById);
+adminRouter.get('/:id', orderController.getOrderById);
 
 /**
  * @swagger
@@ -193,7 +199,8 @@ router.get('/:id', orderController.getOrderById);
  *       200:
  *         description: Statut de la commande mis à jour
  */
-router.patch('/:id/status', orderController.updateOrderStatus);
+adminRouter.patch('/:id/status', orderController.updateOrderStatus);
+adminRouter.patch('/:id/payment-status', orderController.updatePaymentStatus);
 
 /**
  * @swagger
@@ -227,7 +234,8 @@ router.patch('/:id/status', orderController.updateOrderStatus);
  *       200:
  *         description: Statut de paiement mis à jour
  */
-router.patch('/:id/payment-status', orderController.updatePaymentStatus);
+adminRouter.patch('/:id/payment-status', orderController.updatePaymentStatus);
+adminRouter.patch('/:id/payment-status', orderController.updatePaymentStatus);
 
 /**
  * @swagger
@@ -262,7 +270,7 @@ router.patch('/:id/payment-status', orderController.updatePaymentStatus);
  *       200:
  *         description: Informations de livraison mises à jour
  */
-router.patch('/:id/delivery', orderController.updateDeliveryInfo);
+adminRouter.patch('/:id/delivery', orderController.updateDeliveryInfo);
 
 /**
  * @swagger
@@ -282,7 +290,7 @@ router.patch('/:id/delivery', orderController.updateDeliveryInfo);
  *       200:
  *         description: Commande supprimée
  */
-router.delete('/:id', orderController.deleteOrder);
+adminRouter.delete('/:id', orderController.deleteOrder);
 
 /**
  * @swagger
@@ -314,7 +322,7 @@ router.delete('/:id', orderController.deleteOrder);
  *         description: Statuts des commandes mis à jour
  */
 // Routes bulk admin
-router.post('/bulk/status', orderController.bulkUpdateOrderStatus);
+adminRouter.post('/bulk/status', orderController.bulkUpdateOrderStatus);
 
 /**
  * @swagger
@@ -341,6 +349,9 @@ router.post('/bulk/status', orderController.bulkUpdateOrderStatus);
  *       200:
  *         description: Commandes supprimées
  */
-router.post('/bulk/delete', orderController.bulkDeleteOrders);
+adminRouter.post('/bulk/delete', orderController.bulkDeleteOrders);
+
+// Montage du router admin
+router.use('/', adminRouter);
 
 export default router;

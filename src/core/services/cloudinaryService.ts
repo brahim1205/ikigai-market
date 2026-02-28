@@ -73,6 +73,14 @@ export class CloudinaryService {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const folder = process.env.CLOUDINARY_FOLDER || 'products';
 
+    // DEBUG: Log Cloudinary config status
+    console.log('[Cloudinary] Uploading image for product:', productName);
+    console.log('[Cloudinary] CLOUDINARY_CLOUD_NAME:', process.env.CLOUDINARY_CLOUD_NAME ? 'SET' : 'NOT SET');
+    console.log('[Cloudinary] CLOUDINARY_API_KEY:', process.env.CLOUDINARY_API_KEY ? 'SET' : 'NOT SET');
+    console.log('[Cloudinary] CLOUDINARY_API_SECRET:', process.env.CLOUDINARY_API_SECRET ? 'SET' : 'NOT SET');
+    console.log('[Cloudinary] File buffer length:', file.buffer?.length || 'NO BUFFER');
+    console.log('[Cloudinary] File mimetype:', file.mimetype);
+
     try {
       // Pour memoryStorage, utiliser file.buffer au lieu de file.path
       const uploadOptions: any = {

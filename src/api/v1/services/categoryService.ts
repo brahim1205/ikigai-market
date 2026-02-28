@@ -490,6 +490,42 @@ export class CategoryService {
 
     // Validation de l'icône
     if (data.icon !== undefined) {
+      // Mapping des noms français vers les icônes Remix
+      const iconMapping: Record<string, string> = {
+        'Panier': 'ri-shopping-basket-line',
+        'Carotte': 'ri-carrot-line',
+        'Gateau': 'ri-cake-3-line',
+        'Vin': 'ri-goblet-line',
+        'Ustensiles': 'ri-restaurant-line',
+        'Cafe': 'ri-cup-line',
+        'Refrigerateur': 'ri-fridge-line',
+        'Sante': 'ri-heart-pulse-line',
+        'Pomme': 'ri-apple-line',
+        'Feuille': 'ri-leaf-line',
+        'Biere': 'ri-beer-line',
+        'Pain': 'ri-bread-line',
+        'Crevettes': 'ri-shrimp-line',
+        'Soupe': 'ri-soup-line',
+        'Poulet': 'ri-bird-line',
+        'Poisson': 'ri-footprint-line',
+        'Salade': 'ri-leaf-line',
+        'Lait': 'ri-drop-line',
+        'Fromage': 'ri-cheese-line',
+        'Oeuf': 'ri-egg-line',
+        'Biscuit': 'ri-cookie-line',
+        'Restaurant': 'ri-restaurant-line',
+        'Pizza': 'ri-pizza-line',
+        'Sandwich': 'ri-bread-line',
+        'Croissant': 'ri-bread-line',
+        'Poubelle': 'ri-delete-bin-line',
+        'Piment': 'ri-fire-line',
+        'Epice': 'ri-seedling-line',
+        'FruitsDeMer': 'ri-shrimp-line',
+      };
+      
+      // Convertir le nom français en icône Remix si nécessaire
+      const iconValue = iconMapping[data.icon] || data.icon;
+      
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const validIcons = [
         'ri-shopping-basket-line',
@@ -504,9 +540,25 @@ export class CategoryService {
         'ri-leaf-line',
         'ri-beer-line',
         'ri-bread-line',
+        'ri-carrot-line',
+        'ri-shrimp-line',
+        'ri-soup-line',
+        'ri-bird-line',
+        'ri-footprint-line',
+        'ri-drop-line',
+        'ri-cheese-line',
+        'ri-egg-line',
+        'ri-cookie-line',
+        'ri-pizza-line',
+        'ri-delete-bin-line',
+        'ri-fire-line',
+        'ri-seedling-line',
       ];
-      if (!validIcons.includes(data.icon)) {
+      if (!validIcons.includes(iconValue)) {
         errors.icon = ['Icône sélectionnée invalide'];
+      } else {
+        // Utiliser l'icône convertie
+        data.icon = iconValue;
       }
     }
 

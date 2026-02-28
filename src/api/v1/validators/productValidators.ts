@@ -56,14 +56,17 @@ const baseProductSchema = z.object({
 // Schéma de validation pour la création d'un produit
 export const createProductSchema = baseProductSchema.refine(
   (data) => {
-    // Validation croisée : si original_price est défini, il doit être >= price
+    // Validation croisée : original_price peut être >= ou <= price
+    // Le prix de vente (price) est toujours le prix final
+    // original_price est le prix de référence (peut être supérieur ou inférieur)
     if (data.original_price !== undefined && data.price !== undefined) {
-      return data.original_price >= data.price;
+      // Accepter les deux cas - le système affichera ou non la remise selon le cas
+      return true;
     }
     return true;
   },
   {
-    message: 'Le prix original doit être supérieur ou égal au prix de vente',
+    message: 'Les prix sont invalides',
     path: ['original_price'],
   }
 );
@@ -71,14 +74,14 @@ export const createProductSchema = baseProductSchema.refine(
 // Schéma de validation pour la mise à jour d'un produit
 export const updateProductSchema = baseProductSchema.partial().refine(
   (data) => {
-    // Validation croisée : si original_price et price sont définis, original_price >= price
+    // Validation flexible : original_price peut être >= ou <= price
     if (data.original_price !== undefined && data.price !== undefined) {
-      return data.original_price >= data.price;
+      return true; // Accepter les deux cas
     }
     return true;
   },
   {
-    message: 'Le prix original doit être supérieur ou égal au prix de vente',
+    message: 'Les prix sont invalides',
     path: ['original_price'],
   }
 );

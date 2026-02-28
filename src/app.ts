@@ -16,9 +16,12 @@ import adminSettingsRoutes from './api/v1/routes/adminSettingsRoutes';
 import userRoutes from './api/v1/routes/userRoutes';
 import clientRoutes from './api/v1/routes/clientRoutes';
 import campaignRoutes from './api/v1/routes/campaignRoutes';
+import paymentSettingsRoutes from './api/v1/routes/paymentSettingsRoutes';
 import analyticsRoutes from './api/v1/routes/analyticsRoutes';
 import promoCodeRoutes from './api/v1/routes/promoCodeRoutes';
 import notificationRoutes from './api/v1/routes/notificationRoutes';
+import cartRoutes from './api/v1/routes/cartRoutes';
+import wishlistRoutes from './api/v1/routes/wishlistRoutes';
 import { errorHandler } from './core/middlewares/errorHandler';
 import { cacheMiddleware, noCacheMiddleware } from './core/middlewares/cache';
 import { correlationMiddleware } from './core/utils/correlation';
@@ -133,9 +136,11 @@ const envOrigins = (process.env.CORS_ORIGINS || '')
 
 const localDevOrigins = [
   'http://localhost:3000',
+  'http://localhost:3001',
   'http://localhost:4173',
   'http://localhost:5173',
   'http://127.0.0.1:3000',
+  'http://127.0.0.1:3001',
   'http://127.0.0.1:4173',
   'http://127.0.0.1:5173',
 ];
@@ -245,6 +250,9 @@ app.use('/api/v1/search', searchRoutes);
 app.use('/api/v1/analytics', analyticsRoutes);
 app.use('/api/v1', promoCodeRoutes);
 app.use('/api/v1', notificationRoutes);
+app.use('/api/v1/cart', cartRoutes);
+app.use('/api/v1/wishlist', wishlistRoutes);
+app.use('/api/v1/payment-settings', paymentSettingsRoutes);
 
 // Error handling
 app.use(errorHandler);

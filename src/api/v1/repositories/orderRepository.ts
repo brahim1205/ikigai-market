@@ -306,7 +306,7 @@ export class OrderRepository {
           _sum: { total: true },
         }),
         this.prisma.order.count({ where: { ...dateFilter, status: 'pending' } }),
-        this.prisma.order.count({ where: { ...dateFilter, status: 'delivered' } }),
+        this.prisma.order.count({ where: { ...dateFilter, status: 'processing' } }),
         this.prisma.order.count({ where: { ...dateFilter, status: 'cancelled' } }),
         this.prisma.order.groupBy({
           by: ['status'],

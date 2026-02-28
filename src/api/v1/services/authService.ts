@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import { UserRepository } from '../repositories/userRepository';
 import { RefreshTokenRepository } from '../repositories/refreshTokenRepository';
 import { config } from '../../../core/config';
-import { AuthenticationError, NotFoundError, ValidationError } from '../../../core/errors/AppError';
+import { AuthenticationError, NotFoundError, ValidationError, AppError } from '../../../core/errors/AppError';
 import { ResponseCodes } from '../../../core/enums/responseCodes';
 import { RegisterInput, LoginInput, ForgotPasswordInput, ResetPasswordInput } from '../validators/authValidators';
 import { prisma } from '../../../core/prisma/client';
@@ -11,8 +11,85 @@ import { Encryption } from '../../../core/utils/encryption';
 import { AuditLogger } from '../../../core/utils/auditLogger';
 import crypto from 'crypto';
 
-// Store for verification codes (in production, use Redis or database)
-const verificationCodes = new Map<string, { code: string; expiresAt: Date }>();
+// Configuration for brute force protection
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+
+// Salt for code hashing - MUST be set in environment variables for production
+const getCodeSalt = (): string => {
+  const salt = process.env.PASSWORD_RESET_CODE_SALT;
+  if (!salt) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('PASSWORD_RESET_CODE_SALT must be set in production environment');
+    }
+    // Development fallback - should NOT be used in production
+    console.warn('WARNING: Using default salt for code hashing. Set PASSWORD_RESET_CODE_SALT in production.');
+    return 'ikigai-market-dev-salt-do-not-use-in-prod';
+  }
+  return salt;
+};
+
+// Helper function to hash verification codes with salt
+function hashCode(code: string, phone: string): string {
+  const salt = getCodeSalt();
+  return crypto.createHash('sha256').update(salt + code + phone).digest('hex');
+}
+
+// Helper function to verify code against hash (constant-time to prevent timing attacks)
+function verifyCodeHash(code: string, phone: string, hash: string): boolean {
+  // Validate hash format - SHA-256 produces 64 hex characters
+  if (!hash || hash.length !== 64 || !/^[a-f0-9]+$/i.test(hash)) {
+    // Invalid hash format - treat as mismatch (but still do constant-time operation)
+    console.error('Invalid hash format detected in verifyCodeHash');
+    const invalidHash = '0'.repeat(64);
+    const codeHash = hashCode(code, phone);
+    const buf1 = Buffer.from(codeHash, 'hex');
+    const buf2 = Buffer.from(invalidHash, 'hex');
+    const safeBuf1 = Buffer.alloc(32);
+    const safeBuf2 = Buffer.alloc(32);
+    buf1.copy(safeBuf1);
+    buf2.copy(safeBuf2);
+    return crypto.timingSafeEqual(safeBuf1, safeBuf2);
+  }
+  
+  const codeHash = hashCode(code, phone);
+  // Convert to buffers for timing-safe comparison
+  const buf1 = Buffer.from(codeHash, 'hex');
+  const buf2 = Buffer.from(hash, 'hex');
+  
+  // SHA-256 always produces 32 bytes (64 hex chars)
+  // If stored hash is invalid (wrong length), treat as mismatch but still do timing-safe compare
+  const expectedLength = 32; // SHA-256 output size
+  
+  // Create fixed-size buffers for constant-time comparison
+  const safeBuf1 = Buffer.alloc(expectedLength);
+  const safeBuf2 = Buffer.alloc(expectedLength);
+  
+  // Copy our hash (will be truncated if > 32 bytes, which shouldn't happen with SHA-256)
+  buf1.copy(safeBuf1);
+  // Copy stored hash (will be truncated if > 32 bytes, padded with zeros if < 32)
+  buf2.copy(safeBuf2);
+  
+  // Always do timing-safe comparison to prevent timing attacks
+  return crypto.timingSafeEqual(safeBuf1, safeBuf2);
+}
+
+// Cleanup function for old failed attempts - called by cron job only
+// Exported for use by cleanup script
+export async function cleanupOldAttempts(): Promise<void> {
+  try {
+    // Delete attempts that are older than the lockout duration
+    const cutoffDate = new Date(Date.now() - LOCKOUT_DURATION_MS * 2);
+    const result = await prisma.passwordResetAttempt.deleteMany({
+      where: {
+        lastAttempt: { lt: cutoffDate },
+      },
+    });
+    console.log(`[Cleanup] Deleted ${result.count} old password reset attempt(s)`);
+  } catch (error) {
+    console.error('Error cleaning up old password reset attempts:', error);
+  }
+}
 
 export class AuthService {
   private userRepository = new UserRepository();
@@ -244,27 +321,53 @@ export class AuthService {
     await this.refreshTokenRepository.deleteByUserId(userId);
   }
 
-  async forgotPassword(input: ForgotPasswordInput) {
+  async forgotPassword(input: ForgotPasswordInput & { ip?: string }) {
+    const clientIp = input.ip || 'unknown';
+    
     // Find user by phone
     const user = await this.userRepository.findByPhone(input.phone);
     
     // Always return success to prevent phone enumeration
     // But only send code if user exists
     if (user) {
-      // Generate 6-digit verification code
-      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      // Generate 6-digit secure verification code using crypto
+      const code = crypto.randomInt(100000, 999999).toString();
       
-      // Store code with 10 minute expiration
+      // Hash the code before storing in database (security best practice)
+      const codeHash = hashCode(code, input.phone);
+      
+      // Store code with 10 minute expiration in database
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-      verificationCodes.set(input.phone, { code, expiresAt });
       
-      // In production, send SMS here
-      // For now, log the code (remove in production)
-      console.log(`[SMS] Code de vérification pour ${input.phone}: ${code}`);
+      try {
+        // Supprimer les anciens codes non utilisés pour ce téléphone
+        await prisma.passwordResetCode.deleteMany({
+          where: {
+            phone: input.phone,
+            usedAt: null,
+          },
+        });
+        
+        // Créer le nouveau code (stocker uniquement le hash)
+        await prisma.passwordResetCode.create({
+          data: {
+            phone: input.phone,
+            codeHash,
+            expiresAt,
+          },
+        });
+      } catch (error) {
+        console.error('Erreur création code de réinitialisation:', error);
+        throw new AppError('Erreur de traitement. Réessayez plus tard.', ResponseCodes.INTERNAL_SERVER_ERROR);
+      }
       
-      // Audit log
+      // TODO: Implémenter l'envoi SMS via le provider (Twilio, etc.)
+      // En attendant, on pourrait utiliser un service de logging en production
+      // console.log(`[SMS] Code de vérification pour ${input.phone}: ${code}`);
+      
+      // Audit log avec l'IP du client
       AuditLogger.logSecurityIncident('PASSWORD_RESET_REQUESTED', 'low', {
-        ip: 'unknown',
+        ip: clientIp,
         userId: user.id,
         description: 'Demande de réinitialisation de mot de passe',
         metadata: { phone: input.phone },
@@ -275,7 +378,22 @@ export class AuthService {
     return { message: 'Si un compte existe avec ce numéro, un code de vérification sera envoyé' };
   }
 
-  async resetPassword(input: ResetPasswordInput) {
+  async resetPassword(input: ResetPasswordInput & { ip?: string }) {
+    const clientIp = input.ip || 'unknown';
+    
+    // Check for locked account due to too many failed attempts (from database)
+    const lockedAttempt = await prisma.passwordResetAttempt.findFirst({
+      where: {
+        phone: input.phone,
+        lockedUntil: { gt: new Date() },
+      },
+    });
+    
+    if (lockedAttempt) {
+      const remainingMinutes = Math.ceil((lockedAttempt.lockedUntil!.getTime() - Date.now()) / 60000);
+      throw new ValidationError(`Trop de tentatives incorrectes. Réessayez dans ${remainingMinutes} minute(s)`, []);
+    }
+    
     // Find user by phone
     const user = await this.userRepository.findByPhone(input.phone);
     
@@ -283,27 +401,95 @@ export class AuthService {
       throw new ValidationError('Utilisateur non trouvé', []);
     }
     
-    // Verify the code
-    const storedCode = verificationCodes.get(input.phone);
+    // Chercher le code de vérification valide en base de données
+    const storedCode = await prisma.passwordResetCode.findFirst({
+      where: {
+        phone: input.phone,
+        usedAt: null,
+        expiresAt: { gt: new Date() }, // Pas expiré
+      },
+      orderBy: { createdAt: 'desc' }, // Le plus récent
+    });
     
     if (!storedCode) {
       throw new ValidationError('Code de vérification invalide ou expiré', []);
     }
     
-    if (storedCode.expiresAt < new Date()) {
-      verificationCodes.delete(input.phone);
-      throw new ValidationError('Code de vérification expiré', []);
-    }
+    // Verify the code using hash comparison (constant-time to prevent timing attacks)
+    const isCodeValid = verifyCodeHash(input.verificationCode, input.phone, storedCode.codeHash);
     
-    if (storedCode.code !== input.verificationCode) {
-      // Increment failed attempts (in production, implement rate limiting)
+    if (!isCodeValid) {
+      // Track failed attempts in database for brute force protection
+      // Use upsert for atomic operation to avoid race conditions
+      const newCount = await prisma.passwordResetAttempt.upsert({
+        where: { phone: input.phone },
+        update: {
+          attempts: { increment: 1 },
+          ip: clientIp,
+          lastAttempt: new Date(),
+          lockedUntil: undefined, // Will be set below if needed
+        },
+        create: {
+          phone: input.phone,
+          ip: clientIp,
+          attempts: 1,
+          lockedUntil: null,
+          lastAttempt: new Date(),
+        },
+      });
+      
+      // Check if we need to lock the account
+      const attemptCount = newCount.attempts;
+      if (attemptCount >= MAX_FAILED_ATTEMPTS) {
+        // Update to lock the account
+        await prisma.passwordResetAttempt.update({
+          where: { phone: input.phone },
+          data: {
+            lockedUntil: new Date(Date.now() + LOCKOUT_DURATION_MS),
+          },
+        });
+        
+        AuditLogger.logSecurityIncident('PASSWORD_RESET_ACCOUNT_LOCKED', 'high', {
+          ip: clientIp,
+          userId: user.id,
+          description: 'Compte verrouillé après trop de tentatives de code',
+          metadata: { phone: input.phone, attempts: attemptCount },
+        });
+        throw new ValidationError('Trop de tentatives incorrectes. Compte verrouillé pour 15 minutes', []);
+      }
+      
       AuditLogger.logSecurityIncident('PASSWORD_RESET_INVALID_CODE', 'medium', {
-        ip: 'unknown',
+        ip: clientIp,
         userId: user.id,
         description: 'Code de vérification incorrect',
-        metadata: { phone: input.phone },
+        metadata: { phone: input.phone, attemptNumber: attemptCount },
       });
-      throw new ValidationError('Code de vérification incorrect', []);
+      
+      throw new ValidationError(`Code de vérification incorrect. Il vous reste ${MAX_FAILED_ATTEMPTS - attemptCount} tentatives`, []);
+    }
+    
+    // Reset failed attempts counter on successful verification (delete from database)
+    await prisma.passwordResetAttempt.deleteMany({
+      where: { phone: input.phone },
+    }).catch(() => { /* ignore if not found */ });
+    
+    // Audit log: code vérifié avec succès
+    AuditLogger.logSecurityIncident('PASSWORD_RESET_CODE_VERIFIED', 'low', {
+      ip: clientIp,
+      userId: user.id,
+      description: 'Code de vérification validé',
+      metadata: { phone: input.phone },
+    });
+    
+    // Marquer le code comme utilisé
+    try {
+      await prisma.passwordResetCode.update({
+        where: { id: storedCode.id },
+        data: { usedAt: new Date() },
+      });
+    } catch (error) {
+      console.error('Erreur mise à jour code utilisé:', error);
+      throw new AppError('Erreur de traitement', ResponseCodes.INTERNAL_SERVER_ERROR);
     }
     
     // Hash new password
@@ -315,12 +501,9 @@ export class AuthService {
     // Delete all refresh tokens (force logout all devices)
     await this.refreshTokenRepository.deleteByUserId(user.id);
     
-    // Delete used verification code
-    verificationCodes.delete(input.phone);
-    
     // Audit log
     AuditLogger.logSecurityIncident('PASSWORD_RESET_SUCCESS', 'low', {
-      ip: 'unknown',
+      ip: clientIp,
       userId: user.id,
       description: 'Mot de passe réinitialisé avec succès',
       metadata: { phone: input.phone },

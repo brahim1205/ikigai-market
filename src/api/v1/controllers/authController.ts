@@ -83,10 +83,7 @@ export class AuthController {
       // Set access token as httpOnly cookie (utile pour SSE sans token URL)
       res.cookie('accessToken', result.tokens.accessToken, this.getAccessCookieOptions());
 
-      // Remove refreshToken from response data
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const tokens = { accessToken: result.tokens.accessToken };
-
+      // Return both tokens in response for localStorage persistence
       res.json({
         success: true,
         code: ResponseCodes.AUTH_LOGIN_SUCCESS,
@@ -94,6 +91,7 @@ export class AuthController {
         data: {
           user: result.user,
           access_token: result.tokens.accessToken,
+          refresh_token: result.tokens.refreshToken,
         },
       });
     } catch (error) {
@@ -103,8 +101,11 @@ export class AuthController {
 
   refreshToken = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const refreshToken = req.cookies.refreshToken;
+      // Accepter refreshToken depuis les cookies OU depuis le body
+      let refreshToken = req.cookies.refreshToken;
+      if (!refreshToken && req.body?.refreshToken) {
+        refreshToken = req.body.refreshToken;
+      }
       if (!refreshToken) {
         throw new ValidationError('Refresh token manquant', []);
       }
@@ -117,10 +118,7 @@ export class AuthController {
       // Rotate access token cookie
       res.cookie('accessToken', result.tokens.accessToken, this.getAccessCookieOptions());
 
-      // Remove refreshToken from response data
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const tokens = { accessToken: result.tokens.accessToken };
-
+      // Return both tokens in response for localStorage persistence
       res.json({
         success: true,
         code: ResponseCodes.AUTH_REFRESH_SUCCESS,
@@ -128,6 +126,7 @@ export class AuthController {
         data: {
           user: result.user,
           access_token: result.tokens.accessToken,
+          refresh_token: result.tokens.refreshToken,
         },
       });
     } catch (error) {
@@ -161,7 +160,12 @@ export class AuthController {
   forgotPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const input = req.body as ForgotPasswordInput;
-      await this.authService.forgotPassword(input);
+      // Ajouter l'IP du client pour l'audit
+      const inputWithIp = {
+        ...input,
+        ip: req.ip || req.socket?.remoteAddress || 'unknown',
+      };
+      await this.authService.forgotPassword(inputWithIp);
 
       // Always return success to prevent phone enumeration
       res.json({
@@ -177,7 +181,12 @@ export class AuthController {
   resetPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const input = req.body as ResetPasswordInput;
-      await this.authService.resetPassword(input);
+      // Ajouter l'IP du client pour l'audit
+      const inputWithIp = {
+        ...input,
+        ip: req.ip || req.socket?.remoteAddress || 'unknown',
+      };
+      await this.authService.resetPassword(inputWithIp);
 
       res.json({
         success: true,

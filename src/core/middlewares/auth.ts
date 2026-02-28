@@ -22,9 +22,10 @@ export const authenticate = (req: Request, res: Response, next: NextFunction): v
     const bearerToken =
       authHeader && authHeader.startsWith('Bearer ') ? authHeader.substring(7) : null;
     const cookieToken = req.cookies?.accessToken;
-    // Priorité au header Authorization, fallback cookie HttpOnly
+    const queryToken = req.query?.token as string | undefined;
+    // Priorité au header Authorization, puis query param, puis cookie
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const token = bearerToken || cookieToken;
+    const token = bearerToken || queryToken || cookieToken;
 
     if (!token) {
       throw new AuthenticationError('Token manquant', ResponseCodes.UNAUTHORIZED);
@@ -49,7 +50,11 @@ export const authorize = (...roles: string[]) => {
       throw new AuthenticationError('Utilisateur non authentifié', ResponseCodes.UNAUTHORIZED);
     }
 
-    if (!roles.includes(req.user.role)) {
+    // Normaliser le rôle de l'utilisateur en minuscule pour la comparaison
+    const userRole = req.user.role.toLowerCase();
+    const normalizedRoles = roles.map((role) => role.toLowerCase());
+
+    if (!normalizedRoles.includes(userRole)) {
       throw new AuthenticationError(
         'Permissions insuffisantes',
         ResponseCodes.AUTH_INSUFFICIENT_PERMISSIONS
