@@ -1,4 +1,5 @@
 import CommonNavbar from '../../components/CommonNavbar';
+import PromotionBanner from '../../components/PromotionBanner';
 import PromotionCarousel from './components/PromotionCarousel';
 import Categories from './components/Categories';
 import DailyDeals from './components/DailyDeals';
@@ -38,9 +39,10 @@ export default function HomePage() {
       />
       
       <div className="min-h-screen bg-gray-50">
+        <PromotionBanner />
         <CommonNavbar cartItemsCount={getTotalItems()} />
 
-        <main className="pt-20 sm:pt-24 lg:pt-28">
+        <main className="pt-32 sm:pt-36 lg:pt-40">
           <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6">
             <PromotionCarousel />
             <Categories />

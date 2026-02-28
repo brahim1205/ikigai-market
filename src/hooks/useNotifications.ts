@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { apiRequest } from '../lib/apiClient';
 import { useAuthStore } from '../store/useAuthStore';
+import { API_CONFIG } from '../lib/apiConfig';
 
 export interface NotificationData {
   id: string;
@@ -40,11 +41,13 @@ const getSingletonEventSource = (onMessage?: (notification: NotificationData) =>
     sharedEventSource = null;
   }
 
-  const baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) || 
-                  (process.env?.VITE_API_BASE_URL as string) ||
-                  'https://api.ikigaimarketsn.com/api/v1';
-
-  const es = new EventSource(`${baseUrl}/admin/notifications/stream`, {
+  // Utiliser la configuration centralisée
+  const baseUrl = API_CONFIG.BASE_URL;
+  
+  // Get token from auth store
+  const token = useAuthStore.getState().accessToken;
+  
+  const es = new EventSource(`${baseUrl}/admin/notifications/stream?token=${token}`, {
     withCredentials: true,
   });
 

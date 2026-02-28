@@ -18,6 +18,7 @@ const PromotionsPage = lazy(() => import('../pages/promotions/page'));
 const CatalogPage = lazy(() => import('../pages/catalog/page'));
 const ContactPage = lazy(() => import('../pages/contact/page'));
 const OrderDetailsPage = lazy(() => import('../pages/order-details/page'));
+const OrderConfirmationPage = lazy(() => import('../pages/order-confirmation/page'));
 const AdminPage = lazy(() => import('../pages/admin/page'));
 const AdminSalesPage = lazy(() => import('../pages/admin/sales/page'));
 const AdminInboxPage = lazy(() => import('../pages/admin/inbox/page'));
@@ -100,6 +101,18 @@ const routes: RouteObject[] = [
     element: <OrderDetailsPage />,
   },
   {
+    path: '/order-confirmation/:orderId',
+    element: <ProtectedRoute requireAuth><OrderConfirmationPage /></ProtectedRoute>,
+  },
+  {
+    path: '/order-success/:orderId',
+    element: <ProtectedRoute requireAuth><OrderConfirmationPage /></ProtectedRoute>,
+  },
+  {
+    path: '/order-cancelled/:orderId',
+    element: <ProtectedRoute requireAuth><OrderConfirmationPage /></ProtectedRoute>,
+  },
+  {
     path: '/admin',
     element: <AdminLayoutWrapper />,
     children: [
@@ -146,6 +159,10 @@ const routes: RouteObject[] = [
       {
         path: 'settings',
         element: <AdminSettingsPage />,
+      },
+      {
+        path: 'orders/:id',
+        element: <OrderDetailsPage />,
       },
     ],
   },

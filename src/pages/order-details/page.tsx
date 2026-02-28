@@ -49,26 +49,35 @@ export default function OrderDetailsPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Détecter si on est en mode admin
+  const isAdminMode = window.location.pathname.startsWith('/admin');
+
   // Fonction pour gérer le menu (vide pour cette page)
   const handleMenuClick = () => {
     // Ne rien faire pour cette page
   };
 
   useEffect(() => {
-    if (!user) {
+    // En mode admin, ne pas exiger l'authentification utilisateur (déjà auth via AdminLayout)
+    if (!isAdminMode && !user) {
       navigate('/login');
       return;
     }
     loadOrderDetails();
-  }, [user, id]);
+  }, [user, id, navigate, isAdminMode]);
 
   const loadOrderDetails = async () => {
     if (!id) return;
 
     setLoading(true);
     try {
-      const token = useAuth.getState().accessToken;
+      // En mode admin, utiliser le token du store
+      let token = useAuth.getState().accessToken;
       if (!token) {
+        token = localStorage.getItem('token');
+      }
+      
+      if (!token && !isAdminMode) {
         navigate('/login');
         return;
       }
@@ -82,7 +91,7 @@ export default function OrderDetailsPage() {
       });
 
       if (!response.ok) {
-        if (response.status === 401) {
+        if (response.status === 401 && !isAdminMode) {
           navigate('/login');
           return;
         }
@@ -117,18 +126,24 @@ export default function OrderDetailsPage() {
 
   const getStatusLabel = (status: string) => {
     switch (status) {
-      case 'delivered':
-        return 'Livrée';
-      case 'shipped':
-        return 'Expédiée';
-      case 'processing':
-        return 'En traitement';
-      case 'pending':
-        return 'En attente';
-      case 'cancelled':
-        return 'Annulée';
-      default:
-        return status;
+      case 'pending': return 'En attente';
+      case 'processing': return 'En préparation';
+      case 'shipped': return 'Expédiée';
+      case 'delivered': return 'Livrée';
+      case 'cancelled': return 'Annulée';
+      default: return status;
+    }
+  };
+
+  const getPaymentStatusLabel = (status: string) => {
+    switch (status) {
+      case 'pending': return 'En attente';
+      case 'processing': return 'En cours';
+      case 'completed': return 'Payé';
+      case 'failed': return 'Échec';
+      case 'cancelled': return 'Annulé';
+      case 'refunded': return 'Remboursé';
+      default: return status;
     }
   };
 
@@ -146,7 +161,7 @@ export default function OrderDetailsPage() {
   if (loading) {
     return (
       <>
-        <Navbar onMenuClick={handleMenuClick} cartItemsCount={0} />
+        {!isAdminMode && <Navbar onMenuClick={handleMenuClick} cartItemsCount={0} />}
         <div className="min-h-screen bg-white pt-16 sm:pt-20 pb-16">
           <div className="max-w-4xl mx-auto px-4">
             <div className="flex items-center justify-center py-20">
@@ -154,7 +169,7 @@ export default function OrderDetailsPage() {
             </div>
           </div>
         </div>
-        <Footer />
+        {!isAdminMode && <Footer />}
       </>
     );
   }
@@ -162,38 +177,38 @@ export default function OrderDetailsPage() {
   if (!order) {
     return (
       <>
-        <Navbar onMenuClick={handleMenuClick} cartItemsCount={0} />
+        {!isAdminMode && <Navbar onMenuClick={handleMenuClick} cartItemsCount={0} />}
         <div className="min-h-screen bg-white pt-16 sm:pt-20 pb-16">
           <div className="max-w-4xl mx-auto px-4">
             <div className="text-center py-20">
               <p className="text-gray-600">Commande introuvable</p>
               <button
-                onClick={() => navigate('/account')}
+                onClick={() => navigate(isAdminMode ? '/admin/inbox' : '/account')}
                 className="mt-4 px-6 py-2 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors cursor-pointer whitespace-nowrap"
               >
-                Retour au compte
+                Retour {isAdminMode ? 'à la boîte de réception' : 'au compte'}
               </button>
             </div>
           </div>
         </div>
-        <Footer />
+        {!isAdminMode && <Footer />}
       </>
     );
   }
 
   return (
     <>
-      <Navbar onMenuClick={handleMenuClick} cartItemsCount={0} />
+      {!isAdminMode && <Navbar onMenuClick={handleMenuClick} cartItemsCount={0} />}
       <div className="min-h-screen bg-white pt-16 sm:pt-20 pb-16">
         <div className="max-w-4xl mx-auto px-4">
           {/* En-tête */}
           <div className="mb-8">
             <button
-              onClick={() => navigate('/account')}
+              onClick={() => navigate(isAdminMode ? '/admin/inbox' : '/account')}
               className="flex items-center text-gray-600 hover:text-[#FE7C04] transition-colors mb-4 cursor-pointer"
             >
               <i className="ri-arrow-left-line mr-2"></i>
-              Retour au compte
+              Retour {isAdminMode ? 'à la boîte de réception' : 'au compte'}
             </button>
             <div className="flex items-center justify-between">
               <div>
@@ -250,60 +265,81 @@ export default function OrderDetailsPage() {
 
           {/* Informations de livraison */}
           <div className="grid md:grid-cols-2 gap-6">
-            <div className="bg-white border border-gray-200 rounded-lg p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                <div className="w-8 h-8 flex items-center justify-center mr-2">
-                  <i className="ri-map-pin-line text-[#FE7C04] text-xl"></i>
-                </div>
-                Adresse de livraison
-              </h2>
-              <div className="space-y-2 text-sm text-gray-700">
-                <p className="font-medium">{order.user.full_name}</p>
-                {order.delivery_address && <p>{order.delivery_address}</p>}
-                {order.delivery_latitude && order.delivery_longitude && (
-                  <p className="flex items-center mt-2">
+            {order.delivery_address ? (
+              <div className="bg-white border border-gray-200 rounded-lg p-6">
+                <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                  <div className="w-8 h-8 flex items-center justify-center mr-2">
+                    <i className="ri-map-pin-line text-[#FE7C04] text-xl"></i>
+                  </div>
+                  Adresse de livraison
+                </h2>
+                <div className="space-y-2 text-sm text-gray-700">
+                  <p className="font-medium">{order.user.full_name}</p>
+                  {order.delivery_address && <p>{order.delivery_address}</p>}
+                  {order.delivery_latitude && order.delivery_longitude && (
+                    <p className="flex items-center mt-2">
+                      <div className="w-4 h-4 flex items-center justify-center mr-2">
+                        <i className="ri-map-pin-line text-[#FE7C04]"></i>
+                      </div>
+                      {order.delivery_latitude.toFixed(6)}, {order.delivery_longitude.toFixed(6)}
+                    </p>
+                  )}
+                  {order.delivery_notes && (
+                    <div className="mt-3 p-3 bg-gray-50 rounded-lg">
+                      <p className="text-xs text-gray-600 font-medium mb-1">Notes de livraison:</p>
+                      <p className="text-xs text-gray-700">{order.delivery_notes}</p>
+                    </div>
+                  )}
+                  <p className="flex items-center mt-3">
                     <div className="w-4 h-4 flex items-center justify-center mr-2">
-                      <i className="ri-map-pin-line text-[#FE7C04]"></i>
+                      <i className="ri-phone-line text-gray-600"></i>
                     </div>
-                    {order.delivery_latitude.toFixed(6)}, {order.delivery_longitude.toFixed(6)}
+                    {order.user.phone}
                   </p>
-                )}
-                {order.delivery_notes && (
-                  <div className="mt-3 p-3 bg-gray-50 rounded-lg">
-                    <p className="text-xs text-gray-600 font-medium mb-1">Notes de livraison:</p>
-                    <p className="text-xs text-gray-700">{order.delivery_notes}</p>
-                  </div>
-                )}
-                <p className="flex items-center mt-3">
-                  <div className="w-4 h-4 flex items-center justify-center mr-2">
-                    <i className="ri-phone-line text-gray-600"></i>
-                  </div>
-                  {order.user.phone}
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-white border border-gray-200 rounded-lg p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                <div className="w-8 h-8 flex items-center justify-center mr-2">
-                  <i className="ri-bank-card-line text-[#FE7C04] text-xl"></i>
                 </div>
-                Paiement
-              </h2>
-              <div className="space-y-2 text-sm text-gray-700">
-                <p><span className="font-medium">Méthode:</span> {getPaymentMethodLabel(order.payment_method)}</p>
-                <p><span className="font-medium">Statut:</span> {order.payment_status}</p>
-                <p><span className="font-medium">Montant:</span> {order.total.toLocaleString()} CFA</p>
-                <div className="mt-4 pt-4 border-t border-gray-200">
-                  <div className={`flex items-center ${order.payment_status === 'completed' ? 'text-green-600' : order.payment_status === 'pending' ? 'text-yellow-600' : 'text-red-600'}`}>
-                    <div className="w-5 h-5 flex items-center justify-center mr-2">
-                      <i className={`ri-${order.payment_status === 'completed' ? 'checkbox-circle-fill' : order.payment_status === 'pending' ? 'time-line' : 'error-warning-line'}`}></i>
-                    </div>
-                    {order.payment_status === 'completed' ? 'Paiement confirmé' :
-                     order.payment_status === 'pending' ? 'Paiement en attente' :
-                     order.payment_status === 'processing' ? 'Paiement en cours' :
-                     'Paiement échoué'}
+              </div>
+            ) : (
+              <div className="bg-white border border-gray-200 rounded-lg p-6">
+                <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                  <div className="w-8 h-8 flex items-center justify-center mr-2">
+                    <i className="ri-store-line text-[#FE7C04] text-xl"></i>
                   </div>
+                  Retrait en magasin
+                </h2>
+                <div className="space-y-2 text-sm text-gray-700">
+                  <p className="font-medium">{order.user.full_name}</p>
+                  <p className="flex items-center mt-3">
+                    <div className="w-4 h-4 flex items-center justify-center mr-2">
+                      <i className="ri-phone-line text-gray-600"></i>
+                    </div>
+                    {order.user.phone}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Paiement */}
+          <div className="bg-white border border-gray-200 rounded-lg p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+              <div className="w-8 h-8 flex items-center justify-center mr-2">
+                <i className="ri-bank-card-line text-[#FE7C04] text-xl"></i>
+              </div>
+              Paiement
+            </h2>
+            <div className="space-y-2 text-sm text-gray-700">
+              <p><span className="font-medium">Méthode:</span> {getPaymentMethodLabel(order.payment_method)}</p>
+              <p><span className="font-medium">Statut:</span> {getPaymentStatusLabel(order.payment_status)}</p>
+              <p><span className="font-medium">Montant:</span> {order.total.toLocaleString()} CFA</p>
+              <div className="mt-4 pt-4 border-t border-gray-200">
+                <div className={`flex items-center ${order.payment_status === 'completed' ? 'text-green-600' : order.payment_status === 'pending' ? 'text-yellow-600' : 'text-red-600'}`}>
+                  <div className="w-5 h-5 flex items-center justify-center mr-2">
+                    <i className={`ri-${order.payment_status === 'completed' ? 'checkbox-circle-fill' : order.payment_status === 'pending' ? 'time-line' : 'error-warning-line'}`}></i>
+                  </div>
+                  {order.payment_status === 'completed' ? 'Paiement confirmé' :
+                   order.payment_status === 'pending' ? 'Paiement en attente' :
+                   order.payment_status === 'processing' ? 'Paiement en cours' :
+                   'Paiement échoué'}
                 </div>
               </div>
             </div>
@@ -332,7 +368,7 @@ export default function OrderDetailsPage() {
           </div>
         </div>
       </div>
-      <Footer />
+      {!isAdminMode && <Footer />}
     </>
   );
 }

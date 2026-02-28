@@ -130,6 +130,7 @@ export default function AdminCatalogPage() {
       setCategoriesLoading(true);
       const response = await apiRequest('/categories');
       // Debug log
+      console.log('[DEBUG] Categories response:', response);
       setDbCategories(response.data || []);
     } catch (err) {
       // Error silently ignored
@@ -377,8 +378,11 @@ export default function AdminCatalogPage() {
     }
   };
 
-  // Gestion du formulaire produit
   const handleProductInputChange = (field: string, value: string | boolean | number) => {
+    // Debug log for category changes
+    if (field === 'category_id') {
+      console.log('[DEBUG] handleProductInputChange category_id:', value, typeof value);
+    }
     setProductFormData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -387,14 +391,26 @@ export default function AdminCatalogPage() {
     setProductsLoading(true);
 
     try {
+      // DEBUG: Log form data
+      console.log('[DEBUG] Product form data:', JSON.stringify(productFormData, null, 2));
       if (editingProduct) {
         // Update existing product - use JSON
+        // Fonction pour parser les nombres au format français (virgule comme séparateur décimal)
+        const parseFrenchNumber = (value: string | number | undefined): number | undefined => {
+          if (value === undefined || value === null || value === '') return undefined;
+          if (typeof value === 'number') return value;
+          // Remplacer la virgule par un point pour supporter le format français
+          const normalized = value.toString().replace(',', '.');
+          const parsed = Number.parseFloat(normalized);
+          return isNaN(parsed) ? undefined : parsed;
+        };
+        
         const productData = {
           name: productFormData.name,
           description: productFormData.description || undefined,
-          price: Number.parseFloat(productFormData.price),
-          original_price: productFormData.original_price ? Number.parseFloat(productFormData.original_price) : undefined,
-          discount: productFormData.discount ? Number.parseFloat(productFormData.discount) : undefined,
+          price: parseFrenchNumber(productFormData.price),
+          original_price: parseFrenchNumber(productFormData.original_price),
+          discount: parseFrenchNumber(productFormData.discount),
           category_id: productFormData.category_id ? Number.parseInt(productFormData.category_id) : undefined,
           unit: productFormData.unit,
           stock: Number.parseInt(productFormData.stock),
@@ -410,16 +426,36 @@ export default function AdminCatalogPage() {
         setShowSuccessDialog(true);
       } else {
         // Create new product - use FormData for images
+        
+        // Validate category_id - must be a number, not a string name
+        if (productFormData.category_id && isNaN(Number(productFormData.category_id))) {
+          throw new Error('Catégorie invalide. Veuillez sélectionner une catégorie dans la liste déroulante.');
+        }
+        
         const formData = new FormData();
         formData.append('name', productFormData.name);
         if (productFormData.description) formData.append('description', productFormData.description);
         formData.append('price', productFormData.price);
         if (productFormData.original_price) formData.append('original_price', productFormData.original_price);
         if (productFormData.discount) formData.append('discount', productFormData.discount);
-        if (productFormData.category_id) formData.append('category_id', productFormData.category_id);
+        if (productFormData.category_id) {
+          // Validate that category_id is a number, not a string name
+          const catId = productFormData.category_id;
+          if (isNaN(Number(catId))) {
+            console.error('[DEBUG] Invalid category_id - is not a number:', catId);
+            throw new Error('ID de catégorie invalide. Veuillez sélectionner une catégorie dans la liste.');
+          }
+          formData.append('category_id', catId);
+        }
         formData.append('unit', productFormData.unit);
         formData.append('stock', productFormData.stock);
         formData.append('is_active', productFormData.is_active.toString());
+
+        // DEBUG: Log FormData entries
+        console.log('[DEBUG] FormData entries:');
+        for (const [key, value] of formData.entries()) {
+          console.log(`  ${key}:`, value);
+        }
 
         // Add images
         productFormData.images.forEach((file) => {
@@ -437,9 +473,26 @@ export default function AdminCatalogPage() {
           body: formData,
         });
 
+        // DEBUG: Log response status and body
+        console.log('[DEBUG] Response status:', response.status);
+        const responseData = await response.json().catch(() => ({}));
+        console.log('[DEBUG] Response data full:', JSON.stringify(responseData, null, 2));
+
         if (!response.ok) {
-          const error = await response.json().catch(() => ({ message: 'Erreur réseau' }));
-          throw new Error(error.message || `Erreur ${response.status}`);
+          const error = await response.json().catch(() => ({ message: 'Erreur réseau', details: {} }));
+          // DEBUG: Log full error
+          console.log('[DEBUG] Error response:', error);
+          
+          // Format error message for display
+          let errorMessage = error.message || `Erreur ${response.status}`;
+          if (error.details && typeof error.details === 'object') {
+            const detailsList = Object.entries(error.details)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
+              .join('\n');
+            errorMessage = `${errorMessage}\n\n${detailsList}`;
+          }
+          
+          throw new Error(errorMessage);
         }
 
         setSuccessTitle('Produit créé');
@@ -455,8 +508,17 @@ export default function AdminCatalogPage() {
       resetProductForm();
     } catch (err: any) {
       // Error silently ignored;
+      console.error('[DEBUG] Caught error:', err);
+      const errorDetails = err?.details ? JSON.stringify(err.details, null, 2) : '';
+      let fullMessage = err.message || 'Une erreur s\'est produite lors de l\'enregistrement.';
+      
+      // Check if error message already contains details
+      if (!fullMessage.includes('\n\n') && errorDetails) {
+        fullMessage += '\n\n' + errorDetails;
+      }
+      
       setErrorTitle('Erreur d\'enregistrement');
-      setErrorMessage(err.message || 'Une erreur s\'est produite lors de l\'enregistrement.');
+      setErrorMessage(fullMessage);
       setShowErrorDialog(true);
     } finally {
       setProductsLoading(false);
@@ -959,7 +1021,7 @@ export default function AdminCatalogPage() {
                   item.stock === 0 ? 'text-red-600' :
                   item.stock <= 10 ? 'text-yellow-600' : 'text-green-600'
                 }`}>
-                  {item.stock} {item.unit}
+                  {item.stock}
                 </span>
               )},
               { key: 'status', header: 'Statut', render: (_: any, item: any) => (
@@ -1015,7 +1077,7 @@ export default function AdminCatalogPage() {
                       <span className={`${product.is_active ? 'text-green-600' : 'text-red-600'} font-medium`}>
                         {product.is_active ? 'Actif' : 'Inactif'}
                       </span>
-                      <span className="text-gray-500">Stock: {product.stock}</span>
+                      <span className="text-gray-500">{product.stock}</span>
                     </div>
                     <button
                       onClick={() => handleEditProduct(product)}
@@ -1144,7 +1206,7 @@ export default function AdminCatalogPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Prix original (FCFA)</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Prix barré (FCFA) - Laissez vide si pas de remise</label>
                       <input
                         type="number"
                         step="0.01"
@@ -1179,7 +1241,10 @@ export default function AdminCatalogPage() {
                       <label className="block text-sm font-medium text-gray-700 mb-2">Catégorie</label>
                       <select
                         value={productFormData.category_id}
-                        onChange={(e) => handleProductInputChange('category_id', e.target.value)}
+                        onChange={(e) => {
+                          console.log('[DEBUG] Category onChange:', e.target.value);
+                          handleProductInputChange('category_id', e.target.value);
+                        }}
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm cursor-pointer"
                         disabled={categoriesLoading}
                       >
@@ -1187,8 +1252,8 @@ export default function AdminCatalogPage() {
                           {categoriesLoading ? 'Chargement des catégories...' : 'Sélectionner une catégorie'}
                         </option>
                         {dbCategories.map(cat => (
-                          <option key={cat.id} value={cat.id}>
-                            {cat.name}
+                          <option key={cat.id} value={cat.id} data-testid={`category-option-${cat.id}`}>
+                            {cat.name} (id: {cat.id})
                           </option>
                         ))}
                       </select>

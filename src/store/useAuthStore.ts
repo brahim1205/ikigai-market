@@ -31,6 +31,8 @@ interface AuthState {
   user: User | null;
   /** Access Token (en mémoire) */
   accessToken: string | null;
+  /** Refresh Token (pour le renouvellement) */
+  refreshToken: string | null;
   /** Indicateur de chargement pour les opérations async */
   loading: boolean;
   /** Indicateur d'initialisation du store */
@@ -46,7 +48,7 @@ interface AuthState {
   /** Définit l'utilisateur dans le store */
   setUser: (user: User | null) => void;
   /** Définit les tokens */
-  setTokens: (accessToken: string | null) => void;
+  setTokens: (accessToken: string | null, refreshToken?: string | null) => void;
   /** Définit l'état de chargement */
   setLoading: (loading: boolean) => void;
   /** Définit l'état d'initialisation */
@@ -85,6 +87,7 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       user: null,
       accessToken: null,
+      refreshToken: null,
       loading: false,
       initialized: false,
       autoRefreshInterval: null,
@@ -93,7 +96,7 @@ export const useAuthStore = create<AuthState>()(
       blockedUntil: 0,
 
       setUser: (user) => set({ user }),
-      setTokens: (accessToken) => set({ accessToken }),
+      setTokens: (accessToken: string | null, refreshToken?: string | null) => set({ accessToken, refreshToken: refreshToken || null }),
       setLoading: (loading) => set({ loading }),
       setInitialized: (initialized) => set({ initialized }),
       setAutoRefreshInterval: (interval) => set({ autoRefreshInterval: interval }),
@@ -139,7 +142,8 @@ export const useAuthStore = create<AuthState>()(
 
           set({
             user: loginData.user,
-            accessToken: loginData.tokens.accessToken
+            accessToken: loginData.tokens.accessToken,
+            refreshToken: loginData.tokens.refreshToken || null
           });
 
           // Démarrer le renouvellement automatique des tokens
@@ -215,7 +219,8 @@ export const useAuthStore = create<AuthState>()(
 
           set({
             user: null,
-            accessToken: null
+            accessToken: null,
+            refreshToken: null,
           });
           set({ loading: false });
         }
@@ -250,7 +255,8 @@ export const useAuthStore = create<AuthState>()(
         try {
           const tokens = await getAuthService().refreshToken();
           set({
-            accessToken: tokens.accessToken
+            accessToken: tokens.accessToken,
+            refreshToken: tokens.refreshToken || get().refreshToken,
           });
           return { error: null };
         } catch (error: any) {
@@ -337,6 +343,8 @@ export const useAuthStore = create<AuthState>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         user: state.user,
+        accessToken: state.accessToken,
+        refreshToken: state.refreshToken,
       }),
     }
   )
@@ -358,12 +366,13 @@ export function initializeAuth() {
       // Récupérer l'utilisateur du localStorage (persisté par Zustand)
       const state = useAuthStore.getState();
 
-      if (state.user) {
-        // Utilisateur persisté: restaurer un access token frais via cookie HttpOnly
+      if (state.user && state.accessToken) {
+        // Utilisateur et token persistés: restaurer un access token frais via cookie HttpOnly
         const { error } = await refreshAccessToken();
         if (error) {
-          setUser(null);
-          setTokens(null);
+          // Si le refresh échoue mais qu'on a un access token valide, on reste connecté
+          // Le token sera utilisé tel quel pour les requêtes
+          console.log('Refresh échoué mais token existant, utilisateur reste connecté');
         } else {
           startAutoRefresh();
         }

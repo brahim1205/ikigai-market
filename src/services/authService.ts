@@ -1,4 +1,5 @@
 // Types pour les réponses API backend
+import { API_CONFIG } from '../lib/apiConfig';
 export interface ApiResponse<T = any> {
   success: boolean;
   code: number;
@@ -23,6 +24,7 @@ export interface RegisterRequest {
 export interface AuthTokens {
   accessToken?: string;
   access_token?: string;
+  refreshToken?: string;
 }
 
 export interface User {
@@ -70,12 +72,8 @@ class AuthService {
     getRefreshToken: () => string | null,
     refreshAccessToken: () => Promise<{ error: ApiError | null }>
   ) {
-    // Utiliser la variable d'environnement pour l'URL de base
-    // Support pour les environnements Vite et Node.js (pour les scripts de build)
-    // Le backend tourne sur le port 3001 par défaut
-    this.baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) ||
-                   (process.env?.VITE_API_BASE_URL as string) ||
-                   'https://api.ikigaimarketsn.com/api/v1';
+    // Utiliser la configuration centralisée
+    this.baseUrl = API_CONFIG.BASE_URL;
     this.getAccessToken = getAccessToken;
     this.getRefreshToken = getRefreshToken;
     this.refreshAccessToken = refreshAccessToken;
@@ -177,7 +175,7 @@ class AuthService {
 
   // Login
   async login(credentials: LoginRequest): Promise<LoginResponse> {
-    const response = await this.request<{ user: User; access_token: string }>('/auth/login', {
+    const response = await this.request<{ user: User; access_token: string; refresh_token: string }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
@@ -192,6 +190,7 @@ class AuthService {
       user: data.user,
       tokens: {
         accessToken: data['access_token'],
+        refreshToken: data['refresh_token'],
       },
     };
   }
@@ -228,8 +227,11 @@ class AuthService {
 
   // Refresh token
   async refreshToken(): Promise<AuthTokens> {
-    const response = await this.request<{ user: User; access_token: string }>('/auth/refresh', {
+    const refreshToken = this.getRefreshToken?.();
+    
+    const response = await this.request<{ user: User; access_token: string; refresh_token: string }>('/auth/refresh', {
       method: 'POST',
+      body: refreshToken ? JSON.stringify({ refreshToken }) : undefined,
     });
 
     if (!response.data) {
@@ -240,6 +242,7 @@ class AuthService {
     const data = response.data;
     return {
       accessToken: data['access_token'],
+      refreshToken: data['refresh_token'],
     };
   }
 

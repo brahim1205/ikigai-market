@@ -59,6 +59,9 @@ export default function AdminSettingsPage() {
     stripeEnabled: true,
     paypalEnabled: false,
     bankTransferEnabled: true,
+    cashEnabled: true,
+    orangeMoneyEnabled: true,
+    waveEnabled: true,
     stripePublicKey: '',
     stripeSecretKey: '',
     paypalClientId: ''
@@ -675,6 +678,78 @@ export default function AdminSettingsPage() {
                         className="sr-only peer"
                       />
                       <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Espèces */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-yellow-500 rounded-lg flex items-center justify-center">
+                        <i className="ri-money-dollar-circle-line text-white"></i>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold text-gray-800">Espèces</h4>
+                        <p className="text-sm text-gray-600">Paiement à la livraison</p>
+                      </div>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={paymentSettings.cashEnabled}
+                        onChange={(e) => handlePaymentChange('cashEnabled', e.target.checked)}
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-yellow-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-yellow-500"></div>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Orange Money */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center">
+                        <i className="ri-mobile-line text-white"></i>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold text-gray-800">Orange Money</h4>
+                        <p className="text-sm text-gray-600">Paiement mobile Orange</p>
+                      </div>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={paymentSettings.orangeMoneyEnabled}
+                        onChange={(e) => handlePaymentChange('orangeMoneyEnabled', e.target.checked)}
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-orange-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-500"></div>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Wave */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-purple-500 rounded-lg flex items-center justify-center">
+                        <i className="ri-pay-fill text-white"></i>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold text-gray-800">Wave</h4>
+                        <p className="text-sm text-gray-600">Paiement mobile Wave</p>
+                      </div>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={paymentSettings.waveEnabled}
+                        onChange={(e) => handlePaymentChange('waveEnabled', e.target.checked)}
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-500"></div>
                     </label>
                   </div>
                 </div>

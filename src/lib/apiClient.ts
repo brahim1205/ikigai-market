@@ -1,7 +1,10 @@
 import { ApiError } from '../services/authService';
 import { useAuthStore } from '../store/useAuthStore';
+import { API_CONFIG } from './apiConfig';
 
-interface RequestOptions extends RequestInit {
+export { ApiError }; // Export ApiError for use in components
+
+export interface RequestOptions extends RequestInit {
   timeout?: number; // Timeout en millisecondes, défaut 10000ms
   skipAuth?: boolean; // Skip automatic token refresh for this request
 }
@@ -10,13 +13,8 @@ interface RequestOptions extends RequestInit {
 let isRefreshing = false;
 let refreshPromise: Promise<any> | null = null;
 
-function resolveApiBaseUrl(): string {
-  const envBaseUrl =
-    (import.meta.env?.VITE_API_BASE_URL as string) || (process.env?.VITE_API_BASE_URL as string);
-  if (envBaseUrl) return envBaseUrl;
-
-  return 'https://api.ikigaimarketsn.com/api/v1';
-}
+// Utiliser la configuration centralisée
+const resolveApiBaseUrl = () => API_CONFIG.BASE_URL;
 
 export async function apiRequest<T>(
   url: string,

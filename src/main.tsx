@@ -49,7 +49,7 @@ function AppWithProviders() {
   useEffect(() => {
     initializeAuthService(
       () => useAuthStore.getState().accessToken,
-      () => null,
+      () => useAuthStore.getState().refreshToken,
       () => useAuthStore.getState().refreshAccessToken()
     )
 

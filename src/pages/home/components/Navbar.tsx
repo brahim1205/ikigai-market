@@ -1,7 +1,9 @@
 
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import SearchModal from '../../../components/SearchModal';
 import { Menu, Search, Heart, ShoppingCart, User } from 'lucide-react';
+import { useAuthStore } from '../../../store/useAuthStore';
 
 interface NavbarProps {
   onMenuClick: () => void;
@@ -81,14 +83,14 @@ export default function Navbar({ onMenuClick, cartItemsCount }: NavbarProps) {
                 )}
               </a>
 
-              {/* Compte */}
-              <a
-                href="/account"
+              {/* Compte - utilise Link pour navigation côté client */}
+              <Link
+                to="/account"
                 className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
                 aria-label="Mon compte"
               >
                 <User className="text-xl sm:text-2xl text-gray-700" />
-              </a>
+              </Link>
             </div>
           </div>
         </div>

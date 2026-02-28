@@ -14,11 +14,48 @@ export default function CheckoutPage() {
   const { user } = useAuthStore();
   const { showError } = usePopup();
 
-  const [cartItemsCount] = useState(3);
-  const [paymentMethod, setPaymentMethod] = useState('orange_money');
+  // Get cart items count from store - use dynamic value instead of hardcoded
+  const { getTotalItems } = useCartStore();
+  const cartItemsCount = getTotalItems();
+  const [paymentMethod, setPaymentMethod] = useState('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [orderId, setOrderId] = useState<string | null>(null);
+
+  // Méthodes de paiement chargées depuis les paramètres admin
+  const [paymentMethods, setPaymentMethods] = useState<Array<{
+    id: string;
+    name: string;
+    description: string;
+    icon: string;
+    image?: string;
+  }>>([]);
+
+  // Charger les méthodes de paiement depuis l'API
+  useEffect(() => {
+    const fetchPaymentMethods = async () => {
+      try {
+        const response: any = await apiRequest('/payment-settings', { skipAuth: true });
+        if (response?.data?.methods) {
+          setPaymentMethods(response.data.methods);
+          // Sélectionner la première méthode par défaut
+          if (response.data.methods.length > 0) {
+            setPaymentMethod(response.data.methods[0].id);
+          }
+        }
+      } catch (error) {
+        console.error('Erreur chargement méthodes paiement:', error);
+        // Fallback: méthodes par défaut
+        setPaymentMethods([
+          { id: 'orange_money', name: 'Orange Money', description: 'Paiement mobile sécurisé', icon: 'ri-mobile-line', image: '/images/om.png' },
+          { id: 'wave', name: 'Wave', description: 'Paiement mobile instantané', icon: 'ri-pay-fill', image: '/images/wave.png' }
+        ]);
+        setPaymentMethod('orange_money');
+      }
+    };
+
+    fetchPaymentMethods();
+  }, []);
 
   const [formData, setFormData] = useState({
     deliveryOption: false,
@@ -180,6 +217,12 @@ export default function CheckoutPage() {
       return;
     }
 
+    // Vérifier la méthode de paiement pour livraison à domicile
+    if (formData.deliveryOption && !paymentMethod) {
+      showError('Paiement requis', 'Veuillez sélectionner une méthode de paiement.');
+      return;
+    }
+
     // Vérifier que l'utilisateur est connecté
     if (!user) {
       navigate('/login');
@@ -210,6 +253,14 @@ export default function CheckoutPage() {
       const createdOrderId = orderResponse.data.id;
       setOrderId(createdOrderId);
 
+      // Pour retrait en magasin - pas de paiement en ligne nécessaire
+      if (!formData.deliveryOption) {
+        // Confirmer la commande sans paiement en ligne
+        clearCart();
+        navigate(`/order-confirmation/${createdOrderId}`);
+        return;
+      }
+
       // Initialiser le paiement avec apiRequest (gère automatiquement le refresh des tokens)
       const paymentResponse: any = await apiRequest('/payments/initialize', {
         method: 'POST',
@@ -223,9 +274,9 @@ export default function CheckoutPage() {
       if (paymentResponse.data.payment_url) {
         window.location.href = paymentResponse.data.payment_url;
       } else {
-        // Pour paiement à la livraison
+        // Pour paiement à la livraison - redirection vers page de confirmation
         clearCart();
-        setShowSuccessModal(true);
+        navigate(`/order-confirmation/${createdOrderId}`);
       }
     } catch (error: any) {
       showError('Erreur', error.message || 'Une erreur est survenue lors de la création de la commande');
@@ -419,7 +470,8 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                {/* Méthode de paiement */}
+                {/* Méthode de paiement - Afficher seulement si livraison à domicile est sélectionnée */}
+                {formData.deliveryOption ? (
                 <div className="bg-white rounded-xl shadow-md p-6">
                   <div className="flex items-center gap-3 mb-6">
                     <div className="w-10 h-10 bg-[#FEF1E1] rounded-full flex items-center justify-center">
@@ -491,6 +543,16 @@ export default function CheckoutPage() {
 
                   </div>
                 </div>
+                ) : (
+                  <div className="bg-gray-50 rounded-xl p-6 text-center">
+                    <div className="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <i className="ri-lock-line text-xl text-gray-400"></i>
+                    </div>
+                    <p className="text-gray-500 text-sm">
+                      Sélectionnez d'abord la livraison à domicile pour voir les méthodes de paiement
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Résumé de la commande */}

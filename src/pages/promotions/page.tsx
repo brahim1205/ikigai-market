@@ -409,19 +409,20 @@ export default function Promotions() {
                           </div>
 
                           {/* Stock - Admin uniquement */}
-                          {user && user.role === 'ADMIN' && (
-                            <div className="flex items-center gap-1 mb-2 sm:mb-3">
-                              <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2">
-                                <div
-                                  className="bg-[#FE7C04] h-1.5 sm:h-2 rounded-full transition-all duration-300"
-                                  style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }}
-                                ></div>
-                              </div>
-                              <span className="text-[10px] sm:text-xs text-gray-600 whitespace-nowrap">
-                                {product.stock} restants
-                              </span>
-                            </div>
-                          )}
+                          {/* Désactivé: ne pas afficher le stock aux clients */}
+                          {/* {user && user.role === 'ADMIN' && ( */}
+                          {/* <div className="flex items-center gap-1 mb-2 sm:mb-3"> */}
+                          {/*   <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2"> */}
+                          {/*     <div */}
+                          {/*       className="bg-[#FE7C04] h-1.5 sm:h-2 rounded-full transition-all duration-300" */}
+                          {/*       style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }} */}
+                          {/*     ></div> */}
+                          {/*   </div> */}
+                          {/*   <span className="text-[10px] sm:text-xs text-gray-600 whitespace-nowrap"> */}
+                          {/*     {product.stock} restants */}
+                          {/*   </span> */}
+                          {/* </div> */}
+                          {/* )} */}
                         </div>
                       </a>
 

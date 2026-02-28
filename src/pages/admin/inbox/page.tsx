@@ -160,6 +160,32 @@ export default function AdminInboxPage() {
     }
   };
 
+  // Fonction pour valider un paiement en attente
+  const validatePayment = async (orderId: string) => {
+    try {
+      const token = useAuth.getState().accessToken;
+      if (!token) return;
+
+      const response = await fetch(`${API_BASE}/orders/${orderId}/payment-status`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ payment_status: 'completed' }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Erreur lors de la validation du paiement');
+      }
+
+      setOrders(prev => prev.map(order => (order.id === orderId ? { ...order, payment_status: 'completed' } : order)));
+      showSuccess('Paiement validé', `Le paiement de la commande ${orderId} a été confirmé`);
+    } catch (err: any) {
+      showError('Erreur', err.message || 'Une erreur est survenue');
+    }
+  };
+
   const filteredOrders = orders.filter((order) => {
     const matchesSearch =
       order.id.toString().includes(searchQuery) ||
@@ -336,7 +362,11 @@ export default function AdminInboxPage() {
               {
                 key: 'actions',
                 header: '',
-                render: (_: any, item: any) => (
+                render: (_: any, item: any) => {
+                  const order = paginatedOrders.find(o => o.id === item.id);
+                  const isPaymentPending = order?.payment_status !== 'Payé';
+                  
+                  return (
                   <div className="relative">
                     <button
                       onClick={() => setOpenMenuId(openMenuId === item.id ? null : item.id)}
@@ -355,6 +385,18 @@ export default function AdminInboxPage() {
                         <i className="ri-eye-line text-blue-600"></i>
                         Voir détails
                       </button>
+                      {isPaymentPending && (
+                        <button
+                          onClick={() => {
+                            validatePayment(item.id);
+                            setOpenMenuId(null);
+                          }}
+                          className="w-full px-4 py-2 text-left text-sm text-green-700 hover:bg-green-50 flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                        >
+                          <i className="ri-check-line text-green-600"></i>
+                          Valider paiement
+                        </button>
+                      )}
                       {statusOptions.slice(1).map(status => (
                         <button
                           key={status}
@@ -370,7 +412,7 @@ export default function AdminInboxPage() {
                       ))}
                     </div>
                   </div>
-                )
+                )}
               }
             ]}
             data={paginatedOrders.map(order => ({
@@ -382,7 +424,7 @@ export default function AdminInboxPage() {
               payment_status: order.payment_status,
               actions: null
             }))}
-            onRowClick={(row) => navigate(`/order/${row.id}`)}
+            onRowClick={(row) => navigate(`/admin/orders/${row.id}`)}
           />
         )}
       </div>

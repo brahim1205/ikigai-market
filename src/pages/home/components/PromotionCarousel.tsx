@@ -81,25 +81,8 @@ function campaignToSlide(campaign: PublicCampaign): Slide {
 
 export default function PromotionCarousel() {
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [promotions, setPromotions] = useState<Slide[]>(fallbackPromotions);
-
-  useEffect(() => {
-    const loadHomeCampaigns = async () => {
-      try {
-        const response: any = await apiRequest('/campaigns/public/home?limit=6', { skipAuth: true });
-        const campaigns = response?.data?.campaigns;
-
-        if (Array.isArray(campaigns) && campaigns.length > 0) {
-          setPromotions(campaigns.map(campaignToSlide));
-        }
-      } catch (error) {
-        // Fallback conservé en cas d'erreur API
-        console.warn('PromotionCarousel: impossible de charger les campagnes home', error);
-      }
-    };
-
-    loadHomeCampaigns();
-  }, []);
+  // Toujours utiliser le contenu par défaut (pas les campagnes marketing)
+  const promotions = fallbackPromotions;
 
   useEffect(() => {
     if (promotions.length <= 1) return;

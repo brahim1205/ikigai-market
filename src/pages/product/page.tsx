@@ -459,7 +459,7 @@ export default function ProductPage() {
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Stock disponible</span>
-                    <span className="font-semibold text-green-600">{product.stock} unités</span>
+                    <span className="font-semibold text-green-600">{product.stock}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Catégorie</span>

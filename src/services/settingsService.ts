@@ -1,4 +1,5 @@
 // Types pour les réponses API backend des paramètres
+import { API_CONFIG } from '../lib/apiConfig';
 export interface StoreSettings {
   store_name: string;
   store_email: string;
@@ -130,11 +131,8 @@ class SettingsService {
     getRefreshToken: () => string | null,
     refreshAccessToken: () => Promise<{ error: ApiError | null }>
   ) {
-    // Utiliser la configuration d'environnement pour l'URL de base
-    // Support pour les environnements Vite et Node.js (pour les scripts de build)
-    this.baseUrl = (import.meta.env?.VITE_API_BASE_URL as string) ||
-                   (process.env?.VITE_API_BASE_URL as string) ||
-                   'https://api.ikigaimarketsn.com/api/v1';
+    // Utiliser la configuration centralisée
+    this.baseUrl = API_CONFIG.BASE_URL;
     this.getAccessToken = getAccessToken;
     this.getRefreshToken = getRefreshToken;
     this.refreshAccessToken = refreshAccessToken;

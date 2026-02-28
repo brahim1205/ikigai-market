@@ -94,6 +94,8 @@ export default function AdminPaymentsPage() {
 
       const payload = await response.json();
       const orders = Array.isArray(payload.data) ? payload.data : [];
+      
+      // Afficher toutes les commandes (y compris retraits en magasin)
       const paymentRows: Payment[] = orders.map((order: any) => ({
         id: String(order.payment_reference || order.transaction_id || order.id),
         order_id: String(order.id),
@@ -137,6 +139,43 @@ export default function AdminPaymentsPage() {
       case 'Espèces': return 'ri-money-euro-circle-line';
       case 'Virement bancaire': return 'ri-bank-line';
       default: return 'ri-money-dollar-circle-line';
+    }
+  };
+
+  // Fonction pour valider un paiement en attente
+  const validatePayment = async (orderId: string) => {
+    try {
+      // Essayer d'abord avec le token du store, puis localStorage
+      let token = useAuth.getState().accessToken;
+      if (!token) {
+        token = localStorage.getItem('token');
+      }
+      
+      if (!token) {
+        showError('Erreur', 'Vous devez être connecté');
+        return;
+      }
+
+      const response = await fetch(`${API_BASE}/orders/${orderId}/payment-status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ payment_status: 'completed' })
+      });
+      
+      if (response.ok) {
+        // Recharger les paiements
+        loadPayments();
+      } else if (response.status === 401) {
+        showError('Erreur', 'Session expirée. Veuillez vous reconnecter.');
+      } else {
+        showError('Erreur', 'Impossible de valider le paiement');
+      }
+    } catch (err) {
+      console.error('Erreur validation paiement:', err);
+      showError('Erreur', 'Impossible de valider le paiement');
     }
   };
 
@@ -289,16 +328,34 @@ export default function AdminPaymentsPage() {
                   </span>
                 )
               },
-              { key: 'transaction_id', header: 'Transaction' }
+              {
+                key: 'actions',
+                header: 'Actions',
+                render: (_: any, row: any) => {
+                  // Le statut est directement dans la row
+                  if (row.status === 'En attente') {
+                    return (
+                      <button
+                        onClick={() => validatePayment(row.order_id)}
+                        className="px-3 py-1 bg-green-600 text-white text-xs rounded-lg hover:bg-green-700 transition-colors flex items-center gap-1"
+                      >
+                        <i className="ri-check-line"></i>
+                        Valider
+                      </button>
+                    );
+                  }
+                  return null;
+                }
+              }
             ]}
             data={filteredPayments.map(payment => ({
               id: payment.id,
+              order_id: payment.order_id,
               created_at: new Date(payment.created_at).toLocaleDateString('fr-FR'),
               customer_name: payment.customer_name,
               method: payment.method,
               amount: `${payment.amount.toFixed(2)} FCFA`,
-              status: payment.status,
-              transaction_id: payment.transaction_id || '-'
+              status: payment.status
             }))}
           />
         )}

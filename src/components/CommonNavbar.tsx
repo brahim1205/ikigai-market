@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Menu,
@@ -50,7 +51,7 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
 
   return (
     <>
-      <nav className="fixed top-0 left-0 right-0 bg-white shadow-md z-40">
+      <nav className="fixed top-12 sm:top-14 left-0 right-0 bg-white shadow-md z-40">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
           <div className="flex items-center justify-between h-20 sm:h-24 lg:h-28">
             {/* Menu burger - Visible sur mobile et tablette */}
@@ -141,13 +142,13 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
               </a>
 
               {/* Compte */}
-              <a
-                href="/account"
+              <Link
+                to="/account"
                 className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
                 aria-label={t('navigation.account')}
               >
                 <User size={20} className="sm:w-6 sm:h-6 text-gray-700" />
-              </a>
+              </Link>
 
               {/* Contact */}
               <a

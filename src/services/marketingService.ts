@@ -1,4 +1,5 @@
 // Types pour les réponses API backend du marketing
+import { API_CONFIG } from '../lib/apiConfig';
 export interface Campaign {
   id: string;
   name: string;
@@ -104,11 +105,8 @@ export class ApiError extends Error {
 }
 
 function resolveApiBaseUrl(): string {
-  const envBaseUrl =
-    (import.meta.env?.VITE_API_BASE_URL as string) || (process.env?.VITE_API_BASE_URL as string);
-  if (envBaseUrl) return envBaseUrl;
-
-  return 'https://api.ikigaimarketsn.com/api/v1';
+  // Utiliser la configuration centralisée
+  return API_CONFIG.BASE_URL;
 }
 
 // Service de gestion du marketing
