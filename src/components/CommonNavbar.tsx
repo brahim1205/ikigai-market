@@ -51,7 +51,7 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
 
   return (
     <>
-      <nav className="fixed top-12 sm:top-14 left-0 right-0 bg-white shadow-md z-40">
+      <nav className="fixed top-0 left-0 right-0 bg-white shadow-md z-40">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
           <div className="flex items-center justify-between h-20 sm:h-24 lg:h-28">
             {/* Menu burger - Visible sur mobile et tablette */}
