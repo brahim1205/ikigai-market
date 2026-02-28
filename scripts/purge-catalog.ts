@@ -23,9 +23,6 @@ async function purgeCatalog() {
     const deletedWishlists = await tx.wishlist.deleteMany({
       where: { product_id: { in: ids } },
     });
-    const deletedWishlistItems = await tx.wishlistItem.deleteMany({
-      where: { product_id: { in: ids } },
-    });
     const deletedCartItems = await tx.cartItem.deleteMany({
       where: { product_id: { in: ids } },
     });
@@ -48,7 +45,6 @@ async function purgeCatalog() {
     return {
       deletedReviews: deletedReviews.count,
       deletedWishlists: deletedWishlists.count,
-      deletedWishlistItems: deletedWishlistItems.count,
       deletedCartItems: deletedCartItems.count,
       deletedOrderItems: deletedOrderItems.count,
       deletedImages: deletedImages.count,
@@ -60,7 +56,6 @@ async function purgeCatalog() {
   console.log('✅ Purge terminée');
   console.log(`- Avis supprimés: ${result.deletedReviews}`);
   console.log(`- Wishlists supprimées: ${result.deletedWishlists}`);
-  console.log(`- Wishlist items supprimés: ${result.deletedWishlistItems}`);
   console.log(`- Panier items supprimés: ${result.deletedCartItems}`);
   console.log(`- Order items supprimés: ${result.deletedOrderItems}`);
   console.log(`- Images produits supprimées: ${result.deletedImages}`);
