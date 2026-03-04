@@ -45,6 +45,46 @@ const iconComponents: Record<string, React.ComponentType<{ className?: string }>
   'FruitsDeMer': PawPrint,
 };
 
+// Mapping inverse des icônes Remix vers les noms français
+// Le backend convertit les noms français en icônes Remix lors de la création
+const remixToFrenchIcon: Record<string, string> = {
+  'ri-shopping-basket-line': 'Panier',
+  'ri-carrot-line': 'Carotte',
+  'ri-cake-3-line': 'Gateau',
+  'ri-goblet-line': 'Vin',
+  'ri-restaurant-line': 'Ustensiles',
+  'ri-cup-line': 'Cafe',
+  'ri-fridge-line': 'Refrigerateur',
+  'ri-heart-pulse-line': 'Sante',
+  'ri-apple-line': 'Pomme',
+  'ri-leaf-line': 'Feuille',
+  'ri-beer-line': 'Biere',
+  'ri-bread-line': 'Pain',
+  'ri-shrimp-line': 'Crevettes',
+  'ri-soup-line': 'Soupe',
+  'ri-bird-line': 'Poulet',
+  'ri-footprint-line': 'Poisson',
+  'ri-drop-line': 'Lait',
+  'ri-cheese-line': 'Fromage',
+  'ri-egg-line': 'Oeuf',
+  'ri-cookie-line': 'Biscuit',
+  'ri-pizza-line': 'Pizza',
+  'ri-sandwich-line': 'Sandwich',
+  'ri-delete-bin-line': 'Poubelle',
+  'ri-fire-line': 'Piment',
+  'ri-seedling-line': 'Epice',
+  'ri-plant-line': 'Feuille',
+};
+
+// Fonction pour convertir une icône Remix en nom français
+const getFrenchIconName = (iconName: string): string => {
+  if (remixToFrenchIcon[iconName]) {
+    return remixToFrenchIcon[iconName];
+  }
+  // Si c'est déjà un nom français ou invalide, retourner tel quel
+  return iconName;
+};
+
 // Fonction pour rendre une icône
 const renderIcon = (iconName: string, className: string = '') => {
   const IconComponent = iconComponents[iconName];
@@ -269,14 +309,16 @@ export default function CategoriesPage() {
   const handleEditCategory = (category: Category) => {
     setEditingCategory(category);
     setSlugManuallyModified(true);
+    // Convertir l'icône Remix en nom français pour l'affichage dans le formulaire
+    const frenchIcon = getFrenchIconName(category.icon || 'Panier');
     setFormData({
       name: category.name,
       slug: category.slug || '',
-      description: '',
-      icon: category.icon || 'Panier',
+      description: category.description || '',
+      icon: frenchIcon,
       color: category.color || 'from-orange-500 to-orange-600',
-      parent_id: '',
-      display_order: '0',
+      parent_id: category.parent_id?.toString() || '',
+      display_order: category.display_order?.toString() || '0',
       is_active: category.is_active ?? true
     });
     setShowCategoryModal(true);

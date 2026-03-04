@@ -33,7 +33,9 @@ import {
 } from 'lucide-react';
 
 // Mapping des icônes Lucide React (noms en français sans accents)
+// et aussi les icônes Remix qui sont stockées dans la base de données
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+  // Noms français
   'Panier': ShoppingBasket,
   'Carotte': Carrot,
   'Gateau': Cake,
@@ -63,6 +65,32 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   'Piment': Flame,
   'Epice': Sprout,
   'FruitsDeMer': PawPrint,
+  // Icônes Remix (converties par le backend)
+  'ri-shopping-basket-line': ShoppingBasket,
+  'ri-carrot-line': Carrot,
+  'ri-cake-3-line': Cake,
+  'ri-goblet-line': Wine,
+  'ri-restaurant-line': Utensils,
+  'ri-cup-line': Coffee,
+  'ri-fridge-line': Refrigerator,
+  'ri-heart-pulse-line': HeartPulse,
+  'ri-apple-line': Apple,
+  'ri-leaf-line': Leaf,
+  'ri-beer-line': Beer,
+  'ri-bread-line': ChefHat,
+  'ri-shrimp-line': PawPrint,
+  'ri-soup-line': Soup,
+  'ri-bird-line': Drumstick,
+  'ri-footprint-line': Fish,
+  'ri-drop-line': Milk,
+  'ri-cheese-line': Circle,
+  'ri-egg-line': Egg,
+  'ri-cookie-line': Cookie,
+  'ri-pizza-line': Pizza,
+  'ri-delete-bin-line': Trash2,
+  'ri-fire-line': Flame,
+  'ri-seedling-line': Sprout,
+  'ri-plant-line': Leaf,
 };
 
 export default function Categories() {
