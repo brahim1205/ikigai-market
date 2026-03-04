@@ -138,6 +138,7 @@ const envOrigins = (process.env.CORS_ORIGINS || '')
 const additionalProductionOrigins = [
   'https://api.ikigaimarketsn.com',
   'https://www.ikigaimarketsn.com',
+  'https://ikigaimarketsn.com', // Frontend sans www
 ];
 
 const localDevOrigins = [
