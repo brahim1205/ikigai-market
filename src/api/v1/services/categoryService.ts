@@ -219,6 +219,9 @@ export class CategoryService {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const category = await this.categoryRepository.update(id, data);
 
+    // Invalider le cache des catégories
+    await this.invalidateCategoryCache();
+
     return successResponse(category, generateCategoryLinks(category));
   }
 
