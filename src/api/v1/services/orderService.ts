@@ -15,8 +15,8 @@ import { DELIVERY_PRICING, DEFAULT_DELIVERY_FEE, ORDER_CONFIG } from '../../../c
 
 export interface CreateOrderData {
   user_id: string;
-  payment_method: string;
-  delivery_option: boolean;
+  payment_method?: string;
+  delivery_option?: boolean;
   delivery_latitude?: number;
   delivery_longitude?: number;
   delivery_address?: string;
@@ -172,7 +172,7 @@ export class OrderService {
     const order = await this.orderRepository.create({
       user_id: data.user_id,
       total: finalTotal,
-      payment_method: data.payment_method,
+      payment_method: data.payment_method || 'cash_on_delivery',
       delivery_fee: deliveryFee,
       delivery_latitude: data.delivery_option ? data.delivery_latitude : undefined,
       delivery_longitude: data.delivery_option ? data.delivery_longitude : undefined,

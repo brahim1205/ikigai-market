@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { OrderService } from '../services/orderService';
+import { OrderService, CreateOrderData } from '../services/orderService';
 import { AppError } from '../../../core/errors/AppError';
 import { ResponseCodes } from '../../../core/enums/responseCodes';
 import {
@@ -142,14 +142,18 @@ export class OrderController {
       const cartItems = req.body.cart_items || [];
 
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const promoCode = req.body.promo_code || null;
+
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const orderData = {
         user_id: userId,
         payment_method: validationResult.data.payment_method,
         delivery_option: validationResult.data.delivery_option,
-        delivery_address: validationResult.data.delivery_address,
-        delivery_notes: validationResult.data.delivery_notes,
+        delivery_address: validationResult.data.delivery_address || '',
+        delivery_notes: validationResult.data.delivery_notes || '',
+        promo_code: promoCode,
         cart_items: cartItems,
-      };
+      } as CreateOrderData;
 
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const result = await this.orderService.createOrder(orderData);

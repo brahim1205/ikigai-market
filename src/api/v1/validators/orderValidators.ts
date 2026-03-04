@@ -35,23 +35,26 @@ function calculateDeliveryPrice(address: string): number {
 }
 
 // Schéma pour créer une commande
+// Note: On utilise .passthrough() pour autoriser les champs supplémentaires comme promo_code
 export const createOrderSchema = z
   .object({
-    payment_method: z.enum(['orange_money', 'wave', 'cash_on_delivery']),
-    delivery_option: z.boolean(),
+    payment_method: z.enum(['orange_money', 'wave', 'cash_on_delivery']).optional(),
+    delivery_option: z.boolean().optional().default(false),
     delivery_address: z.string().max(255).optional(),
     delivery_notes: z.string().max(500).optional(),
+    promo_code: z.string().optional(),
     cart_items: z
       .array(
         z.object({
-          product_id: z.number().int().positive(),
+          product_id: z.union([z.number(), z.string()]).transform(val => Number(val)),
           product_name: z.string().min(1),
-          product_price: z.number().positive(),
-          quantity: z.number().int().positive(),
+          product_price: z.union([z.number(), z.string()]).transform(val => Number(val)),
+          quantity: z.union([z.number(), z.string()]).transform(val => Number(val)),
         })
       )
       .min(1, 'Au moins un article est requis'),
   })
+  .passthrough()
   .refine(
     (data) => {
       // Si livraison choisie, adresse requise
