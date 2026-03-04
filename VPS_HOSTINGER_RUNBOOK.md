@@ -19,7 +19,7 @@ Backend (`IKIGA-Market-BACKEND/.env`):
 - `PORT=3001`
 - `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `ENCRYPTION_KEY` obligatoires
 - `FRONTEND_URL=https://ikigaimarketsn.com`
-- `CORS_ORIGINS=https://ikigaimarketsn.com,https://www.ikigaimarketsn.com`
+- `CORS_ORIGINS=https://ikigaimarketsn.com,https://www.ikigaimarketsn.com,https://api.ikigaimarketsn.com`
 - `TRUST_PROXY=1`
 - Remplacer toutes les valeurs placeholder `your_*` avant go-live (Cloudinary/PayTech/Sentry)
 

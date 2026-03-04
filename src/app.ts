@@ -134,6 +134,12 @@ const envOrigins = (process.env.CORS_ORIGINS || '')
   .map((item) => item.trim())
   .filter(Boolean);
 
+// Additional production origins that should always be allowed
+const additionalProductionOrigins = [
+  'https://api.ikigaimarketsn.com',
+  'https://www.ikigaimarketsn.com',
+];
+
 const localDevOrigins = [
   'http://localhost:3000',
   'http://localhost:3001',
@@ -146,7 +152,11 @@ const localDevOrigins = [
 ];
 
 const allowedOrigins = new Set(
-  [config.frontendUrl, ...envOrigins, ...(isProduction ? [] : localDevOrigins)].filter(Boolean)
+  [
+    config.frontendUrl,
+    ...envOrigins,
+    ...(isProduction ? additionalProductionOrigins : localDevOrigins),
+  ].filter(Boolean)
 );
 
 app.use(
