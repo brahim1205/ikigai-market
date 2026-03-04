@@ -47,9 +47,7 @@ const getSingletonEventSource = (onMessage?: (notification: NotificationData) =>
   // Get token from auth store
   const token = useAuthStore.getState().accessToken;
   
-  const es = new EventSource(`${baseUrl}/admin/notifications/stream?token=${token}`, {
-    withCredentials: true,
-  });
+  const es = new EventSource(`${baseUrl}/admin/notifications/stream?token=${token}`);
 
   es.onopen = () => {
     sharedIsConnected = true;
