@@ -22,7 +22,7 @@ export default function Cart() {
   const subtotal = getSubtotal();
   const discount = appliedPromo ? appliedPromo.discount_amount : 0;
   const subtotalAfterDiscount = subtotal - discount;
-  const deliveryFee = 1990; // Frais de livraison fixes
+  const deliveryFee = 0; // Frais de livraison fixes
   const total = subtotalAfterDiscount + deliveryFee;
 
   const handleApplyPromo = async () => {

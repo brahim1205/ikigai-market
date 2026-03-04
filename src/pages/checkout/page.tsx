@@ -104,7 +104,7 @@ export default function CheckoutPage() {
   const subtotalWithDelivery = subtotal + deliveryFee;
   const discountAmount = appliedPromoCode?.discount_amount || 0;
   const total = subtotalWithDelivery - discountAmount;
-  const minimumOrder = 1000; // Minimum 1000 FCFA
+  const minimumOrder = 500; // Minimum 1000 FCFA
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({
@@ -236,16 +236,16 @@ export default function CheckoutPage() {
       const orderResponse: any = await apiRequest('/orders', {
         method: 'POST',
         body: JSON.stringify({
-          payment_method: paymentMethod,
-          delivery_option: formData.deliveryOption,
-          delivery_address: formData.deliveryAddress,
-          delivery_notes: formData.deliveryNotes,
-          promo_code: appliedPromoCode?.code,
-          cart_items: cart.map(item => ({
-            product_id: item.product_id,
-            product_name: item.product_name,
-            product_price: item.product_price,
-            quantity: item.quantity
+          payment_method: paymentMethod || 'cash_on_delivery',
+          delivery_option: formData.deliveryOption === true,
+          delivery_address: formData.deliveryAddress || '',
+          delivery_notes: formData.deliveryNotes || '',
+          promo_code: appliedPromoCode?.code || null,
+          cart_items: (cart || []).map((item: any) => ({
+            product_id: Number(item.product_id),
+            product_name: String(item.product_name),
+            product_price: Number(item.product_price),
+            quantity: Number(item.quantity)
           }))
         })
       });
