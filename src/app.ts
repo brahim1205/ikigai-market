@@ -152,6 +152,28 @@ const localDevOrigins = [
   'http://127.0.0.1:5173',
 ];
 
+// Allow local network IPs (192.168.x.x, 10.x.x.x, 172.16-31.x.x)
+const isLocalNetworkOrigin = (origin: string): boolean => {
+  try {
+    const url = new URL(origin);
+    const hostname = url.hostname;
+    // Check if it's a local network IP
+    if (hostname.startsWith('192.168.')) return true;
+    if (hostname.startsWith('10.')) return true;
+    // Check 172.16-31.x.x range
+    if (hostname.startsWith('172.')) {
+      const parts = hostname.split('.');
+      const secondOctet = parseInt(parts[1], 10);
+      if (!isNaN(secondOctet) && secondOctet >= 16 && secondOctet <= 31) {
+        return true;
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+};
+
 const allowedOrigins = new Set(
   [
     config.frontendUrl,
@@ -169,6 +191,12 @@ app.use(
       if (allowedOrigins.has(origin)) {
         return callback(null, true);
       }
+
+      // Allow local network origins (192.168.x.x, 10.x.x.x, 172.16-31.x.x)
+      if (isLocalNetworkOrigin(origin)) {
+        return callback(null, true);
+      }
+
       return callback(new Error('Not allowed by CORS'));
     },
     credentials: true,
