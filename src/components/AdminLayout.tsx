@@ -1,9 +1,9 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/useAuthStore';
-import { useErrorToast } from './ui/Toast';
+import { useErrorToast, useSuccessToast, useWarningToast } from './ui/Toast';
 import NotificationBell from './NotificationBell';
-import { useNotifications } from '@/hooks/useNotifications';
+import { useNotifications, NotificationData } from '@/hooks/useNotifications';
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -33,8 +33,34 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
   const navigate = useNavigate();
   const { user, signOut } = useAuthStore();
   const showErrorToast = useErrorToast();
+  const showSuccessToast = useSuccessToast();
+  const showWarningToast = useWarningToast();
   const { notifications } = useNotifications();
   const unreadCount = notifications.filter(n => !n.read).length;
+  const previousNotificationsRef = useRef<NotificationData[]>([]);
+
+  // Afficher un toast automatique quand une nouvelle commande arrive
+  useEffect(() => {
+    const currentNotificationIds = notifications.map(n => n.id);
+    const previousNotificationIds = previousNotificationsRef.current.map(n => n.id);
+
+    // Trouver les nouvelles notifications (pas dans les précédentes)
+    const newNotifications = notifications.filter(
+      n => !previousNotificationIds.includes(n.id)
+    );
+
+    // Afficher un toast pour chaque nouvelle notification de commande
+    newNotifications.forEach(notification => {
+      if (notification.type === 'order') {
+        showWarningToast(`🛒 ${notification.message}`);
+      } else if (notification.type === 'payment') {
+        showSuccessToast(`💰 ${notification.message}`);
+      }
+    });
+
+    // Mettre à jour la référence
+    previousNotificationsRef.current = notifications;
+  }, [notifications, showSuccessToast, showWarningToast]);
 
 
   const isActive = (path: string) => {

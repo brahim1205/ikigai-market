@@ -232,15 +232,18 @@ export default function CheckoutPage() {
     setIsLoading(true);
 
     try {
+      // Pour retrait en magasin, utiliser cash_on_delivery par défaut
+      const effectivePaymentMethod = !formData.deliveryOption ? 'cash_on_delivery' : (paymentMethod || 'cash_on_delivery');
+      
       // Créer la commande avec apiRequest (gère automatiquement le refresh des tokens)
       const orderResponse: any = await apiRequest('/orders', {
         method: 'POST',
         body: JSON.stringify({
-          payment_method: paymentMethod || 'cash_on_delivery',
+          payment_method: effectivePaymentMethod,
           delivery_option: formData.deliveryOption === true,
           delivery_address: formData.deliveryAddress || '',
           delivery_notes: formData.deliveryNotes || '',
-          promo_code: appliedPromoCode?.code || null,
+          promo_code: appliedPromoCode?.code || undefined,
           cart_items: (cart || []).map((item: any) => ({
             product_id: Number(item.product_id),
             product_name: String(item.product_name),
