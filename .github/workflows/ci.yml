@@ -26,6 +26,11 @@ jobs:
 
       redis:
         image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
         ports:
           - 6379:6379
 
@@ -57,10 +62,14 @@ jobs:
       env:
         DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test_db
         REDIS_URL: redis://localhost:6379
-        JWT_ACCESS_SECRET: test_access_secret
-        JWT_REFRESH_SECRET: test_refresh_secret
+        JWT_ACCESS_SECRET: test_access_secret_256_bit_key_for_testing_purposes_only_32chars
+        JWT_REFRESH_SECRET: test_refresh_secret_256_bit_key_for_testing_purposes_only_32chars
         ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+        PORT: 4000
         NODE_ENV: test
+        CLOUDINARY_CLOUD_NAME: test_cloud
+        CLOUDINARY_API_KEY: test_key
+        CLOUDINARY_API_SECRET: test_secret
 
     - name: Generate coverage report
       run: |
@@ -71,9 +80,11 @@ jobs:
         fi
 
     - name: Upload coverage to Codecov
-      uses: codecov/codecov-action@v3
+      uses: codecov/codecov-action@v4
       with:
         file: ./coverage/lcov.info
+        flags: unittests
+        name: ikigai-market-backend
 
   security-audit:
     runs-on: ubuntu-latest
@@ -112,7 +123,7 @@ jobs:
           cd /home/cherif/Bureau/Bakary/IKIGA-Market-BACKEND
           git pull origin develop
           npm run build
-          pm2 restart all
+          pm2 restart ikigai-market-staging || pm2 start dist/server.js --name ikigai-market-staging
           nginx -s reload
 
   deploy-production:
@@ -134,5 +145,5 @@ jobs:
           cd /home/cherif/Bureau/Bakary/IKIGA-Market-BACKEND
           git pull origin main
           npm run build
-          pm2 restart all
+          pm2 restart ikigai-market || pm2 start dist/server.js --name ikigai-market
           nginx -s reload
