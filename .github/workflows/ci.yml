@@ -35,6 +35,18 @@ jobs:
         ports:
           - 6379:6379
 
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test_db
+      REDIS_URL: redis://localhost:6379
+      JWT_ACCESS_SECRET: test_access_secret_256_bit_key_for_testing_purposes_only_32chars
+      JWT_REFRESH_SECRET: test_refresh_secret_256_bit_key_for_testing_purposes_only_32chars
+      ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      PORT: 4000
+      NODE_ENV: test
+      CLOUDINARY_CLOUD_NAME: test_cloud
+      CLOUDINARY_API_KEY: test_key
+      CLOUDINARY_API_SECRET: test_secret
+
     steps:
     - uses: actions/checkout@v4
 
@@ -52,8 +64,6 @@ jobs:
 
     - name: Setup database schema
       run: npx prisma db push --skip-generate
-      env:
-        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test_db
 
     - name: Run linter
       run: npm run lint
@@ -68,17 +78,6 @@ jobs:
         else
           echo "No test script configured, skipping tests"
         fi
-      env:
-        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test_db
-        REDIS_URL: redis://localhost:6379
-        JWT_ACCESS_SECRET: test_access_secret_256_bit_key_for_testing_purposes_only_32chars
-        JWT_REFRESH_SECRET: test_refresh_secret_256_bit_key_for_testing_purposes_only_32chars
-        ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-        PORT: 4000
-        NODE_ENV: test
-        CLOUDINARY_CLOUD_NAME: test_cloud
-        CLOUDINARY_API_KEY: test_key
-        CLOUDINARY_API_SECRET: test_secret
 
     - name: Generate coverage report
       run: |
