@@ -43,6 +43,29 @@ router.get('/my-orders', orderController.getMyOrders);
 
 /**
  * @swagger
+ * /api/v1/orders/{id}:
+ *   get:
+ *     summary: Récupérer une commande par ID (propriétaire)
+ *     tags: [Commandes]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Détails de la commande
+ *       404:
+ *         description: Commande non trouvée
+ */
+// Route pour récupérer une commande par ID (utilisateur connecté - propre commande)
+router.get('/:id', orderController.getOrderById);
+
+/**
+ * @swagger
  * /api/v1/orders:
  *   post:
  *     summary: Créer une nouvelle commande

@@ -102,9 +102,24 @@ export class OrderController {
         throw new AppError('ID de commande requis', ResponseCodes.BAD_REQUEST, 400);
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const result = await this.orderService.getOrderById(id);
-      res.json(result);
+      // Get user from auth middleware
+      const user = (req as any).user;
+      const userId = user?.id;
+      const userRole = user?.role;
+
+      // Get the order first
+      const order = await this.orderService.getOrderById(id);
+
+      // If user is not admin, verify they own the order
+      if (userRole !== 'admin' && order.data?.user_id !== userId) {
+        throw new AppError(
+          'Vous n\'êtes pas autorisé à voir cette commande',
+          ResponseCodes.FORBIDDEN,
+          403
+        );
+      }
+
+      res.json(order);
     } catch (error) {
       this.handleError(error, res);
     }
@@ -120,6 +135,8 @@ export class OrderController {
       const validationResult = createOrderSchema.safeParse(req.body);
 
       if (!validationResult.success) {
+        console.error('Order validation errors:', JSON.stringify(validationResult.error.issues, null, 2));
+        console.error('Request body:', JSON.stringify(req.body, null, 2));
         const errors: Record<string, string[]> = {};
         validationResult.error.issues.forEach((err) => {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
