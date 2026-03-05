@@ -1,7 +1,7 @@
 module.exports = {
   apps: [
     {
-      name: 'ikigai-backend',
+      name: 'ikigai-market',
       cwd: __dirname,
       script: 'dist/server.js',
       instances: 1,
@@ -12,7 +12,7 @@ module.exports = {
       max_memory_restart: '500M',
       env_production: {
         NODE_ENV: 'production',
-        PORT: '3001',
+        PORT: '4000',
       },
     },
   ],
