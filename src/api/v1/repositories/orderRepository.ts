@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, Order, OrderItem } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import { prisma } from '../../../core/prisma/client';
 
