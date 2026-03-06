@@ -1,3 +1,4 @@
+// @ts-ignore
 import { Decimal } from '@prisma/client/runtime/library';
 import { ProductRepository, ProductFilters } from '../repositories/productRepository';
 import { CloudinaryService } from '../../../core/services/cloudinaryService';

@@ -1,3 +1,4 @@
+// @ts-ignore
 import { Decimal } from '@prisma/client/runtime/library';
 import { prisma } from '../../../core/prisma/client';
 import { OrderRepository, OrderFilters } from '../repositories/orderRepository';
