@@ -296,7 +296,7 @@ export default function CategoriesPage() {
       name: '',
       slug: '',
       description: '',
-      icon: 'Panier',
+      icon: 'Carotte',
       color: 'from-orange-500 to-orange-600',
       parent_id: '',
       display_order: '0',
