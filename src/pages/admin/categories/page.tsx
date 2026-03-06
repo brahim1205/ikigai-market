@@ -487,9 +487,9 @@ export default function CategoriesPage() {
       header: 'Icône',
       render: (_: any, category: Category) => (
         <div className="flex items-center gap-3">
-          {renderIcon(category.icon || 'Panier', 'w-8 h-8 text-gray-600')}
+          {renderIcon(getFrenchIconName(category.icon) || 'Panier', 'w-8 h-8 text-gray-600')}
           <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${category.color || 'from-orange-500 to-orange-600'} flex items-center justify-center`}>
-            {renderIcon(category.icon || 'Panier', 'w-5 h-5 text-white')}
+            {renderIcon(getFrenchIconName(category.icon) || 'Panier', 'w-5 h-5 text-white')}
           </div>
         </div>
       )
