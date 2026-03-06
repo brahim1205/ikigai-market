@@ -16,9 +16,6 @@ async function cleanDatabase() {
     console.log('Suppression des listes de souhaits...');
     await prisma.wishlist.deleteMany();
 
-    console.log('Suppression des éléments de liste de souhaits...');
-    await prisma.wishlistItem.deleteMany();
-
     console.log('Suppression des éléments du panier...');
     await prisma.cartItem.deleteMany();
 
