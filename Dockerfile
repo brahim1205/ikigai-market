@@ -9,7 +9,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install ALL deps (including dev)
-RUN npm ci --ignore-scripts
+RUN npm install --ignore-scripts
 
 # Copy Prisma schema
 COPY prisma ./prisma/
@@ -35,7 +35,7 @@ ENV NODE_ENV=production
 
 # Copy only production deps
 COPY package*.json ./
-RUN npm ci --omit=dev --ignore-scripts
+RUN npm install --omit=dev --ignore-scripts
 
 # Generate Prisma client after schema is available
 COPY prisma ./prisma/
