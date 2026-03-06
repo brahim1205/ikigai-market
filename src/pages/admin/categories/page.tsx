@@ -169,7 +169,6 @@ export default function CategoriesPage() {
   };
 
   const iconOptions = [
-    { value: 'Panier', label: 'Panier', icon: ShoppingBasket },
     { value: 'Carotte', label: 'Carotte', icon: Carrot },
     { value: 'Gateau', label: 'Gateau', icon: Cake },
     { value: 'Vin', label: 'Vin', icon: Wine },
@@ -387,6 +386,8 @@ export default function CategoriesPage() {
         display_order: parseInt(formData.display_order),
         is_active: formData.is_active
       };
+
+      console.log('🔍 Données catégorie:', JSON.stringify(data, null, 2));
 
       if (editingCategory) {
         const updateData: UpdateCategoryRequest = data;
@@ -748,20 +749,6 @@ export default function CategoriesPage() {
                 </div>
               </div>
 
-              {/* Description */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Description de la catégorie
-                </label>
-                <textarea
-                  value={formData.description}
-                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                  rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
-                  placeholder="Décrivez le contenu de cette catégorie, ses avantages, les produits qu'elle contient..."
-                />
-              </div>
-
               {/* Icon Selection */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -775,7 +762,10 @@ export default function CategoriesPage() {
                       <button
                         key={option.value}
                         type="button"
-                        onClick={() => setFormData(prev => ({ ...prev, icon: option.value }))}
+                        onClick={() => {
+                          console.log('🎯 Icône sélectionnée:', option.value);
+                          setFormData(prev => ({ ...prev, icon: option.value }));
+                        }}
                         className={`flex flex-col items-center justify-center p-2 rounded-lg transition-all ${
                           isSelected 
                             ? 'bg-orange-100 border-2 border-orange-500' 
@@ -817,20 +807,6 @@ export default function CategoriesPage() {
                     />
                   ))}
                 </div>
-              </div>
-
-              {/* Display Order */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Ordre d'affichage
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={formData.display_order}
-                  onChange={(e) => setFormData(prev => ({ ...prev, display_order: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
-                />
               </div>
 
               {/* Is Active */}
