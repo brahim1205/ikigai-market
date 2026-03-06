@@ -153,6 +153,10 @@ export default function CategoriesPage() {
   // State pour suivre si le slug a été modifié manuellement
   const [slugManuallyModified, setSlugManuallyModified] = useState(false);
 
+  // State pour les sections dépliables (icônes et couleurs)
+  const [showIconPicker, setShowIconPicker] = useState(false);
+  const [showColorPicker, setShowColorPicker] = useState(false);
+
   // Fonction pour générer un slug à partir d'une chaîne
   const generateSlug = (text: string): string => {
     return text
@@ -749,64 +753,82 @@ export default function CategoriesPage() {
                 </div>
               </div>
 
-              {/* Icon Selection */}
+              {/* Icon Selection - Dépliable */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Icône *
-                </label>
-                <div className="grid grid-cols-5 gap-2 max-h-48 overflow-y-auto p-2 border border-gray-200 rounded-md">
-                  {iconOptions.map((option) => {
-                    const IconComponent = iconComponents[option.value];
-                    const isSelected = formData.icon === option.value;
-                    return (
+                <button
+                  type="button"
+                  onClick={() => setShowIconPicker(!showIconPicker)}
+                  className="w-full flex items-center justify-between p-3 border border-gray-300 rounded-lg bg-gray-50 hover:bg-gray-100"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-medium text-gray-700">Icône *</span>
+                    <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${formData.color} flex items-center justify-center`}>
+                      {renderIcon(formData.icon, 'w-5 h-5 text-white')}
+                    </div>
+                    <span className="text-sm text-gray-500">{formData.icon}</span>
+                  </div>
+                  <span className="text-gray-400">{showIconPicker ? '▲' : '▼'}</span>
+                </button>
+                
+                {showIconPicker && (
+                  <div className="grid grid-cols-5 gap-2 max-h-48 overflow-y-auto p-2 border border-gray-200 rounded-md mt-2">
+                    {iconOptions.map((option) => {
+                      const IconComponent = iconComponents[option.value];
+                      const isSelected = formData.icon === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          onClick={() => {
+                            console.log('🎯 Icône sélectionnée:', option.value);
+                            setFormData(prev => ({ ...prev, icon: option.value }));
+                          }}
+                          className={`flex flex-col items-center justify-center p-2 rounded-lg transition-all ${
+                            isSelected 
+                              ? 'bg-orange-100 border-2 border-orange-500' 
+                              : 'hover:bg-gray-100 border-2 border-transparent'
+                          }`}
+                          title={option.label}
+                        >
+                          <IconComponent className={`w-6 h-6 ${isSelected ? 'text-orange-600' : 'text-gray-600'}`} />
+                          <span className="text-xs mt-1 text-gray-600 truncate w-full text-center">{option.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Color Selection - Dépliable */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowColorPicker(!showColorPicker)}
+                  className="w-full flex items-center justify-between p-3 border border-gray-300 rounded-lg bg-gray-50 hover:bg-gray-100"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-medium text-gray-700">Couleur *</span>
+                    <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${formData.color}`}></div>
+                    <span className="text-sm text-gray-500">{formData.color.replace('from-', '').replace(' to-', ' / ')}</span>
+                  </div>
+                  <span className="text-gray-400">{showColorPicker ? '▲' : '▼'}</span>
+                </button>
+                
+                {showColorPicker && (
+                  <div className="grid grid-cols-5 gap-2 p-2 border border-gray-200 rounded-md mt-2">
+                    {colorOptions.map((option) => (
                       <button
                         key={option.value}
                         type="button"
-                        onClick={() => {
-                          console.log('🎯 Icône sélectionnée:', option.value);
-                          setFormData(prev => ({ ...prev, icon: option.value }));
-                        }}
-                        className={`flex flex-col items-center justify-center p-2 rounded-lg transition-all ${
-                          isSelected 
-                            ? 'bg-orange-100 border-2 border-orange-500' 
-                            : 'hover:bg-gray-100 border-2 border-transparent'
+                        onClick={() => setFormData(prev => ({ ...prev, color: option.value }))}
+                        className={`h-10 rounded-lg bg-gradient-to-br ${option.value} ${
+                          formData.color === option.value ? 'ring-2 ring-offset-2 ring-gray-400' : ''
                         }`}
-                        title={option.label}
-                      >
-                        <IconComponent className={`w-6 h-6 ${isSelected ? 'text-orange-600' : 'text-gray-600'}`} />
-                        <span className="text-xs mt-1 text-gray-600 truncate w-full text-center">{option.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                
-                {/* Preview */}
-                <div className="mt-2 flex items-center gap-2">
-                  <span className="text-sm text-gray-500">Aperçu de l'icône:</span>
-                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${formData.color} flex items-center justify-center`}>
-                    {renderIcon(formData.icon, 'w-6 h-6 text-white')}
+                        title={option.name}
+                      />
+                    ))}
                   </div>
-                </div>
-              </div>
-
-              {/* Color Selection */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Couleur *
-                </label>
-                <div className="grid grid-cols-5 gap-2">
-                  {colorOptions.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      onClick={() => setFormData(prev => ({ ...prev, color: option.value }))}
-                      className={`h-10 rounded-lg bg-gradient-to-br ${option.value} ${
-                        formData.color === option.value ? 'ring-2 ring-offset-2 ring-gray-400' : ''
-                      }`}
-                      title={option.name}
-                    />
-                  ))}
-                </div>
+                )}
               </div>
 
               {/* Is Active */}
