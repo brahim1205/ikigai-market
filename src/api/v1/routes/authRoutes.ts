@@ -5,9 +5,9 @@ import { authenticate } from '../../../core/middlewares/auth';
 import { validateRequest } from '../../../core/middlewares/validation';
 import { registerSchema, loginSchema, refreshTokenSchema, forgotPasswordSchema, resetPasswordSchema } from '../validators/authValidators';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const router = Router();
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const authController = new AuthController();
 
 // Rate limiter spécifique pour les tentatives de connexion (brute-force protection)

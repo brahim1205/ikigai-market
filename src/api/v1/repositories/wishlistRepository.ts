@@ -46,7 +46,7 @@ export class WishlistRepository {
   }
 
   async findByUser(userId: string, page = 1, limit = 20) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const skip = (page - 1) * limit;
 
     const [items, total] = await Promise.all([
@@ -72,7 +72,7 @@ export class WishlistRepository {
       }),
     ]);
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const totalPages = Math.ceil(total / limit);
 
     return {

@@ -3,14 +3,14 @@ import { Request } from 'express';
 import { CloudinaryService } from '../../../core/services/cloudinaryService';
 
 // Configuration du stockage en mémoire pour Multer
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const storage = multer.memoryStorage();
 
 // Filtre pour les fichiers images
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const fileFilter = (req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   // Types MIME autorisés
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
 
   if (allowedMimes.includes(file.mimetype)) {

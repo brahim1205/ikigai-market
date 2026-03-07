@@ -30,7 +30,7 @@ export class OrderRepository {
   async findAll(filters: OrderFilters = {}, page = 1, limit = 20) {
     const { user_id, status, payment_status, payment_method, date_from, date_to } = filters;
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const skip = (page - 1) * limit;
 
     const where: Prisma.OrderWhereInput = {};
@@ -107,7 +107,7 @@ export class OrderRepository {
   }
 
   async findById(id: string) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const order = await this.prisma.order.findUnique({
       where: { id },
       include: {
@@ -166,7 +166,7 @@ export class OrderRepository {
       total: Decimal;
     }>;
   }) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const orderId = this.generateOrderId();
 
     // Créer d'abord l'ordre
@@ -280,7 +280,7 @@ export class OrderRepository {
 
   async getStats(dateFrom?: Date, dateTo?: Date): Promise<OrderStats> {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const dateFilter =
         dateFrom || dateTo
           ? {
@@ -329,9 +329,9 @@ export class OrderRepository {
         }),
       ]);
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const revenue = totalRevenue._sum.total || new Decimal(0);
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const averageOrder = totalOrders > 0 ? Number(revenue) / totalOrders : 0;
 
       return {
@@ -379,7 +379,7 @@ export class OrderRepository {
   }
 
   async exists(id: string): Promise<boolean> {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const count = await this.prisma.order.count({ where: { id } });
     return count > 0;
   }
@@ -391,17 +391,17 @@ export class OrderRepository {
   }
 
   private generateOrderId(): string {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const timestamp = Date.now().toString(36);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const random = Math.random().toString(36).substr(2, 5);
     return `ORD-${timestamp}-${random}`.toUpperCase();
   }
 
   private generateOrderItemId(): string {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const timestamp = Date.now().toString(36);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const random = Math.random().toString(36).substr(2, 8);
     return `ORI-${timestamp}-${random}`.toUpperCase();
   }

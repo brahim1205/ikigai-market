@@ -82,11 +82,19 @@ describe('Product API Integration Tests', () => {
   });
 
   afterAll(async () => {
-    // Cleanup - products first due to foreign keys
+    // Cleanup - delete in correct order due to foreign keys
+    // First delete refresh tokens (child table)
+    await prisma.refreshToken.deleteMany({
+      where: { user_id: { startsWith: 'admin-' } },
+    });
+    // Then delete products and related data
     await prisma.productImage.deleteMany();
     await prisma.product.deleteMany();
     await prisma.category.deleteMany();
-    await prisma.user.deleteMany();
+    // Finally delete users
+    await prisma.user.deleteMany({
+      where: { id: { startsWith: 'admin-' } },
+    });
   });
 
   describe('POST /api/v1/products', () => {

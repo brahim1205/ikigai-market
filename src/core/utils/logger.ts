@@ -2,7 +2,7 @@ import winston from 'winston';
 import DailyRotateFile from 'winston-daily-rotate-file';
 
 // Define log levels
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const levels = {
   error: 0,
   warn: 1,
@@ -12,7 +12,7 @@ const levels = {
 };
 
 // Define colors for each level
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const colors = {
   error: 'red',
   warn: 'yellow',
@@ -25,7 +25,7 @@ const colors = {
 winston.addColors(colors);
 
 // Define which transports the logger must use
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const transports = [
   // Console transport for development
   new winston.transports.Console({
@@ -58,7 +58,7 @@ const transports = [
 ];
 
 // Create the logger instance
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const logger = winston.createLogger({
   level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
   levels,

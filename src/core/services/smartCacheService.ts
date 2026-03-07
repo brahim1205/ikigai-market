@@ -30,7 +30,7 @@ class SmartCacheService {
 
     try {
       // Essayer de récupérer du cache
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const cached = await this.get<T>(key);
       if (cached !== null) {
         cacheHitsTotal.inc({ cache_type: 'smart_cache' });
@@ -42,7 +42,7 @@ class SmartCacheService {
       logger.debug(`SmartCache miss for key: ${key} - fetching from database`);
 
       // Récupérer les données
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const data = await fetcher();
 
       // Mettre en cache
@@ -61,7 +61,7 @@ class SmartCacheService {
    */
   async get<T>(key: string): Promise<T | null> {
     logger.debug(`SmartCache attempting to get key: ${key}`);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const entry = await redisService.get<CacheEntry<T>>(key);
     if (!entry) {
       logger.debug(`SmartCache key not found: ${key}`);
@@ -69,7 +69,7 @@ class SmartCacheService {
     }
 
     // Vérifier si l'entrée n'est pas expirée (double vérification)
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const ttl = (await redisService.getClient()?.ttl(key)) || 0;
 
     if (ttl <= 0) {
@@ -93,7 +93,7 @@ class SmartCacheService {
     };
 
     // Compresser si nécessaire
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     let dataToCache = entry;
     if (compress && JSON.stringify(entry).length > this.COMPRESSION_THRESHOLD) {
       // Note: Dans un vrai projet, utiliser une vraie compression comme gzip
@@ -112,7 +112,7 @@ class SmartCacheService {
    * Supprime une clé du cache
    */
   async del(key: string): Promise<number> {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const deleted = await redisService.del(key);
 
     // Nettoyer les tags associés
@@ -125,11 +125,11 @@ class SmartCacheService {
    * Invalide le cache par tags
    */
   async invalidateByTags(tags: string[]): Promise<number> {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     let totalDeleted = 0;
 
     for (const tag of tags) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const keys = (await redisService.get<string[]>(`tag:${tag}`)) || [];
       for (const key of keys) {
         totalDeleted += await this.del(key);
@@ -161,9 +161,9 @@ class SmartCacheService {
     fetcher: () => Promise<T>,
     ttl: number = this.DEFAULT_TTL
   ): Promise<T> {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const key = `${entityType}:${entityId}`;
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const tags = [entityType, `${entityType}:${entityId}`];
 
     return this.getOrSet(key, fetcher, { ttl, tags });
@@ -179,11 +179,11 @@ class SmartCacheService {
     ttl: number = this.DEFAULT_TTL
   ): Promise<{ items: T[]; total: number }> {
     // Créer une clé déterministe basée sur les paramètres
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const paramString = JSON.stringify(params, Object.keys(params).sort());
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const key = `${listType}:list:${Buffer.from(paramString).toString('base64')}`;
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const tags = [listType, `${listType}:lists`];
 
     return this.getOrSet(key, fetcher, { ttl, tags });
@@ -221,7 +221,7 @@ class SmartCacheService {
     hitRate?: number;
     totalKeys?: number;
   }> {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const connected = await redisService.ping();
 
     if (!connected) {
@@ -229,13 +229,13 @@ class SmartCacheService {
     }
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const client = redisService.getClient();
       if (!client) return { connected: false };
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const info = await client.info('stats');
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const totalKeys = await client.dbSize();
 
       // Extraire hit rate des infos Redis
@@ -245,13 +245,13 @@ class SmartCacheService {
         if (key && value) stats[key] = value;
       });
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const keyspaceHits = parseInt(stats.keyspace_hits || '0');
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const keyspaceMisses = parseInt(stats.keyspace_misses || '0');
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const totalRequests = keyspaceHits + keyspaceMisses;
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const hitRate = totalRequests > 0 ? (keyspaceHits / totalRequests) * 100 : 0;
 
       return {
@@ -270,9 +270,9 @@ class SmartCacheService {
    */
   private async registerTags(key: string, tags: string[]): Promise<void> {
     for (const tag of tags) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const tagKey = `tag:${tag}`;
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const existingKeys = (await redisService.get<string[]>(tagKey)) || [];
       if (!existingKeys.includes(key)) {
         existingKeys.push(key);

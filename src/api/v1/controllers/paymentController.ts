@@ -20,7 +20,7 @@ export class PaymentController {
   initializePayment = async (req: Request, res: Response) => {
     try {
       const { order_id, payment_method } = req.body;
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const userId = (req as any).user.id;
 
       if (!order_id) {
@@ -28,7 +28,7 @@ export class PaymentController {
       }
 
       // Récupérer la commande
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const order = await this.orderService.getOrderById(order_id);
 
       // Vérifier que la commande appartient à l'utilisateur
@@ -56,7 +56,7 @@ export class PaymentController {
       }
 
       // Pour les paiements PayDunya (Orange Money, Wave)
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const paymentData = {
         amount: Number(order.data.total),
         currency: 'XOF', // Franc CFA
@@ -80,7 +80,7 @@ export class PaymentController {
       this.payTechService.validatePaymentData(paymentData);
 
       // Initialiser le paiement
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const paymentResult = await this.payTechService.initializePayment(paymentData);
 
       if (paymentResult.success && paymentResult.token) {
@@ -93,7 +93,7 @@ export class PaymentController {
         );
 
         // Générer l'URL de paiement selon la méthode
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         let paymentUrl = paymentResult.payment_url;
         if (payment_method === 'orange_money') {
           paymentUrl = this.payTechService.getOrangeMoneyUrl(paymentResult.token);
@@ -124,7 +124,7 @@ export class PaymentController {
   // POST /api/v1/payments/callback
   handleCallback = async (req: Request, res: Response) => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const callbackData = req.body;
 
       console.log('PayDunya Callback:', callbackData);
@@ -139,11 +139,11 @@ export class PaymentController {
       }
 
       // Traiter le callback
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await this.payTechService.processCallback(callbackData);
 
       if (result.success && callbackData.data?.custom_data?.order_id) {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const orderId = callbackData.data.custom_data.order_id;
 
         // Mettre à jour le statut de la commande
@@ -208,7 +208,7 @@ export class PaymentController {
   checkPaymentStatus = async (req: Request, res: Response) => {
     try {
       const { orderId } = req.params;
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const userId = (req as any).user.id;
 
       if (!orderId) {
@@ -216,7 +216,7 @@ export class PaymentController {
       }
 
       // Récupérer la commande
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const order = await this.orderService.getOrderById(orderId);
 
       // Vérifier que la commande appartient à l'utilisateur
@@ -236,7 +236,7 @@ export class PaymentController {
 
       // Pour les paiements PayDunya, vérifier le statut
       if (order.data.payment_reference) {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const statusResult = await this.payTechService.checkPaymentStatus(
           order.data.payment_reference
         );
@@ -246,7 +246,7 @@ export class PaymentController {
           statusResult.success &&
           statusResult.response?.invoice?.status !== order.data.payment_status
         ) {
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+           
           let newStatus = 'failed';
           if (statusResult.response.invoice.status === 'completed') {
             newStatus = 'completed';
@@ -281,7 +281,7 @@ export class PaymentController {
 
   private handleError(error: any, res: Response) {
     if (error instanceof AppError) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const statusCode = error.statusCode || 500;
       const response: any = {
         success: false,

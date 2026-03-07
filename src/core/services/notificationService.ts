@@ -62,12 +62,12 @@ class NotificationService {
       return; // Slack non configuré
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const color = this.getColorForLevel(payload.level);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const timestamp = payload.timestamp || new Date();
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const slackPayload = {
       channel: this.config.slack.channel,
       username: this.config.slack.username,
@@ -108,12 +108,12 @@ class NotificationService {
       return; // Discord non configuré
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const color = this.getDiscordColorForLevel(payload.level);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const timestamp = payload.timestamp || new Date();
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const discordPayload = {
       username: this.config.discord.username,
       avatar_url: this.config.discord.avatarUrl,
@@ -167,7 +167,7 @@ class NotificationService {
    * Envoie une notification de métriques système
    */
   async sendSystemMetrics(metrics: Record<string, any>): Promise<void> {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const hasWarnings = Object.values(metrics).some(
       (value: any) => typeof value === 'number' && value > 80 // CPU > 80%, etc.
     );

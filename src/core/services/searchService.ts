@@ -28,7 +28,7 @@ class SearchService {
    * Recherche full-text avancée avec PostgreSQL
    */
   async searchProducts(filters: SearchFilters): Promise<SearchResult> {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const startTime = Date.now();
 
     try {
@@ -134,15 +134,15 @@ class SearchService {
       ]);
 
       // Calculer les facettes
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const facets = await this.calculateFacets(query, category_id);
 
       // Générer des suggestions
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const suggestions = await this.generateSuggestions(query);
 
       // Métriques
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const duration = (Date.now() - startTime) / 1000;
       searchQueriesTotal.inc({
         query: query?.substring(0, 50) || '',
@@ -186,7 +186,7 @@ class SearchService {
     if (!query || query.length < 2) return [];
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const products = await prisma.product.findMany({
         where: {
           is_active: true,
@@ -212,7 +212,7 @@ class SearchService {
    */
   async findSimilarProducts(productId: number, limit: number = 6): Promise<any[]> {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const product = await prisma.product.findUnique({
         where: { id: productId },
         include: { category: true },
@@ -221,7 +221,7 @@ class SearchService {
       if (!product) return [];
 
       // Trouver des produits similaires dans la même catégorie
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const similarProducts = await prisma.product.findMany({
         where: {
           id: { not: productId },
@@ -269,11 +269,11 @@ class SearchService {
   /**
    * Calculer les facettes pour les filtres
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   private async calculateFacets(query?: string, _categoryId?: number) {
     try {
       // Facettes de catégories
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const categoryFacets = await prisma.product.groupBy({
         by: ['category_id'],
         where: {
@@ -291,20 +291,20 @@ class SearchService {
       });
 
       // Récupérer les noms des catégories
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const categoryIds = categoryFacets
         .map((cf) => cf.category_id)
         .filter((id): id is number => id !== null);
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const categories = await prisma.category.findMany({
         where: { id: { in: categoryIds } },
         select: { id: true, name: true },
       });
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const categoriesFacet = categoryFacets
         .filter((cf) => cf.category_id)
         .map((cf) => ({
@@ -314,7 +314,7 @@ class SearchService {
         }));
 
       // Facettes de prix (plages prédéfinies)
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const priceRanges = [
         { min: 0, max: 1000 },
         { min: 1000, max: 5000 },
@@ -323,10 +323,10 @@ class SearchService {
         { min: 25000, max: 50000 },
       ];
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const priceFacets = await Promise.all(
         priceRanges.map(async (range) => {
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+           
           const count = await prisma.product.count({
             where: {
               is_active: true,
@@ -361,7 +361,7 @@ class SearchService {
 
     try {
       // Trouver des termes similaires dans les noms de produits
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const suggestions = await prisma.product.findMany({
         where: {
           is_active: true,

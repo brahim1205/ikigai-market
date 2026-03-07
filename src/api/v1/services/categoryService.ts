@@ -53,13 +53,13 @@ export class CategoryService {
     if (limit < 1 || limit > 100) limit = 20;
 
     // Cache pour les catégories publiques (sans filtres complexes)
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const isSimpleQuery = !filters.search && !filters.parent_id && filters.is_active === true;
     if (isSimpleQuery && page === 1 && limit <= 50) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const cacheKey = `categories:public:${limit}`;
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await redisService.getOrSet(
         cacheKey,
         () => this.categoryRepository.findAll(filters, page, limit),
@@ -73,7 +73,7 @@ export class CategoryService {
       );
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const result = await this.categoryRepository.findAll(filters, page, limit);
 
     return paginatedResponse(
@@ -84,7 +84,7 @@ export class CategoryService {
   }
 
   async getCategoryById(id: number) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const category = await this.categoryRepository.findById(id);
 
     if (!category) {
@@ -99,7 +99,7 @@ export class CategoryService {
   }
 
   async getCategoryStats() {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const stats = await this.categoryRepository.getStats();
 
     return successResponse(stats, {
@@ -118,7 +118,7 @@ export class CategoryService {
 
       // Vérifier l'unicité du slug
       console.log('Vérification unicité slug:', data.slug);
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const slugExists = await this.categoryRepository.isSlugUnique(data.slug);
       console.log('slugExists:', slugExists);
       if (!slugExists) {
@@ -132,7 +132,7 @@ export class CategoryService {
       // Vérifier la référence circulaire si parent_id
       if (data.parent_id) {
         console.log('Vérification parent_id:', data.parent_id);
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const parentExists = await this.categoryRepository.exists(data.parent_id);
         console.log('parentExists:', parentExists);
         if (!parentExists) {
@@ -145,7 +145,7 @@ export class CategoryService {
       }
 
       console.log('Création de la catégorie...');
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const category = await this.categoryRepository.create(data);
       console.log('Catégorie créée:', category);
 
@@ -161,7 +161,7 @@ export class CategoryService {
 
   async updateCategory(id: number, data: UpdateCategoryData) {
     // Vérifier que la catégorie existe
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const existingCategory = (await this.categoryRepository.findById(id, true)) as any;
     if (!existingCategory) {
       throw new AppError(
@@ -176,7 +176,7 @@ export class CategoryService {
 
     // Vérifier l'unicité du slug si modifié
     if (data.slug && data.slug !== existingCategory.slug) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const slugExists = await this.categoryRepository.isSlugUnique(data.slug, id);
       if (!slugExists) {
         throw new AppError(
@@ -190,7 +190,7 @@ export class CategoryService {
     // Vérifier la référence circulaire si parent_id modifié
     if (data.parent_id !== undefined && data.parent_id !== existingCategory.parent_id) {
       if (data.parent_id) {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const parentExists = await this.categoryRepository.exists(data.parent_id);
         if (!parentExists) {
           throw new AppError(
@@ -201,7 +201,7 @@ export class CategoryService {
         }
 
         // Vérifier qu'on ne crée pas de cycle
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const hasCircularRef = await this.categoryRepository.checkCircularReference(
           id,
           data.parent_id
@@ -216,7 +216,7 @@ export class CategoryService {
       }
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const category = await this.categoryRepository.update(id, data);
 
     // Invalider le cache des catégories
@@ -226,7 +226,7 @@ export class CategoryService {
   }
 
   async softDeleteCategory(id: number) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const category = await this.categoryRepository.findById(id);
     if (!category) {
       throw new AppError(
@@ -244,7 +244,7 @@ export class CategoryService {
       );
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const deletedCategory = await this.categoryRepository.softDelete(id);
 
     return successResponse(
@@ -255,7 +255,7 @@ export class CategoryService {
   }
 
   async restoreCategory(id: number) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const category = await this.categoryRepository.findById(id, true);
     if (!category) {
       throw new AppError(
@@ -273,7 +273,7 @@ export class CategoryService {
       );
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const restoredCategory = await this.categoryRepository.restore(id);
 
     return successResponse(
@@ -284,7 +284,7 @@ export class CategoryService {
   }
 
   async permanentlyDeleteCategory(id: number) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const category = await this.categoryRepository.findById(id, true);
     if (!category) {
       throw new AppError(
@@ -295,7 +295,7 @@ export class CategoryService {
     }
 
     // Vérifier qu'aucun produit n'est associé
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const hasProducts = await this.categoryRepository.hasProducts(id);
     if (hasProducts) {
       throw new AppError(
@@ -307,7 +307,7 @@ export class CategoryService {
 
     // Supprimer l'image Cloudinary si elle existe
     if (category.image) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const publicId = CloudinaryService.extractPublicId(category.image);
       if (publicId) {
         await CloudinaryService.deleteImage(publicId);
@@ -320,7 +320,7 @@ export class CategoryService {
   }
 
   async toggleCategoryStatus(id: number, isActive: boolean) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const category = await this.categoryRepository.findById(id);
     if (!category) {
       throw new AppError(
@@ -330,7 +330,7 @@ export class CategoryService {
       );
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const updatedCategory = await this.categoryRepository.toggleActive(id, isActive);
 
     // Invalider le cache des catégories
@@ -350,7 +350,7 @@ export class CategoryService {
   }
 
   async uploadCategoryImage(id: number, file: Express.Multer.File) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const category = await this.categoryRepository.findById(id);
     if (!category) {
       throw new AppError(
@@ -366,7 +366,7 @@ export class CategoryService {
     try {
       // Supprimer l'ancienne image si elle existe
       if (category.image) {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const oldPublicId = CloudinaryService.extractPublicId(category.image);
         if (oldPublicId) {
           await CloudinaryService.deleteImage(oldPublicId);
@@ -374,7 +374,7 @@ export class CategoryService {
       }
 
       // Upload de la nouvelle image
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const imageUrl = await CloudinaryService.uploadCategoryImage(file, category.name);
 
       // Mettre à jour la catégorie
@@ -395,17 +395,17 @@ export class CategoryService {
 
   private async executeBulkOperation(
     categoryIds: number[],
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     operation: (category: any, id: number) => Promise<void>,
     includeDeleted = false
   ) {
     const results: BulkOperationResult['results'] = [];
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     let successCount = 0;
 
     for (const id of categoryIds) {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const category = await this.categoryRepository.findById(id, includeDeleted);
         if (!category) {
           results.push({ category_id: id, success: false, error: 'Catégorie non trouvée' });
@@ -416,7 +416,7 @@ export class CategoryService {
         results.push({ category_id: id, success: true });
         successCount++;
       } catch (error: any) {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const errorMessage = error.message || "Erreur lors de l'opération";
         results.push({ category_id: id, success: false, error: errorMessage });
       }
@@ -459,7 +459,7 @@ export class CategoryService {
     );
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   private async validateCategoryData(
     data: Partial<CreateCategoryData & UpdateCategoryData>,
     _excludeId?: number
@@ -477,7 +477,7 @@ export class CategoryService {
 
     // Validation du slug
     if (data.slug !== undefined) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const slugRegex = /^[a-z0-9-]+$/;
       if (!data.slug || data.slug.trim().length === 0) {
         errors.slug = ['Le slug est requis'];
@@ -529,7 +529,7 @@ export class CategoryService {
       // Convertir le nom français en icône Remix si nécessaire
       const iconValue = iconMapping[data.icon] || data.icon;
       
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const validIcons = [
         'ri-shopping-basket-line',
         'ri-plant-line',
@@ -567,7 +567,7 @@ export class CategoryService {
 
     // Validation de la couleur
     if (data.color !== undefined) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const validColors = [
         'from-orange-500 to-orange-600',
         'from-green-500 to-green-600',

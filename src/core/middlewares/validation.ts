@@ -14,7 +14,7 @@ export const validateRequest = (schema: ZodSchema, sanitize: boolean = true) => 
       schema.parse(req.body);
       next();
     } catch (error: any) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const validationErrors =
         error.issues?.map((issue: any) => ({
           field: issue.path.join('.'),

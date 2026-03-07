@@ -30,7 +30,7 @@ export class ProductRepository {
   async findAll(filters: ProductFilters = {}, page = 1, limit = 20) {
     const { search, category_id, is_active, min_price, max_price, min_stock, max_stock } = filters;
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const skip = (page - 1) * limit;
 
     const where: Prisma.ProductWhereInput = {
@@ -114,7 +114,7 @@ export class ProductRepository {
   }
 
   async findById(id: number) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const product = await this.prisma.product.findUnique({
       where: { id },
       include: {
@@ -247,12 +247,12 @@ export class ProductRepository {
       ]);
 
     // Calculer la valeur totale
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const productsWithValue = await this.prisma.product.findMany({
       select: { price: true, stock: true },
     });
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const totalValue = productsWithValue.reduce((sum, product) => {
       return sum + Number(product.price) * product.stock;
     }, 0);
@@ -270,13 +270,13 @@ export class ProductRepository {
   }
 
   async exists(id: number): Promise<boolean> {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const count = await this.prisma.product.count({ where: { id } });
     return count > 0;
   }
 
   async hasImages(id: number): Promise<boolean> {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const count = await this.prisma.productImage.count({
       where: { product_id: id },
     });

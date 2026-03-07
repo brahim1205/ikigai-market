@@ -47,7 +47,7 @@ export class AuthController {
 
   register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await this.authService.register(req.body);
 
       // Set refresh token as httpOnly cookie
@@ -56,7 +56,7 @@ export class AuthController {
       res.cookie('accessToken', result.tokens.accessToken, this.getAccessCookieOptions());
 
       // Remove refreshToken from response data
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const tokens = { accessToken: result.tokens.accessToken };
 
       res.status(201).json({
@@ -75,7 +75,7 @@ export class AuthController {
 
   login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await this.authService.login(req.body);
 
       // Set refresh token as httpOnly cookie
@@ -110,7 +110,7 @@ export class AuthController {
         throw new ValidationError('Refresh token manquant', []);
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await this.authService.refreshToken(refreshToken);
 
       // Set new refresh token as httpOnly cookie

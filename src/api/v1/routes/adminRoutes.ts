@@ -6,7 +6,7 @@ import { TracingService } from '../../../core/services/tracingService';
 import { MonitoringService } from '../../../core/services/monitoringService';
 import { adminSettingsController } from '../controllers/adminSettingsController';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const router = Router();
 
 // Toutes les routes admin nécessitent authentification + rôle admin

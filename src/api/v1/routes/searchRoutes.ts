@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { SearchController } from '../controllers/searchController';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const router = Router();
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const searchController = new SearchController();
 
 /**

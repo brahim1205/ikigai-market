@@ -12,13 +12,13 @@ export class WishlistService {
 
   async addToWishlist(userId: string, productId: number) {
     // Vérifier si le produit existe déjà dans la wishlist
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const existingItem = await this.wishlistRepository.findByUserAndProduct(userId, productId);
     if (existingItem) {
       throw new AppError('Ce produit est déjà dans votre wishlist', ResponseCodes.BAD_REQUEST, 400);
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const wishlistItem = await this.wishlistRepository.create({
       user_id: userId,
       product_id: productId,
@@ -30,7 +30,7 @@ export class WishlistService {
   }
 
   async removeFromWishlist(userId: string, productId: number) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const existingItem = await this.wishlistRepository.findByUserAndProduct(userId, productId);
     if (!existingItem) {
       throw new AppError("Ce produit n'est pas dans votre wishlist", ResponseCodes.NOT_FOUND, 404);
@@ -45,7 +45,7 @@ export class WishlistService {
     if (page < 1) page = 1;
     if (limit < 1 || limit > 100) limit = 20;
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const result = await this.wishlistRepository.findByUser(userId, page, limit);
 
     return paginatedResponse(
@@ -56,13 +56,13 @@ export class WishlistService {
   }
 
   async isInWishlist(userId: string, productId: number): Promise<boolean> {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const item = await this.wishlistRepository.findByUserAndProduct(userId, productId);
     return !!item;
   }
 
   async toggleWishlist(userId: string, productId: number) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const existingItem = await this.wishlistRepository.findByUserAndProduct(userId, productId);
 
     if (existingItem) {

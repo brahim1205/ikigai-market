@@ -2,9 +2,9 @@ import { Router } from 'express';
 import { PaymentController } from '../controllers/paymentController';
 import { authenticate } from '../../../core/middlewares/auth';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const router = Router();
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const paymentController = new PaymentController();
 
 // Route publique pour les callbacks PayTech (pas d'authentification)

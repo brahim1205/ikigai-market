@@ -122,14 +122,14 @@ export class OrderService {
     if (page < 1) page = 1;
     if (limit < 1 || limit > 100) limit = 20;
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const result = await this.orderRepository.findAll(filters, page, limit);
 
     return paginatedResponse(result.orders, result.pagination, {});
   }
 
   async getOrderById(id: string) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const order = await this.orderRepository.findById(id);
 
     if (!order) {
@@ -144,7 +144,7 @@ export class OrderService {
   }
 
   async getOrderStats(dateFrom?: Date, dateTo?: Date) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const stats = await this.orderRepository.getStats(dateFrom, dateTo);
 
     return successResponse(stats, {
@@ -281,13 +281,13 @@ export class OrderService {
 
   async updateOrderStatus(id: string, status: string) {
     // Vérifier que la commande existe
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const existingOrder = await this.orderRepository.findById(id);
     if (!existingOrder) {
       throw new AppError("La commande demandée n'existe pas", ResponseCodes.ORDER_NOT_FOUND, 404);
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const updatedOrder = await this.orderRepository.updateOrderStatus(id, status);
 
     return successResponse(updatedOrder, generateOrderLinks(updatedOrder));
@@ -300,7 +300,7 @@ export class OrderService {
     transactionId?: string
   ) {
     // Vérifier que la commande existe
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const existingOrder = await this.orderRepository.findById(id);
     if (!existingOrder) {
       throw new AppError("La commande demandée n'existe pas", ResponseCodes.ORDER_NOT_FOUND, 404);
@@ -313,7 +313,7 @@ export class OrderService {
       console.log(`[OrderService] Auto-updating order ${id} status to 'processing' due to payment completion`);
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const updatedOrder = await this.orderRepository.updatePaymentStatus(
       id,
       paymentStatus,
@@ -384,20 +384,20 @@ export class OrderService {
     }
   ) {
     // Vérifier que la commande existe
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const existingOrder = await this.orderRepository.findById(id);
     if (!existingOrder) {
       throw new AppError("La commande demandée n'existe pas", ResponseCodes.ORDER_NOT_FOUND, 404);
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const updatedOrder = await this.orderRepository.update(id, deliveryData);
 
     return successResponse(updatedOrder, generateOrderLinks(updatedOrder));
   }
 
   async deleteOrder(id: string) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const order = await this.orderRepository.findById(id);
     if (!order) {
       throw new AppError("La commande demandée n'existe pas", ResponseCodes.ORDER_NOT_FOUND, 404);
@@ -434,16 +434,16 @@ export class OrderService {
 
   private async executeBulkOperation(
     orderIds: string[],
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     operation: (_order: any, _id: string) => Promise<void>
   ) {
     const results: OrderBulkOperationResult['results'] = [];
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     let successCount = 0;
 
     for (const id of orderIds) {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const order = await this.orderRepository.findById(id);
         if (!order) {
           results.push({ order_id: id, success: false, error: 'Commande non trouvée' });
@@ -454,7 +454,7 @@ export class OrderService {
         results.push({ order_id: id, success: true });
         successCount++;
       } catch (error: any) {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const errorMessage = error.message || "Erreur lors de l'opération";
         results.push({ order_id: id, success: false, error: errorMessage });
       }

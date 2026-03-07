@@ -2,9 +2,9 @@ import { Router } from 'express';
 import { CampaignController } from '../controllers/campaignController';
 import { authenticate, authorize } from '../../../core/middlewares/auth';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const router = Router();
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const campaignController = new CampaignController();
 
 // Route publique pour la home (pas d'auth)

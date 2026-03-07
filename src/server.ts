@@ -6,7 +6,7 @@ import { MonitoringService } from './core/services/monitoringService';
 import { FeatureFlagService } from './core/services/featureFlagService';
 import { RollbackService } from './core/services/rollbackService';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const startServer = async () => {
   try {
     // Test database connection
@@ -22,7 +22,7 @@ const startServer = async () => {
     }
 
     // Connect to Redis (optional)
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const redisConnected = await redisService.connect();
     if (redisConnected) {
       console.log('✅ Redis connected successfully');
@@ -40,7 +40,7 @@ const startServer = async () => {
     RollbackService.recordDeployment(version, commitHash);
     console.log(`✅ Deployment recorded: ${version} (${commitHash})`);
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const server = app.listen(config.port, () => {
       console.log(`🚀 Server running on port ${config.port}`);
       console.log(`📊 Environment: ${config.nodeEnv}`);

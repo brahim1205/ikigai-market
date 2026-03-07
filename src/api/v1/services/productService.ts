@@ -58,13 +58,13 @@ export class ProductService {
     if (limit < 1 || limit > 100) limit = 20;
 
     // Créer une clé de cache basée sur les filtres et la pagination
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const cacheKey = `products:list:${JSON.stringify({ filters, page, limit })}`;
 
     return smartCacheService.getOrSet(
       cacheKey,
       async () => {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const result = await this.productRepository.findAll(filters, page, limit);
         return paginatedResponse(
           result.products,
@@ -77,7 +77,7 @@ export class ProductService {
   }
 
   async getProductById(id: number) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const product = await smartCacheService.getEntity(
       'product',
       id,
@@ -93,7 +93,7 @@ export class ProductService {
   }
 
   async getPublicProductById(id: number) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const product = await this.productRepository.findById(id);
 
     if (!product) {
@@ -113,7 +113,7 @@ export class ProductService {
   }
 
   async getProductStats() {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const stats = await smartCacheService.getOrSet(
       'product:stats',
       () => this.productRepository.getStats(),
@@ -149,7 +149,7 @@ export class ProductService {
       // Pour l'instant, on laisse Prisma gérer la contrainte de clé étrangère
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const product = await this.productRepository.create({
       name: data.name,
       description: data.description,
@@ -163,12 +163,12 @@ export class ProductService {
     });
 
     // Upload des images si fournies
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     let mainImageUrl = '';
     console.log('[ProductService] Images received:', data.images?.length || 0);
     if (data.images && data.images.length > 0) {
       for (let i = 0; i < data.images.length; i++) {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const file = data.images[i];
         
         console.log('[ProductService] Processing image', i, ':', file?.originalname, 'Buffer:', file?.buffer?.length);
@@ -184,11 +184,11 @@ export class ProductService {
           CloudinaryService.validateImageFile(file, 'product');
 
           // Upload de l'image
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+           
           const imageUrl = await CloudinaryService.uploadProductImage(file, product.name, i);
 
           // Ajouter l'image à la base de données
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+           
           const imageData = {
             filename: `${product.name.toLowerCase().replace(/\s+/g, '_')}_${Date.now()}_${i}`,
             original_name: file.originalname,
@@ -217,7 +217,7 @@ export class ProductService {
     }
 
     // Recharger le produit avec les images
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const productWithImages = await this.productRepository.findById(product.id);
 
     // Incrémenter la métrique business
@@ -231,7 +231,7 @@ export class ProductService {
 
   async updateProduct(id: number, data: UpdateProductData) {
     // Vérifier que le produit existe
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const existingProduct = await this.productRepository.findById(id);
     if (!existingProduct) {
       throw new AppError("Le produit demandé n'existe pas", ResponseCodes.PRODUCT_NOT_FOUND, 404);
@@ -245,7 +245,7 @@ export class ProductService {
       // Note: Cette vérification nécessiterait une méthode dans le repository
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const product = await this.productRepository.update(id, {
       ...data,
       price: data.price ? new Decimal(data.price) : undefined,
@@ -260,7 +260,7 @@ export class ProductService {
   }
 
   async deleteProduct(id: number) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const product = await this.productRepository.findById(id);
     if (!product) {
       throw new AppError("Le produit demandé n'existe pas", ResponseCodes.PRODUCT_NOT_FOUND, 404);
@@ -276,13 +276,13 @@ export class ProductService {
   }
 
   async toggleProductStatus(id: number, isActive: boolean) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const product = await this.productRepository.findById(id);
     if (!product) {
       throw new AppError("Le produit demandé n'existe pas", ResponseCodes.PRODUCT_NOT_FOUND, 404);
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const updatedProduct = await this.productRepository.toggleActive(id, isActive);
 
     // Invalider le cache du produit
@@ -292,7 +292,7 @@ export class ProductService {
   }
 
   async uploadProductImage(id: number, file: Express.Multer.File, isMain = false) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const product = await this.productRepository.findById(id);
     if (!product) {
       throw new AppError("Le produit demandé n'existe pas", ResponseCodes.PRODUCT_NOT_FOUND, 404);
@@ -303,11 +303,11 @@ export class ProductService {
 
     try {
       // Upload de l'image
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const imageUrl = await CloudinaryService.uploadProductImage(file, product.name, 0);
 
       // Ajouter l'image à la base de données
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const imageData = {
         filename: `${product.name.toLowerCase().replace(/\s+/g, '_')}_${Date.now()}`,
         original_name: file.originalname,
@@ -317,7 +317,7 @@ export class ProductService {
         is_main: isMain,
       };
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const productImage = await this.productRepository.addProductImage(id, imageData);
 
       return successResponse(
@@ -334,16 +334,16 @@ export class ProductService {
   }
 
   async removeProductImage(productId: number, imageId: number) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const product = await this.productRepository.findById(productId);
     if (!product) {
       throw new AppError("Le produit demandé n'existe pas", ResponseCodes.PRODUCT_NOT_FOUND, 404);
     }
 
     // Récupérer les informations de l'image avant suppression
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const productWithImages = await this.productRepository.findById(productId);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const imageToDelete = productWithImages?.images?.find((img) => img.id === imageId);
 
     if (!imageToDelete) {
@@ -351,7 +351,7 @@ export class ProductService {
     }
 
     // Supprimer de Cloudinary
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const publicId = CloudinaryService.extractPublicId(imageToDelete.path);
     if (publicId) {
       await CloudinaryService.deleteImage(publicId);
@@ -364,7 +364,7 @@ export class ProductService {
   }
 
   async setMainImage(productId: number, imageId: number) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const product = await this.productRepository.findById(productId);
     if (!product) {
       throw new AppError("Le produit demandé n'existe pas", ResponseCodes.PRODUCT_NOT_FOUND, 404);
@@ -381,16 +381,16 @@ export class ProductService {
 
   private async executeBulkOperation(
     productIds: number[],
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     operation: (_product: any, _id: number) => Promise<void>
   ) {
     const results: ProductBulkOperationResult['results'] = [];
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     let successCount = 0;
 
     for (const id of productIds) {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const product = await this.productRepository.findById(id);
         if (!product) {
           results.push({ product_id: id, success: false, error: 'Produit non trouvé' });
@@ -401,7 +401,7 @@ export class ProductService {
         results.push({ product_id: id, success: true });
         successCount++;
       } catch (error: any) {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const errorMessage = error.message || "Erreur lors de l'opération";
         results.push({ product_id: id, success: false, error: errorMessage });
       }
@@ -448,7 +448,7 @@ export class ProductService {
     });
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   private async validateProductData(
     data: Partial<CreateProductData & UpdateProductData>,
     _excludeId?: number

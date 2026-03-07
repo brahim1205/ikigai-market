@@ -8,7 +8,7 @@ class RedisService {
 
   constructor() {
     // Vérifier si Redis est configuré
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const redisUrl = process.env.REDIS_URL;
     this.redisEnabled = !!redisUrl;
 
@@ -77,7 +77,7 @@ class RedisService {
     }
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const serializedValue = JSON.stringify(value);
       if (ttl) {
         await this.client.setEx(key, ttl, serializedValue);
@@ -96,7 +96,7 @@ class RedisService {
     }
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const value = await this.client.get(key);
       return value ? JSON.parse(value) : null;
     } catch (error) {
@@ -155,7 +155,7 @@ class RedisService {
     }
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const cached = await this.get<T>(key);
       if (cached !== null) {
         logger.debug(`Cache hit for key: ${key}`);
@@ -163,7 +163,7 @@ class RedisService {
       }
 
       logger.debug(`Cache miss for key: ${key}`);
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await fn();
       await this.set(key, result, ttl);
       return result;
@@ -181,7 +181,7 @@ class RedisService {
       return;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const key = `session:${sessionId}`;
     await this.set(key, data, ttl);
   }
@@ -192,7 +192,7 @@ class RedisService {
       return null;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const key = `session:${sessionId}`;
     return await this.get(key);
   }
@@ -203,7 +203,7 @@ class RedisService {
       return 0;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const key = `session:${sessionId}`;
     return await this.del(key);
   }
@@ -216,9 +216,9 @@ class RedisService {
     }
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const key = `ratelimit:${identifier}`;
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const count = await this.client.incr(key);
 
       if (count === 1) {
@@ -239,9 +239,9 @@ class RedisService {
     }
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const key = `ratelimit:${identifier}`;
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const count = await this.client.get(key);
       return count ? parseInt(count) : 0;
     } catch (error) {
@@ -257,7 +257,7 @@ class RedisService {
     }
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await this.client.ping();
       return result === 'PONG';
     } catch (error) {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 // Schéma de base pour les produits
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const baseProductSchema = z.object({
   name: z
     .string()

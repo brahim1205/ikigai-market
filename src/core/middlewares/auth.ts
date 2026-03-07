@@ -17,21 +17,21 @@ declare global {
 
 export const authenticate = (req: Request, res: Response, next: NextFunction): void => {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const authHeader = req.headers.authorization;
     const bearerToken =
       authHeader && authHeader.startsWith('Bearer ') ? authHeader.substring(7) : null;
     const cookieToken = req.cookies?.accessToken;
     const queryToken = req.query?.token as string | undefined;
     // Priorité au header Authorization, puis query param, puis cookie
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const token = bearerToken || queryToken || cookieToken;
 
     if (!token) {
       throw new AuthenticationError('Token manquant', ResponseCodes.UNAUTHORIZED);
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const decoded = jwt.verify(token, config.jwt.accessTokenSecret) as any;
     req.user = {
       id: decoded.userId,

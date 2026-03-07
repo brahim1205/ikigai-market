@@ -30,7 +30,7 @@ export class SearchController {
         );
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const filters = {
         query: query.trim(),
         category_id: category_id ? parseInt(category_id as string) : undefined,
@@ -42,11 +42,11 @@ export class SearchController {
         offset: parseInt(offset as string) || 0,
       };
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await searchService.searchProducts(filters);
 
       // Ajouter les liens de pagination
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const paginationLinks = generatePaginationLinks(
         Math.floor(filters.offset / filters.limit) + 1,
         filters.limit,
@@ -76,7 +76,7 @@ export class SearchController {
         return res.json(successResponse([], { search: '/api/v1/search/products' }));
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const suggestions = await searchService.autocomplete(
         query.trim(),
         Math.min(parseInt(limit as string) || 10, 20)
@@ -94,15 +94,15 @@ export class SearchController {
    */
   getSimilarProducts = async (req: Request, res: Response) => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
         throw new AppError('ID de produit invalide', ResponseCodes.BAD_REQUEST, 400);
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const limit = Math.min(parseInt(req.query.limit as string) || 6, 20);
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const similarProducts = await searchService.findSimilarProducts(id, limit);
 
       res.json(
@@ -123,7 +123,7 @@ export class SearchController {
     try {
       // Dans une vraie implémentation, on récupérerait les termes populaires
       // Pour l'instant, retourner une liste statique
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const popularSearches = [
         'smartphone',
         'ordinateur',

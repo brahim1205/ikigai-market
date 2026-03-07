@@ -7,9 +7,9 @@ import {
   validateImageUpload,
 } from '../middlewares/uploadMiddleware';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const router = Router();
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const productController = new ProductController();
 
 /**

@@ -7,7 +7,7 @@ export class CloudinaryService {
     file: Express.Multer.File,
     categoryName: string
   ): Promise<string> {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const folder = process.env.CLOUDINARY_FOLDER || 'categories';
 
     try {
@@ -54,9 +54,9 @@ export class CloudinaryService {
 
   static extractPublicId(url: string): string {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const parts = url.split('/');
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const publicIdWithFolder = parts.slice(-2).join('/').split('.')[0];
       return publicIdWithFolder;
     } catch (error) {
@@ -70,7 +70,7 @@ export class CloudinaryService {
     productName: string,
     index: number
   ): Promise<string> {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const folder = process.env.CLOUDINARY_FOLDER || 'products';
 
     // DEBUG: Log Cloudinary config status
@@ -119,7 +119,7 @@ export class CloudinaryService {
     type: 'product' | 'category' = 'product'
   ): void {
     // Configuration par type
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const config = {
       product: {
         maxSize: 10 * 1024 * 1024, // 10MB (aligné avec Multer)
@@ -137,7 +137,7 @@ export class CloudinaryService {
       },
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const settings = config[type];
 
     // 1. Vérifier que le fichier existe
@@ -151,16 +151,16 @@ export class CloudinaryService {
     }
 
     // 3. Vérifier le type MIME
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
     if (!allowedTypes.includes(file.mimetype)) {
       throw new Error('INVALID_FILE_TYPE');
     }
 
     // 4. Vérifier l'extension du fichier
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const allowedExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const fileExtension = file.originalname
       .toLowerCase()
       .substring(file.originalname.lastIndexOf('.'));
@@ -169,7 +169,7 @@ export class CloudinaryService {
     }
 
     // 5. Vérifier que le nom de fichier n'est pas suspect
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const suspiciousPatterns = [
       /\.\./, // Directory traversal
       /[<>:"\\/\\\\|?*]/, // Invalid characters
@@ -208,13 +208,13 @@ export class CloudinaryService {
       'image/webp': [[0x52, 0x49, 0x46, 0x46, null, null, null, null, 0x57, 0x45, 0x42, 0x50]],
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const fileSignatures = signatures[mimetype];
     if (!fileSignatures) {
       throw new Error('UNSUPPORTED_FILE_TYPE');
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const isValid = fileSignatures.some((signature) => {
       return signature.every((byte, index) => {
         return byte === null || buffer[index] === byte;
@@ -238,7 +238,7 @@ export class CloudinaryService {
       // Pour l'instant, on se contente de vérifier que ça commence par une signature connue
 
       // Signatures de base pour JPEG, PNG, GIF, WebP
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const validStarts = [
         [0xff, 0xd8, 0xff], // JPEG
         [0x89, 0x50, 0x4e, 0x47], // PNG

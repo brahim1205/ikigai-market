@@ -53,7 +53,7 @@ export class ErrorRecoveryService {
           throw new Error(`Circuit breaker ouvert pour ${context}`);
         }
 
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const result = await operation();
 
         // Succès - fermer le circuit si nécessaire
@@ -64,7 +64,7 @@ export class ErrorRecoveryService {
         applicationErrorsTotal.inc({ type: 'retry_attempt', status_code: '500' });
 
         // Classifier l'erreur
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const errorType = this.classifyError(error);
 
         logger.warn(`Tentative ${attempt}/${config.maxAttempts} échouée pour ${context}:`, {
@@ -86,7 +86,7 @@ export class ErrorRecoveryService {
         }
 
         // Calculer le délai avant retry
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const delay = Math.min(
           config.baseDelay * Math.pow(config.backoffFactor, attempt - 1),
           config.maxDelay
@@ -115,7 +115,7 @@ export class ErrorRecoveryService {
   /**
    * Wrap une fonction avec circuit breaker
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   createCircuitBreaker<T extends any[], R>(
     fn: (..._args: T) => Promise<R>,
     serviceName: string,
@@ -127,7 +127,7 @@ export class ErrorRecoveryService {
       }
 
       try {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         const result = await fn(...args);
         this.recordSuccess(serviceName);
         return result;
@@ -150,7 +150,7 @@ export class ErrorRecoveryService {
       operation(),
       new Promise<never>((_, reject) => {
         setTimeout(() => {
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+           
           const error = new Error(`Timeout après ${timeoutMs}ms pour ${context}`);
           error.name = 'TimeoutError';
           reject(error);
@@ -187,7 +187,7 @@ export class ErrorRecoveryService {
    * Détermine si une erreur peut être retentée
    */
   private isRetryableError(error: any, retryableErrors: string[]): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const errorCode = error.code || error.name || '';
 
     // Erreurs réseau temporaires
@@ -229,7 +229,7 @@ export class ErrorRecoveryService {
    * État du circuit breaker
    */
   private isCircuitOpen(serviceName: string): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const state = this.circuitBreakers.get(serviceName);
     if (!state) return false;
 
@@ -250,7 +250,7 @@ export class ErrorRecoveryService {
    * Enregistrer un succès
    */
   private recordSuccess(serviceName: string): void {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const state = this.circuitBreakers.get(serviceName);
     if (state && state.status === 'half-open') {
       state.status = 'closed';
@@ -263,7 +263,7 @@ export class ErrorRecoveryService {
    * Enregistrer un échec
    */
   private recordFailure(serviceName: string): void {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const state = this.circuitBreakers.get(serviceName) || {
       status: 'closed' as const,
       failureCount: 0,

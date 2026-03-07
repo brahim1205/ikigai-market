@@ -9,17 +9,17 @@ export const errorHandler = (
   err: Error,
   req: Request,
   res: Response,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   _next: NextFunction
 ): void => {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   const correlationId = req.correlationId || 'unknown';
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   let statusCode = 500;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   let code = ResponseCodes.INTERNAL_SERVER_ERROR;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   let message = 'Internal server error';
   let errors: any[] = [];
   let logLevel: 'error' | 'warn' = 'error';
@@ -61,7 +61,7 @@ export const errorHandler = (
   }
 
   // Logger l'erreur avec contexte structuré
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   const errorContext = {
     correlationId,
     method: req.method,

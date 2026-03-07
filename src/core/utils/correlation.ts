@@ -21,7 +21,7 @@ export const generateCorrelationId = (): string => {
  */
 export const correlationMiddleware = (req: Request, res: Response, next: NextFunction) => {
   // Récupérer le correlation ID des headers ou en générer un nouveau
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   const correlationId = (req.headers['x-correlation-id'] as string) || generateCorrelationId();
 
   // Ajouter à la requête
@@ -41,9 +41,9 @@ export const logWithCorrelation = (
   message: string,
   level: 'info' | 'warn' | 'error' = 'info'
 ) => {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   const correlationId = req.correlationId || 'unknown';
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   const logMessage = `[${correlationId}] ${message}`;
 
   console[level](logMessage);

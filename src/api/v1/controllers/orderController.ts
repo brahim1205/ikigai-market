@@ -21,14 +21,14 @@ export class OrderController {
   // GET /api/v1/orders
   getOrders = async (req: Request, res: Response) => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const queryResult = orderQuerySchema.safeParse(req.query);
 
       if (!queryResult.success) {
         throw new AppError('Paramètres de requête invalides', ResponseCodes.BAD_REQUEST, 400);
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const filters = {
         status: queryResult.data.status,
         payment_status: queryResult.data.payment_status,
@@ -38,7 +38,7 @@ export class OrderController {
         search: queryResult.data.search,
       };
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await this.orderService.getOrders(
         filters,
         queryResult.data.page,
@@ -54,17 +54,17 @@ export class OrderController {
   // GET /api/v1/orders/my-orders
   getMyOrders = async (req: Request, res: Response) => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const userId = (req as any).user.id; // From auth middleware
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const queryResult = orderQuerySchema.safeParse(req.query);
 
       if (!queryResult.success) {
         throw new AppError('Paramètres de requête invalides', ResponseCodes.BAD_REQUEST, 400);
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await this.orderService.getUserOrders(
         userId,
         queryResult.data.page,
@@ -80,12 +80,12 @@ export class OrderController {
   // GET /api/v1/orders/stats
   getOrderStats = async (req: Request, res: Response) => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const dateFrom = req.query.date_from ? new Date(req.query.date_from as string) : undefined;
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const dateTo = req.query.date_to ? new Date(req.query.date_to as string) : undefined;
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await this.orderService.getOrderStats(dateFrom, dateTo);
       res.json(result);
     } catch (error) {
@@ -96,7 +96,7 @@ export class OrderController {
   // GET /api/v1/orders/:id
   getOrderById = async (req: Request, res: Response) => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const id = req.params.id;
       if (!id) {
         throw new AppError('ID de commande requis', ResponseCodes.BAD_REQUEST, 400);
@@ -128,10 +128,10 @@ export class OrderController {
   // POST /api/v1/orders
   createOrder = async (req: Request, res: Response) => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const userId = (req as any).user.id; // From auth middleware
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const validationResult = createOrderSchema.safeParse(req.body);
 
       if (!validationResult.success) {
@@ -139,7 +139,7 @@ export class OrderController {
         console.error('Request body:', JSON.stringify(req.body, null, 2));
         const errors: Record<string, string[]> = {};
         validationResult.error.issues.forEach((err) => {
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+           
           const field = err.path.join('.');
           if (!errors[field]) errors[field] = [];
           errors[field].push(err.message);
@@ -155,13 +155,13 @@ export class OrderController {
       }
 
       // Get cart items from request body or from user's cart
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const cartItems = req.body.cart_items || [];
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const promoCode = req.body.promo_code || null;
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const orderData = {
         user_id: userId,
         payment_method: validationResult.data.payment_method,
@@ -172,7 +172,7 @@ export class OrderController {
         cart_items: cartItems,
       } as CreateOrderData;
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await this.orderService.createOrder(orderData);
       res.status(201).json(result);
     } catch (error) {
@@ -183,13 +183,13 @@ export class OrderController {
   // PATCH /api/v1/orders/:id/status
   updateOrderStatus = async (req: Request, res: Response) => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const id = req.params.id;
       if (!id) {
         throw new AppError('ID de commande requis', ResponseCodes.BAD_REQUEST, 400);
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const validationResult = updateOrderStatusSchema.safeParse(req.body);
 
       if (!validationResult.success) {
@@ -200,7 +200,7 @@ export class OrderController {
         );
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await this.orderService.updateOrderStatus(id, validationResult.data.status);
       res.json(result);
     } catch (error) {
@@ -211,13 +211,13 @@ export class OrderController {
   // PATCH /api/v1/orders/:id/payment-status
   updatePaymentStatus = async (req: Request, res: Response) => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const id = req.params.id;
       if (!id) {
         throw new AppError('ID de commande requis', ResponseCodes.BAD_REQUEST, 400);
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const validationResult = updatePaymentStatusSchema.safeParse(req.body);
 
       if (!validationResult.success) {
@@ -228,7 +228,7 @@ export class OrderController {
         );
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await this.orderService.updatePaymentStatus(
         id,
         validationResult.data.payment_status,
@@ -244,19 +244,19 @@ export class OrderController {
   // PATCH /api/v1/orders/:id/delivery
   updateDeliveryInfo = async (req: Request, res: Response) => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const id = req.params.id;
       if (!id) {
         throw new AppError('ID de commande requis', ResponseCodes.BAD_REQUEST, 400);
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const validationResult = updateDeliverySchema.safeParse(req.body);
 
       if (!validationResult.success) {
         const errors: Record<string, string[]> = {};
         validationResult.error.issues.forEach((err) => {
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+           
           const field = err.path.join('.');
           if (!errors[field]) errors[field] = [];
           errors[field].push(err.message);
@@ -271,7 +271,7 @@ export class OrderController {
         );
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await this.orderService.updateDeliveryInfo(id, validationResult.data);
       res.json(result);
     } catch (error) {
@@ -282,13 +282,13 @@ export class OrderController {
   // DELETE /api/v1/orders/:id
   deleteOrder = async (req: Request, res: Response) => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const id = req.params.id;
       if (!id) {
         throw new AppError('ID de commande requis', ResponseCodes.BAD_REQUEST, 400);
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await this.orderService.deleteOrder(id);
       res.json(result);
     } catch (error) {
@@ -299,14 +299,14 @@ export class OrderController {
   // POST /api/v1/orders/bulk/status
   bulkUpdateOrderStatus = async (req: Request, res: Response) => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const validationResult = bulkOrderOperationSchema.safeParse(req.body);
 
       if (!validationResult.success) {
         throw new AppError('IDs de commandes invalides', ResponseCodes.BAD_REQUEST, 400);
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const status = req.body.status;
       if (
         !status ||
@@ -315,7 +315,7 @@ export class OrderController {
         throw new AppError('Statut de commande invalide', ResponseCodes.BAD_REQUEST, 400);
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await this.orderService.bulkUpdateOrderStatus(
         validationResult.data.order_ids,
         status
@@ -329,14 +329,14 @@ export class OrderController {
   // POST /api/v1/orders/bulk/delete
   bulkDeleteOrders = async (req: Request, res: Response) => {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const validationResult = bulkOrderOperationSchema.safeParse(req.body);
 
       if (!validationResult.success) {
         throw new AppError('IDs de commandes invalides', ResponseCodes.BAD_REQUEST, 400);
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const result = await this.orderService.bulkDeleteOrders(validationResult.data.order_ids);
       res.json(result);
     } catch (error) {
@@ -346,7 +346,7 @@ export class OrderController {
 
   private handleError(error: any, res: Response) {
     if (error instanceof AppError) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       const statusCode = error.statusCode || 500;
       const response: any = {
         success: false,

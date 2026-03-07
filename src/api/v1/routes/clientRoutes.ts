@@ -2,9 +2,9 @@ import { Router } from 'express';
 import { UserController } from '../controllers/userController';
 import { authenticate } from '../../../core/middlewares/auth';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const router = Router();
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 const userController = new UserController();
 
 // Middleware d'authentification requis pour toutes les routes client
