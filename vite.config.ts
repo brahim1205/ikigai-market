@@ -16,7 +16,7 @@ const isVercel = process.env.VERCEL === "1";
 // =====================
 // CONFIG
 // =====================
-export default defineConfig(({ mode: _mode }) => ({ // eslint-disable-line @typescript-eslint/no-unused-vars
+export default defineConfig(({ mode: _mode }: { mode: string }) => ({ // eslint-disable-line @typescript-eslint/no-unused-vars
   define: {
     __BASE_PATH__: JSON.stringify(base),
     __IS_PREVIEW__: JSON.stringify(isPreview),

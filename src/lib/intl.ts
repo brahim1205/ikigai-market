@@ -4,11 +4,14 @@
 
 // Formatage des devises
 export const formatCurrency = (amount: number, locale: string = 'fr-FR'): string => {
+  // Arrondir le prix pour éviter les erreurs de virgule flottante (ex: 499.9999999 -> 500)
+  const roundedAmount = Math.round(amount * 100) / 100;
+  
   // Formatage personnalisé pour FCFA au lieu du symbole €
   const formatted = new Intl.NumberFormat(locale, {
     minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
+    maximumFractionDigits: 2,
+  }).format(roundedAmount);
 
   return `${formatted} FCFA`;
 };

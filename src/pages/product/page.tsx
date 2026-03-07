@@ -331,9 +331,9 @@ export default function ProductPage() {
 
                 <div className="border-t border-b border-gray-200 py-3 sm:py-4 mb-4 sm:mb-6">
                   <div className="flex items-baseline gap-2 sm:gap-3 mb-1 sm:mb-2">
-                    <span className="text-2xl sm:text-4xl font-bold text-[#FF6B35]">{product.price.toLocaleString()} CFA</span>
+                    <span className="text-2xl sm:text-4xl font-bold text-[#FF6B35]">{Math.round(product.price * 100) / 100} CFA</span>
                     {product.original_price && product.original_price > product.price && (
-                      <span className="text-base sm:text-xl text-gray-400 line-through">{product.original_price.toLocaleString()} CFA</span>
+                      <span className="text-base sm:text-xl text-gray-400 line-through">{Math.round(product.original_price * 100) / 100} CFA</span>
                     )}
                   </div>
                   <p className="text-xs sm:text-sm text-gray-600">Prix au {product.unit}</p>
@@ -428,6 +428,30 @@ export default function ProductPage() {
           </div>
         </main>
 
+        {/* Description - Affichée en premier */}
+        {product.description && (
+          <div className="bg-white py-12 sm:py-16 border-t border-gray-100">
+            <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
+              <div className="max-w-4xl mx-auto">
+                <div className="text-center mb-8 sm:mb-10">
+                  <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-purple-500 to-purple-600 rounded-2xl mb-4 shadow-lg">
+                    <i className="ri-file-text-line text-white text-2xl"></i>
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-3">
+                    Description du produit
+                  </h2>
+                  <p className="text-gray-600 text-sm sm:text-base max-w-2xl mx-auto">
+                    Voici les caractéristiques détaillées de ce produit
+                  </p>
+                </div>
+                <div className="bg-gradient-to-br from-purple-50 to-white rounded-2xl p-6 sm:p-8 shadow-lg border border-purple-100">
+                  <p className="text-gray-700 leading-relaxed text-base sm:text-lg">{product.description}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Product Details Section */}
         <div className="bg-gradient-to-br from-[#FF6B35]/5 via-white to-[#FF6B35]/5 py-12 sm:py-16 border-t border-[#FF6B35]/10">
           <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
@@ -521,18 +545,6 @@ export default function ProductPage() {
               </div>
             </div>
 
-            {/* Description Section */}
-            {product.description && (
-              <div className="mt-8 bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="w-12 h-12 bg-purple-500/10 rounded-xl flex items-center justify-center">
-                    <i className="ri-file-text-line text-purple-500 text-xl"></i>
-                  </div>
-                  <h3 className="text-lg font-bold text-gray-800">Description du produit</h3>
-                </div>
-                <p className="text-gray-700 leading-relaxed">{product.description}</p>
-              </div>
-            )}
           </div>
         </div>
 
