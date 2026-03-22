@@ -174,7 +174,7 @@ export default function OrderConfirmationPage() {
       <div className="min-h-screen bg-gray-50">
         <CommonNavbar cartItemsCount={0} />
 
-        <main className="pt-40 pb-16">
+        <main className="pt-20 pb-10">
           <div className="max-w-3xl mx-auto px-4">
             {/* Success Message or Cancelled Message */}
             <div className="bg-white rounded-xl shadow-md p-8 mb-6">

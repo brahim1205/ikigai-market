@@ -67,7 +67,7 @@ export default function ClientsPage() {
 
       try {
         // For now, check if user role is ADMIN
-        if (user.role !== 'ADMIN') {
+        if (user.role !== 'admin') {
           showError('Accès refusé', 'Vous n\'êtes pas administrateur');
           navigate('/');
           return;

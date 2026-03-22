@@ -65,7 +65,7 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-orange-50 flex items-center justify-center px-4 py-12">
+    <div className="min-h-screen bg-orange-50 flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
         {/* Logo Section */}
         <div className="text-center mb-10">

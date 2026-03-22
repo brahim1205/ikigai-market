@@ -44,9 +44,16 @@ const getSingletonEventSource = (onMessage?: (notification: NotificationData) =>
   // Utiliser la configuration centralisée
   const baseUrl = API_CONFIG.BASE_URL;
   
-  // Get token from auth store
+  // Get token from auth store - handle null/undefined
   const token = useAuthStore.getState().accessToken;
   
+  // Don't create EventSource without token
+  if (!token) {
+    console.log('[Notifications] Pas de token, impossible de se connecter au stream SSE');
+    return null;
+  }
+  
+  console.log('[Notifications] Connexion au stream SSE avec token');
   const es = new EventSource(`${baseUrl}/admin/notifications/stream?token=${token}`);
 
   es.onopen = () => {
@@ -87,7 +94,8 @@ const getSingletonEventSource = (onMessage?: (notification: NotificationData) =>
     }
   };
 
-  es.onerror = () => {
+  es.onerror = (error) => {
+    console.error('[Notifications] Erreur SSE:', error);
     sharedIsConnected = false;
     notifySubscribers();
     // Ne pas tenter de reconnecter automatiquement - le composant gérera la reconnexion
@@ -135,6 +143,44 @@ export const useNotifications = () => {
   const { accessToken: token } = useAuthStore();
   const initializedRef = useRef(false);
 
+  // Charger les notifications depuis l'API (depuis la base de données)
+  const loadNotifications = useCallback(async () => {
+    if (!token) return;
+    
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/admin/notifications?limit=50&include_read=true`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success && data.data.notifications) {
+          // Fusionner avec les notifications en temps réel
+          const dbNotifications = data.data.notifications;
+          // Garder les notifications en temps réel qui sont plus récentes
+          const merged = [...sharedNotifications];
+          
+          // Ajouter les notifications de la DB qui ne sont pas déjà présentes
+          dbNotifications.forEach((dbNotif: NotificationData) => {
+            if (!merged.find(n => n.id === dbNotif.id)) {
+              merged.push(dbNotif);
+            }
+          });
+          
+          // Trier par date décroissante
+          merged.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+          
+          setNotifications(merged);
+          sharedNotifications = merged;
+        }
+      }
+    } catch (error) {
+      console.error('Erreur lors du chargement des notifications:', error);
+    }
+  }, [token]);
+
   // S'abonner aux mises à jour du singleton
   useEffect(() => {
     subscriberCount++;
@@ -155,6 +201,12 @@ export const useNotifications = () => {
       getSingletonEventSource();
     }
 
+    // Charger les notifications depuis la base de données
+    if (token && !initializedRef.current) {
+      initializedRef.current = true;
+      loadNotifications();
+    }
+
     return () => {
       subscriberCount--;
       window.removeEventListener('notifications-updated', handleUpdate as EventListener);
@@ -164,7 +216,7 @@ export const useNotifications = () => {
         closeSingletonConnection();
       }
     };
-  }, [token]);
+  }, [token, loadNotifications]);
 
   const connect = useCallback(() => {
     if (!token) {
@@ -181,19 +233,45 @@ export const useNotifications = () => {
     }
   }, []);
 
-  const markAsRead = useCallback((notificationId: string) => {
+  const markAsRead = useCallback(async (notificationId: string) => {
+    // Mettre à jour localement
     sharedNotifications = sharedNotifications.map(notif =>
       notif.id === notificationId ? { ...notif, read: true } : notif
     );
     setNotifications([...sharedNotifications]);
     notifySubscribers();
-  }, []);
+    
+    // Mettre à jour dans la base de données
+    if (token) {
+      try {
+        await fetch(`${API_CONFIG.BASE_URL}/admin/notifications/${notificationId}/read`, {
+          method: 'PATCH',
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+      } catch (error) {
+        console.error('Erreur lors du marquage:', error);
+      }
+    }
+  }, [token]);
 
-  const markAllAsRead = useCallback(() => {
+  const markAllAsRead = useCallback(async () => {
+    // Mettre à jour localement
     sharedNotifications = sharedNotifications.map(notif => ({ ...notif, read: true }));
     setNotifications([...sharedNotifications]);
     notifySubscribers();
-  }, []);
+    
+    // Mettre à jour dans la base de données
+    if (token) {
+      try {
+        await fetch(`${API_CONFIG.BASE_URL}/admin/notifications/read-all`, {
+          method: 'PATCH',
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+      } catch (error) {
+        console.error('Erreur lors du marquage:', error);
+      }
+    }
+  }, [token]);
 
   const clearNotifications = useCallback(() => {
     sharedNotifications = [];

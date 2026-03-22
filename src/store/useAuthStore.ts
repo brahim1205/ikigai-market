@@ -146,6 +146,14 @@ export const useAuthStore = create<AuthState>()(
             refreshToken: loginData.tokens.refreshToken || null
           });
 
+          // Debug: check what's in localStorage after setting
+          console.log('[signIn] Connexion réussie, user:', loginData.user.role, loginData.user.phone);
+          console.log('[signIn] user object:', JSON.stringify(loginData.user));
+          setTimeout(() => {
+            const stored = localStorage.getItem('auth-storage');
+            console.log('[signIn] localStorage après connexion:', stored ? JSON.parse(stored) : null);
+          }, 500);
+
           // Démarrer le renouvellement automatique des tokens
           get().startAutoRefresh();
 
@@ -363,27 +371,85 @@ export function initializeAuth() {
     setLoading(true);
 
     try {
-      // Récupérer l'utilisateur du localStorage (persisté par Zustand)
-      const state = useAuthStore.getState();
-
-      if (state.user && state.accessToken) {
-        // Utilisateur et token persistés: restaurer un access token frais via cookie HttpOnly
-        const { error } = await refreshAccessToken();
-        if (error) {
-          // Si le refresh échoue mais qu'on a un access token valide, on reste connecté
-          // Le token sera utilisé tel quel pour les requêtes
-          console.log('Refresh échoué mais token existant, utilisateur reste connecté');
-        } else {
-          startAutoRefresh();
+      // IMPORTANT: Lire directement depuis localStorage car Zustand persist peut ne pas encore avoir rehydraté
+      let storedUser = null;
+      let storedAccessToken = null;
+      let storedRefreshToken = null;
+      
+      try {
+        const storedAuth = localStorage.getItem('auth-storage');
+        if (storedAuth) {
+          const parsed = JSON.parse(storedAuth);
+          storedUser = parsed.state?.user || null;
+          storedAccessToken = parsed.state?.accessToken || null;
+          storedRefreshToken = parsed.state?.refreshToken || null;
+          console.log('[initializeAuth] Données localStorage:', { 
+            hasUser: !!storedUser, 
+            hasAccessToken: !!storedAccessToken,
+            userPhone: storedUser?.phone 
+          });
         }
+      } catch (e) {
+        console.log('[initializeAuth] Erreur lecture localStorage:', e);
+      }
+
+      const state = useAuthStore.getState();
+      
+      // Debug: log the state
+      console.log('[initializeAuth] State:', { user: !!state.user, accessToken: !!state.accessToken });
+
+      // Use stored data from localStorage (which we read directly above)
+      const hasUser = storedUser !== null;
+      const hasAccessToken = storedAccessToken !== null;
+      
+      if (hasUser && hasAccessToken) {
+        // Restaurer l'utilisateur et les tokens dans le store
+        setUser(storedUser);
+        setTokens(storedAccessToken, storedRefreshToken);
+        console.log('[initializeAuth] Utilisateur restauré depuis localStorage:', storedUser.phone);
+        
+        // Essayer de rafraîchir le token
+        try {
+          const { error } = await refreshAccessToken();
+          if (error) {
+            console.log('[initializeAuth] Refresh échoué mais token existant, utilisateur reste connecté');
+          } else {
+            startAutoRefresh();
+            console.log('[initializeAuth] Refresh réussi, auto-refresh démarré');
+          }
+        } catch (refreshError) {
+          console.log('[initializeAuth] Erreur refresh:', refreshError);
+        }
+      } else if (state.user && state.accessToken) {
+        // Fallback: vérifier aussi le state (peut être déjà hydraté)
+        try {
+          const { error } = await refreshAccessToken();
+          if (error) {
+            console.log('[initializeAuth] Refresh échoué mais token existant, utilisateur reste connecté');
+          } else {
+            startAutoRefresh();
+            console.log('[initializeAuth] Refresh réussi, auto-refresh démarré');
+          }
+        } catch (refreshError) {
+          console.log('[initializeAuth] Erreur refresh:', refreshError);
+        }
+      } else {
+        console.log('[initializeAuth] Pas de user ou token dans le state');
       }
     } catch (error) {
-      // En cas d'erreur, nettoyer l'état
-      setUser(null);
-      setTokens(null);
+      // En cas d'erreur critique, NE PAS nettoyer l'état s'il y a déjà un utilisateur
+      const state = useAuthStore.getState();
+      if (!state.user) {
+        console.log('[initializeAuth] Erreur et pas de user, nettoyage:', error);
+        setUser(null);
+        setTokens(null);
+      } else {
+        console.log('[initializeAuth] Erreur mais user existe déjà, on garde la session');
+      }
     } finally {
       setInitialized(true);
       setLoading(false);
+      console.log('[initializeAuth] Terminé, initialized=true');
     }
   };
 

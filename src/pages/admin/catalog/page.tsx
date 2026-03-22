@@ -8,6 +8,18 @@ import Modal, { ConfirmDialog, SuccessDialog, ErrorDialog } from 'components/ui/
 // API utility functions
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
 
+interface ProductVariant {
+  id?: number;
+  product_id?: number;
+  color?: string;
+  size?: string;
+  weight?: string;
+  price: number;
+  stock: number;
+  sku?: string;
+  is_active?: boolean;
+}
+
 interface Product {
   id: number;
   name: string;
@@ -21,8 +33,13 @@ interface Product {
   unit: string;
   stock: number;
   is_active: boolean;
+  is_featured?: boolean;
   created_at: string;
   updated_at?: string;
+  variants?: ProductVariant[];
+  colors?: string[];
+  sizes?: string[];
+  weights?: string[];
 }
 
 interface Category {
@@ -84,8 +101,30 @@ export default function AdminCatalogPage() {
     category_id: '',
     unit: 'pièce',
     stock: '',
-    is_active: true
+    is_active: true,
+    is_featured: false,
+    // Options de variantes
+    colors: [] as string[],
+    sizes: [] as string[],
+    weights: [] as string[],
+    variants: [] as ProductVariant[],
+    hasVariants: false
   });
+
+  // Options prédéfinies pour les couleurs
+  const colorOptions = [
+    'Rouge', 'Bleu', 'Vert', 'Jaune', 'Orange', 'Violet', 'Rose', 'Noir', 'Blanc', 'Gris', 'Marron', 'Beige', 'Navy', 'Turquoise', 'Bordeaux'
+  ];
+
+  // Options prédéfinies pour les tailles
+  const sizeOptions = [
+    'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', '32', '34', '36', '38', '40', '42', '44', '46', '48', '50'
+  ];
+
+  // Options prédéfinies pour les poids
+  const weightOptions = [
+    '100g', '250g', '500g', '1kg', '2kg', '5kg', '10kg', '20kg'
+  ];
 
   // API utility function inside component
   const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
@@ -378,7 +417,7 @@ export default function AdminCatalogPage() {
     }
   };
 
-  const handleProductInputChange = (field: string, value: string | boolean | number) => {
+  const handleProductInputChange = (field: string, value: string | boolean | number | string[]) => {
     // Debug log for category changes
     if (field === 'category_id') {
       console.log('[DEBUG] handleProductInputChange category_id:', value, typeof value);
@@ -405,7 +444,7 @@ export default function AdminCatalogPage() {
           return isNaN(parsed) ? undefined : parsed;
         };
         
-        const productData = {
+        const productData: Record<string, unknown> = {
           name: productFormData.name,
           description: productFormData.description || undefined,
           price: parseFrenchNumber(productFormData.price),
@@ -414,8 +453,21 @@ export default function AdminCatalogPage() {
           category_id: productFormData.category_id ? Number.parseInt(productFormData.category_id) : undefined,
           unit: productFormData.unit,
           stock: Number.parseInt(productFormData.stock),
-          is_active: productFormData.is_active
+          is_active: productFormData.is_active,
+          is_featured: productFormData.is_featured,
+          has_variants: productFormData.hasVariants
         };
+        
+        // Add variant options only if they have values
+        if (productFormData.colors.length > 0) {
+          productData.colors = productFormData.colors;
+        }
+        if (productFormData.sizes.length > 0) {
+          productData.sizes = productFormData.sizes;
+        }
+        if (productFormData.weights.length > 0) {
+          productData.weights = productFormData.weights;
+        }
 
         await apiRequest(`/products/${editingProduct.id}`, {
           method: 'PUT',
@@ -450,6 +502,19 @@ export default function AdminCatalogPage() {
         formData.append('unit', productFormData.unit);
         formData.append('stock', productFormData.stock);
         formData.append('is_active', productFormData.is_active.toString());
+        formData.append('is_featured', productFormData.is_featured.toString());
+        
+        // Add variant options
+        formData.append('has_variants', productFormData.hasVariants.toString());
+        if (productFormData.colors.length > 0) {
+          formData.append('colors', JSON.stringify(productFormData.colors));
+        }
+        if (productFormData.sizes.length > 0) {
+          formData.append('sizes', JSON.stringify(productFormData.sizes));
+        }
+        if (productFormData.weights.length > 0) {
+          formData.append('weights', JSON.stringify(productFormData.weights));
+        }
 
         // DEBUG: Log FormData entries
         console.log('[DEBUG] FormData entries:');
@@ -538,7 +603,14 @@ export default function AdminCatalogPage() {
       category_id: product.category_id?.toString() || '',
       unit: product.unit,
       stock: product.stock.toString(),
-      is_active: product.is_active
+      is_active: product.is_active,
+      is_featured: product.is_featured || false,
+      // Charger les variantes existantes
+      colors: product.colors || [],
+      sizes: product.sizes || [],
+      weights: product.weights || [],
+      variants: product.variants || [],
+      hasVariants: !!(product.variants && product.variants.length > 0) || !!(product.colors && product.colors.length > 0) || !!(product.sizes && product.sizes.length > 0) || !!(product.weights && product.weights.length > 0)
     });
     openProductModal();
   };
@@ -571,7 +643,14 @@ export default function AdminCatalogPage() {
       category_id: '',
       unit: 'pièce',
       stock: '',
-      is_active: true
+      is_active: true,
+      is_featured: false,
+      // Reset variant options
+      colors: [],
+      sizes: [],
+      weights: [],
+      variants: [],
+      hasVariants: false
     });
   };
 
@@ -771,11 +850,25 @@ export default function AdminCatalogPage() {
 
       {/* Actions principales */}
       <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <span className="text-sm text-gray-600">
               {filteredProducts.length} produit(s) • {selectedProducts.length} sélectionné(s)
             </span>
+            {filteredProducts.length > 0 && (
+              <button
+                onClick={() => {
+                  if (selectedProducts.length === filteredProducts.length) {
+                    setSelectedProducts([]);
+                  } else {
+                    setSelectedProducts(filteredProducts.map(p => p.id));
+                  }
+                }}
+                className="text-sm text-orange-600 hover:text-orange-700 underline"
+              >
+                {selectedProducts.length === filteredProducts.length ? 'Tout désélectionner' : 'Tout sélectionner'}
+              </button>
+            )}
           </div>
           <button
             onClick={() => {
@@ -1010,7 +1103,7 @@ export default function AdminCatalogPage() {
               )},
               { key: 'price', header: 'Prix', render: (_: any, item: any) => (
                 <div>
-                  <div className="text-sm font-semibold text-gray-800">{(Number.parseFloat(item.price) || 0).toFixed(2)} FCFA</div>
+                  <div className="text-sm font-semibold text-gray-800">{(Number.parseFloat(item.price) || 0).toFixed(0)} FCFA</div>
                   {item.discount && (
                     <div className="text-xs text-green-600">-{Number.parseFloat(item.discount) || 0}%</div>
                   )}
@@ -1072,12 +1165,19 @@ export default function AdminCatalogPage() {
                   </div>
                   <div className="p-4">
                     <h4 className="font-semibold text-gray-800 mb-1">{product.name}</h4>
-                    <p className="text-lg font-bold text-[#FE7C04] mb-2">{(Number.parseFloat(product.price.toString()) || 0).toFixed(2)} FCFA</p>
+                    <p className="text-lg font-bold text-[#FE7C04] mb-2">{(Number.parseFloat(product.price.toString()) || 0).toFixed(0)} FCFA</p>
                     <div className="flex items-center justify-between text-sm mb-3">
                       <span className={`${product.is_active ? 'text-green-600' : 'text-red-600'} font-medium`}>
                         {product.is_active ? 'Actif' : 'Inactif'}
                       </span>
-                      <span className="text-gray-500">{product.stock}</span>
+                      <div className="flex items-center gap-2">
+                        {product.is_featured && (
+                          <span className="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full font-medium">
+                            <i className="ri-star-fill mr-1"></i>Vedette
+                          </span>
+                        )}
+                        <span className="text-gray-500">{product.stock}</span>
+                      </div>
                     </div>
                     <button
                       onClick={() => handleEditProduct(product)}
@@ -1343,9 +1443,149 @@ export default function AdminCatalogPage() {
                   </p>
                 </div>
 
+                {/* Options de variantes */}
+                <div className="md:col-span-2">
+                  <div className="bg-gradient-to-r from-orange-50 to-amber-50 rounded-lg p-4 border border-orange-100">
+                    <div className="flex items-center gap-2 mb-4">
+                      <i className="ri-settings-3-line text-orange-600"></i>
+                      <span className="text-sm font-semibold text-gray-800">Options de produit (Variantes)</span>
+                    </div>
+                    
+                    {/* Toggle pour activer les variantes */}
+                    <label className="flex items-center gap-3 cursor-pointer mb-4 pb-4 border-b border-orange-200">
+                      <input
+                        type="checkbox"
+                        checked={productFormData.hasVariants}
+                        onChange={(e) => handleProductInputChange('hasVariants', e.target.checked)}
+                        className="w-5 h-5 text-[#FE7C04] border-gray-300 rounded focus:ring-[#FE7C04] cursor-pointer"
+                      />
+                      <span className="text-sm font-medium text-gray-700">Ce produit a des options (couleurs, tailles, poids)</span>
+                    </label>
+
+                    {productFormData.hasVariants && (
+                      <div className="space-y-4">
+                        {/* Couleurs */}
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Couleurs disponibles
+                          </label>
+                          <div className="flex flex-wrap gap-2">
+                            {colorOptions.map(color => (
+                              <button
+                                key={color}
+                                type="button"
+                                onClick={() => {
+                                  const current = productFormData.colors;
+                                  const newColors = current.includes(color)
+                                    ? current.filter(c => c !== color)
+                                    : [...current, color];
+                                  handleProductInputChange('colors', newColors);
+                                }}
+                                className={`px-3 py-1.5 text-xs rounded-full border transition-all cursor-pointer ${
+                                  productFormData.colors.includes(color)
+                                    ? 'bg-orange-500 text-white border-orange-500'
+                                    : 'bg-white text-gray-600 border-gray-300 hover:border-orange-400'
+                                }`}
+                              >
+                                {color}
+                              </button>
+                            ))}
+                          </div>
+                          {productFormData.colors.length > 0 && (
+                            <p className="text-xs text-gray-500 mt-1">
+                              {productFormData.colors.length} couleur(s) sélectionnée(s)
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Tailles */}
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Tailles disponibles
+                          </label>
+                          <div className="flex flex-wrap gap-2">
+                            {sizeOptions.map(size => (
+                              <button
+                                key={size}
+                                type="button"
+                                onClick={() => {
+                                  const current = productFormData.sizes;
+                                  const newSizes = current.includes(size)
+                                    ? current.filter(s => s !== size)
+                                    : [...current, size];
+                                  handleProductInputChange('sizes', newSizes);
+                                }}
+                                className={`px-3 py-1.5 text-xs rounded-full border transition-all cursor-pointer ${
+                                  productFormData.sizes.includes(size)
+                                    ? 'bg-blue-500 text-white border-blue-500'
+                                    : 'bg-white text-gray-600 border-gray-300 hover:border-blue-400'
+                                }`}
+                              >
+                                {size}
+                              </button>
+                            ))}
+                          </div>
+                          {productFormData.sizes.length > 0 && (
+                            <p className="text-xs text-gray-500 mt-1">
+                              {productFormData.sizes.length} taille(s) sélectionnée(s)
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Poids */}
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Poids disponibles
+                          </label>
+                          <div className="flex flex-wrap gap-2">
+                            {weightOptions.map(weight => (
+                              <button
+                                key={weight}
+                                type="button"
+                                onClick={() => {
+                                  const current = productFormData.weights;
+                                  const newWeights = current.includes(weight)
+                                    ? current.filter(w => w !== weight)
+                                    : [...current, weight];
+                                  handleProductInputChange('weights', newWeights);
+                                }}
+                                className={`px-3 py-1.5 text-xs rounded-full border transition-all cursor-pointer ${
+                                  productFormData.weights.includes(weight)
+                                    ? 'bg-green-500 text-white border-green-500'
+                                    : 'bg-white text-gray-600 border-gray-300 hover:border-green-400'
+                                }`}
+                              >
+                                {weight}
+                              </button>
+                            ))}
+                          </div>
+                          {productFormData.weights.length > 0 && (
+                            <p className="text-xs text-gray-500 mt-1">
+                              {productFormData.weights.length} poids sélectionné(s)
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Résumé des variantes */}
+                        {(productFormData.colors.length > 0 || productFormData.sizes.length > 0 || productFormData.weights.length > 0) && (
+                          <div className="bg-white rounded-lg p-3 border border-gray-200">
+                            <p className="text-xs font-medium text-gray-700 mb-1">
+                              <i className="ri-information-line mr-1"></i>
+                              Variantes générées automatiquement:
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              {Math.max(1, productFormData.colors.length) * Math.max(1, productFormData.sizes.length) * Math.max(1, productFormData.weights.length)} combinaison(s) possible(s)
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 {/* Statut */}
                 <div className="md:col-span-2">
-                  <div className="bg-gray-50 rounded-lg p-4">
+                  <div className="bg-gray-50 rounded-lg p-4 space-y-3">
                     <label className="flex items-center gap-3 cursor-pointer">
                       <input
                         type="checkbox"
@@ -1356,6 +1596,18 @@ export default function AdminCatalogPage() {
                       <div className="flex items-center gap-2">
                         <i className="ri-eye-line text-gray-500"></i>
                         <span className="text-sm font-medium text-gray-700">Produit visible sur la boutique</span>
+                      </div>
+                    </label>
+                    <label className="flex items-center gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={productFormData.is_featured}
+                        onChange={(e) => handleProductInputChange('is_featured', e.target.checked)}
+                        className="w-5 h-5 text-[#FE7C04] border-gray-300 rounded focus:ring-[#FE7C04] cursor-pointer"
+                      />
+                      <div className="flex items-center gap-2">
+                        <i className="ri-star-line text-gray-500"></i>
+                        <span className="text-sm font-medium text-gray-700">Produit en vedette (apparaît dans "Produits en vedette")</span>
                       </div>
                     </label>
                   </div>

@@ -26,6 +26,12 @@ interface CartItem {
   original_price?: number;
   /** Pourcentage de remise (optionnel) */
   discount?: number;
+  /** Variante sélectionnée */
+  variant_color?: string;
+  variant_size?: string;
+  variant_weight?: string;
+  /** ID de la variante (si applicable) */
+  variant_id?: number;
 }
 
 /**

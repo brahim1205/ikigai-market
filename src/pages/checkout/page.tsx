@@ -248,7 +248,10 @@ export default function CheckoutPage() {
             product_id: Number(item.product_id),
             product_name: String(item.product_name),
             product_price: Number(item.product_price),
-            quantity: Number(item.quantity)
+            quantity: Number(item.quantity),
+            variant_color: item.variant_color || null,
+            variant_size: item.variant_size || null,
+            variant_weight: item.variant_weight || null
           }))
         })
       });
@@ -304,7 +307,7 @@ export default function CheckoutPage() {
       <div className="min-h-screen bg-gray-50">
         <CommonNavbar cartItemsCount={cartItemsCount} />
 
-        <main className="pt-40 pb-16">
+        <main className="pt-20 pb-10">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="mb-8">
               <button 

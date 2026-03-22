@@ -35,7 +35,7 @@ export default function AdminMarketingPage() {
 
       try {
         // Vérifier si l'utilisateur a le rôle admin
-        if (user.role !== 'ADMIN' && user.role !== 'admin') {
+        if (user.role !== 'admin') {
           showError('Accès refusé', 'Vous n\'êtes pas administrateur');
           navigate('/');
           return;

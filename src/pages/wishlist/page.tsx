@@ -37,8 +37,8 @@ export default function WishlistPage() {
       <div className="min-h-screen bg-gray-50">
         <CommonNavbar />
 
-        <main className="max-w-7xl mx-auto px-4 pt-20 sm:pt-24 lg:pt-28 pb-12">
-          <div className="mb-8">
+        <main className="max-w-7xl mx-auto px-3 sm:px-4 pt-14 sm:pt-18 pb-6">
+          <div className="mb-4 sm:mb-6">
             <button
               onClick={() => navigate(-1)}
               className="flex items-center gap-2 text-gray-600 hover:text-orange-600 transition-colors mb-4 cursor-pointer whitespace-nowrap"
@@ -47,7 +47,7 @@ export default function WishlistPage() {
               <span className="font-medium">Retour</span>
             </button>
             
-            <h1 className="text-4xl font-bold text-gray-800 mb-2">Mes Favoris</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-1 sm:mb-2">Mes Favoris</h1>
             <p className="text-gray-600">
               {wishlist.length} {wishlist.length > 1 ? 'produits' : 'produit'} dans votre liste
             </p>
@@ -68,11 +68,11 @@ export default function WishlistPage() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4">
               {wishlist.map((product) => (
                 <div
                   key={product.product_id}
-                  className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group"
+                  className="bg-white rounded-lg sm:rounded-xl shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden group"
                 >
                   <a href={`/product/${product.product_id}`} className="block">
                     <div className="relative">
@@ -82,13 +82,13 @@ export default function WishlistPage() {
                           e.stopPropagation();
                           handleRemoveFromWishlist(product.product_id);
                         }}
-                        className="absolute top-2 right-2 w-10 h-10 bg-white rounded-full shadow-lg flex items-center justify-center text-red-500 hover:bg-red-50 transition-colors z-10 cursor-pointer"
+                        className="absolute top-1 right-1 w-7 h-7 sm:w-8 sm:h-8 bg-white/90 rounded-full shadow flex items-center justify-center text-red-500 hover:bg-red-50 transition-colors z-10 cursor-pointer"
                       >
-                        <i className="ri-heart-fill text-xl"></i>
+                        <i className="ri-heart-fill text-base sm:text-lg"></i>
                       </button>
                       
                       
-                      <div className="relative w-full h-48">
+                      <div className="relative w-full h-28 sm:h-36">
                         <img
                           src={product.product_image}
                           alt={product.product_name}
@@ -98,8 +98,8 @@ export default function WishlistPage() {
                       </div>
                     </div>
                     
-                    <div className="p-4">
-                      <span className="text-xs text-gray-500 mb-1 block">
+                    <div className="p-2 sm:p-3">
+                      <span className="text-[10px] sm:text-xs text-gray-500 block">
                         {(() => {
                           const cat = product.product_category;
                           if (!cat) return 'Non catégorisé';
@@ -108,24 +108,24 @@ export default function WishlistPage() {
                           return 'Non catégorisé';
                         })()}
                       </span>
-                      <h3 className="text-base font-semibold text-gray-800 mb-2 line-clamp-2">{product.product_name}</h3>
+                      <h3 className="text-xs sm:text-sm font-semibold text-gray-800 mb-1 line-clamp-1">{product.product_name}</h3>
                       
-                      <div className="flex items-center gap-2 mb-3">
-                        <span className="text-xl font-bold text-orange-600">{(product.product_price || 0).toLocaleString()} CFA</span>
+                      <div className="flex items-center gap-1 sm:gap-2">
+                        <span className="text-sm sm:text-base font-bold text-orange-600">{(product.product_price || 0).toLocaleString()} CFA</span>
                       </div>
                     </div>
                   </a>
                   
-                  <div className="px-4 pb-4">
+                  <div className="px-2 pb-2 sm:px-3 sm:pb-3">
                     <button
                       onClick={(e) => {
                         e.preventDefault();
                         handleAddToCart(product);
                       }}
-                      className="w-full bg-orange-600 text-white py-2 rounded-lg hover:bg-orange-700 transition-colors font-medium cursor-pointer whitespace-nowrap flex items-center justify-center gap-2"
+                      className="w-full bg-orange-600 text-white py-1.5 sm:py-2 rounded text-xs sm:text-sm font-medium cursor-pointer flex items-center justify-center gap-1"
                     >
                       <i className="ri-shopping-cart-line"></i>
-                      Ajouter au panier
+                      Ajouter
                     </button>
                   </div>
                 </div>

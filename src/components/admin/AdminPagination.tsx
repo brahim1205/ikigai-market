@@ -18,28 +18,33 @@ export function AdminPagination({
   const startItem = (currentPage - 1) * itemsPerPage + 1;
   const endItem = Math.min(currentPage * itemsPerPage, totalItems);
 
+  const handlePageChange = (page: number) => {
+    onPageChange(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
-    <div className="flex items-center justify-between mt-6">
-      <div className="text-sm text-gray-600">
-        Affichage de {startItem} à {endItem} sur {totalItems} éléments
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
+      <div className="text-xs sm:text-sm text-gray-600 text-center sm:text-left">
+        {startItem}-{endItem} / {totalItems}
       </div>
       <div className="flex items-center gap-2">
         <button
-          onClick={() => onPageChange(currentPage - 1)}
+          onClick={() => handlePageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+          className="px-2 sm:px-3 py-1.5 text-xs sm:text-sm border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          Précédent
+          ←
         </button>
-        <span className="text-sm text-gray-600">
-          Page {currentPage} sur {totalPages}
+        <span className="text-xs sm:text-sm text-gray-600 px-2">
+          {currentPage}/{totalPages}
         </span>
         <button
-          onClick={() => onPageChange(currentPage + 1)}
+          onClick={() => handlePageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
-          className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+          className="px-2 sm:px-3 py-1.5 text-xs sm:text-sm border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          Suivant
+          →
         </button>
       </div>
     </div>

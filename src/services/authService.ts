@@ -33,7 +33,7 @@ export interface User {
   firstName?: string;
   lastName?: string;
   full_name?: string;
-  role: 'ADMIN' | 'CLIENT' | 'USER' | 'admin' | 'client' | 'user';
+  role: 'admin' | 'client';
   email?: string;
 }
 
@@ -186,8 +186,13 @@ class AuthService {
 
     // Adapter le format de réponse du backend vers le format attendu par le store
     const data = response.data;
+    // Normaliser le rôle en minuscule (le backend retourne ADMIN/CLIENT en majuscules)
+    const normalizedUser = {
+      ...data.user,
+      role: data.user.role?.toLowerCase() as 'admin' | 'client',
+    };
     return {
-      user: data.user,
+      user: normalizedUser,
       tokens: {
         accessToken: data['access_token'],
         refreshToken: data['refresh_token'],
@@ -208,8 +213,13 @@ class AuthService {
 
     // Adapter le format de réponse du backend vers le format attendu par le store
     const data = response.data;
+    // Normaliser le rôle en minuscule (le backend retourne ADMIN/CLIENT en majuscules)
+    const normalizedUser = {
+      ...data.user,
+      role: data.user.role?.toLowerCase() as 'admin' | 'client',
+    };
     return {
-      user: data.user,
+      user: normalizedUser,
       tokens: {
         accessToken: data['access_token'],
       },

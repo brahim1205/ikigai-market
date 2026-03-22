@@ -1,6 +1,20 @@
 
 import { useState, useEffect } from 'react';
 import { getCategoryService, type Category } from '../../../services/categoryService';
+
+const getSolidColor = (gradientColor: string) => {
+  if (!gradientColor) return 'bg-orange-500';
+  if (gradientColor.includes('green')) return 'bg-green-600';
+  if (gradientColor.includes('red')) return 'bg-red-500';
+  if (gradientColor.includes('blue')) return 'bg-blue-600';
+  if (gradientColor.includes('purple')) return 'bg-purple-600';
+  if (gradientColor.includes('orange')) return 'bg-orange-500';
+  if (gradientColor.includes('amber')) return 'bg-amber-500';
+  if (gradientColor.includes('pink')) return 'bg-pink-500';
+  if (gradientColor.includes('rose')) return 'bg-rose-500';
+  return 'bg-orange-500';
+};
+
 import { 
   ShoppingBasket, 
   Carrot, 
@@ -97,6 +111,7 @@ export default function Categories() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [servicesReady, setServicesReady] = useState(false);
+  const [showAllCategories, setShowAllCategories] = useState(false);
 
   // Vérifier si les services sont initialisés
   useEffect(() => {
@@ -188,7 +203,7 @@ export default function Categories() {
             <p className="text-xs sm:text-sm text-gray-600">Découvrez notre sélection de produits frais et bio</p>
           </div>
         </div>
-        <div className="text-center py-16 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border-2 border-dashed border-blue-200">
+        <div className="text-center py-16 bg-blue-50 rounded-xl border-2 border-dashed border-blue-200">
           <div className="max-w-md mx-auto">
             <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
               <ShoppingBasket className="text-3xl text-blue-600" />
@@ -218,15 +233,15 @@ export default function Categories() {
         </div>
       </div>
 
-      <div className="grid grid-cols-4 sm:grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-4 lg:gap-6">
-        {categories.map((category) => (
+      <div className="grid grid-cols-4 sm:grid-cols-4 lg:grid-cols-8 gap-2 sm:gap-4 lg:gap-6">
+        {categories.map((category, index) => (
           <a
             key={category.id}
             href={`/catalog?category=${category.slug}`}
-            className="group cursor-pointer block"
+            className={`group cursor-pointer block ${index >= 4 && !showAllCategories ? 'hidden sm:block' : ''} ${index >= 7 && !showAllCategories ? 'lg:hidden' : ''}`}
             title={category.name}
           >
-            <div className="rounded-2xl sm:rounded-3xl hover:shadow-lg transition-all duration-300 transform hover:scale-110 aspect-square flex flex-col items-center justify-center p-3 bg-white border border-gray-100 hover:border-[#FF6B35]">
+            <div className="rounded-2xl sm:rounded-3xl hover:shadow-lg transition-all duration-300 transform hover:scale-110 aspect-square flex flex-col items-center justify-center p-2 sm:p-3 bg-white border border-gray-100 hover:border-[#FF6B35]">
               {/* Image ou icône */}
               {category.image ? (
                 <img
@@ -236,19 +251,35 @@ export default function Categories() {
                 />
               ) : (
                 <div
-                  className={`w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 bg-gradient-to-br ${category.color} rounded-lg flex items-center justify-center mb-2`}
+                  className={`w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 ${getSolidColor(category.color)} rounded-lg flex items-center justify-center mb-2`}
                 >
                   {renderIcon(category.icon, "text-lg sm:text-xl lg:text-2xl text-white")}
                 </div>
               )}
 
               {/* Nom de la catégorie */}
-              <span className="text-xs sm:text-sm font-medium text-gray-700 group-hover:text-[#FF6B35] transition-colors text-center leading-tight">
+              <span className="text-[10px] sm:text-sm font-medium text-gray-700 group-hover:text-[#FF6B35] transition-colors text-center leading-tight">
                 {category.name}
               </span>
             </div>
           </a>
         ))}
+        {/* Bouton "Voir plus" sur desktop */}
+        {categories.length > 7 && !showAllCategories && (
+          <button
+            onClick={() => setShowAllCategories(true)}
+            className="group cursor-pointer hidden sm:block"
+          >
+            <div className="rounded-2xl sm:rounded-3xl hover:shadow-lg transition-all duration-300 transform hover:scale-110 aspect-square flex flex-col items-center justify-center p-3 bg-white border border-gray-100 hover:border-[#FF6B35]">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 bg-orange-500 rounded-lg flex items-center justify-center mb-2">
+                <span className="text-lg sm:text-xl lg:text-2xl text-white font-bold">+</span>
+              </div>
+              <span className="text-xs sm:text-sm font-medium text-gray-700 group-hover:text-[#FF6B35] transition-colors text-center leading-tight">
+                Voir plus
+              </span>
+            </div>
+          </button>
+        )}
       </div>
     </section>
   );

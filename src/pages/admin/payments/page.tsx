@@ -52,7 +52,7 @@ export default function AdminPaymentsPage() {
 
       try {
         // Vérification frontend uniquement - utiliser le rôle du user depuis le store
-        if (user.role !== 'ADMIN') {
+        if (user.role !== 'admin') {
           showError('Accès refusé', 'Vous n\'êtes pas administrateur');
           navigate('/');
           return;
@@ -354,7 +354,7 @@ export default function AdminPaymentsPage() {
               created_at: new Date(payment.created_at).toLocaleDateString('fr-FR'),
               customer_name: payment.customer_name,
               method: payment.method,
-              amount: `${payment.amount.toFixed(2)} FCFA`,
+              amount: `${Number(payment.amount).toFixed(0)} FCFA`,
               status: payment.status
             }))}
           />

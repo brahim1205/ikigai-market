@@ -3,6 +3,8 @@ import PromotionBanner from '../../components/PromotionBanner';
 import PromotionCarousel from './components/PromotionCarousel';
 import Categories from './components/Categories';
 import DailyDeals from './components/DailyDeals';
+import FeaturedProducts from './components/FeaturedProducts';
+import HomeCampaigns from './components/HomeCampaigns';
 import Footer from './components/Footer';
 import SEOHead from '../../components/SEOHead';
 import { useCartStore } from '../../store/useCartStore';
@@ -39,13 +41,15 @@ export default function HomePage() {
       />
       
       <div className="min-h-screen bg-gray-50">
-        <PromotionBanner />
         <CommonNavbar cartItemsCount={getTotalItems()} />
 
-        <main className="pt-32 sm:pt-36 lg:pt-40">
+        <main className="pt-16 sm:pt-20 lg:pt-24">
           <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6">
             <PromotionCarousel />
+            <PromotionBanner />
             <Categories />
+            <FeaturedProducts />
+            <HomeCampaigns />
             <DailyDeals />
           </div>
         </main>

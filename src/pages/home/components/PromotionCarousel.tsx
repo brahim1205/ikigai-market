@@ -26,42 +26,42 @@ const fallbackPromotions: Slide[] = [
     title: 'Livraison Gratuite',
     subtitle: 'Pour toute commande supérieure à 30.000fcfa',
     image: 'https://readdy.ai/api/search-image?query=delivery%20truck%20fast%20shipping%20service%20clean%20modern%20white%20background%20professional%20logistics%20transportation%20illustration%20vibrant%20colors%20efficient%20delivery%20concept&width=1200&height=400&seq=promo1&orientation=landscape',
-    bgColor: 'from-teal-500 to-teal-600',
+    bgColor: 'bg-teal-600',
   },
   {
     id: 'fallback-2',
     title: 'Produits Bio',
     subtitle: 'Jusqu\'à 40% de réduction sur notre sélection bio',
     image: 'https://readdy.ai/api/search-image?query=organic%20fresh%20vegetables%20fruits%20healthy%20food%20clean%20white%20background%20professional%20food%20photography%20vibrant%20colors%20natural%20produce%20eco%20friendly%20sustainable&width=1200&height=400&seq=promo2&orientation=landscape',
-    bgColor: 'from-green-500 to-green-600',
+    bgColor: 'bg-green-600',
   },
   {
     id: 'fallback-3',
     title: 'Nouveautés',
     subtitle: 'Découvrez nos derniers produits',
     image: 'https://readdy.ai/api/search-image?query=new%20products%20showcase%20variety%20grocery%20items%20clean%20white%20background%20professional%20retail%20photography%20colorful%20packaging%20fresh%20arrivals%20modern%20display&width=1200&height=400&seq=promo3&orientation=landscape',
-    bgColor: 'from-orange-500 to-orange-600',
+    bgColor: 'bg-orange-500',
   },
 ];
 
 const typeStyles: Record<CampaignType, { bgColor: string; image: string }> = {
   email: {
-    bgColor: 'from-blue-500 to-indigo-600',
+    bgColor: 'bg-blue-600',
     image:
       'https://readdy.ai/api/search-image?query=email%20marketing%20campaign%20newsletter%20modern%20clean%20business%20banner%20with%20bright%20colors&width=1200&height=400&seq=mkemail&orientation=landscape',
   },
   sms: {
-    bgColor: 'from-emerald-500 to-green-600',
+    bgColor: 'bg-green-600',
     image:
       'https://readdy.ai/api/search-image?query=sms%20mobile%20message%20marketing%20phone%20notification%20clean%20modern%20promo%20banner&width=1200&height=400&seq=mksms&orientation=landscape',
   },
   push: {
-    bgColor: 'from-violet-500 to-purple-600',
+    bgColor: 'bg-purple-600',
     image:
       'https://readdy.ai/api/search-image?query=push%20notification%20marketing%20mobile%20app%20clean%20modern%20digital%20banner&width=1200&height=400&seq=mkpush&orientation=landscape',
   },
   social: {
-    bgColor: 'from-orange-500 to-red-600',
+    bgColor: 'bg-orange-500',
     image:
       'https://readdy.ai/api/search-image?query=social%20media%20marketing%20campaign%20content%20modern%20vibrant%20banner&width=1200&height=400&seq=mksocial&orientation=landscape',
   },
@@ -117,7 +117,7 @@ export default function PromotionCarousel() {
             index === currentSlide ? 'opacity-100' : 'opacity-0'
           }`}
         >
-          <div className={`absolute inset-0 bg-gradient-to-r ${promo.bgColor}`}>
+          <div className={`absolute inset-0 ${promo.bgColor}`}>
             <div className="absolute inset-0 bg-black/20"></div>
           </div>
           <div className="relative w-full h-full">

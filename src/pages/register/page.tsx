@@ -66,10 +66,10 @@ export default function RegisterPage() {
       const user = useAuthStore.getState().user;
       if (user) {
         switch (user.role) {
-          case 'ADMIN':
+          case 'admin':
             navigate('/admin');
             break;
-          case 'CLIENT':
+          case 'client':
             navigate('/account');
             break;
           default:
@@ -123,7 +123,7 @@ export default function RegisterPage() {
   // Social login removed - using backend authentication only
 
   return (
-    <div className="h-screen bg-gradient-to-br from-orange-50 via-white to-orange-50 flex items-center justify-center px-4 py-6 overflow-hidden">
+    <div className="h-screen bg-orange-50 flex items-center justify-center px-4 py-6 overflow-hidden">
       <div className="w-full max-w-md">
         {/* Logo Section */}
         <div className="text-center">

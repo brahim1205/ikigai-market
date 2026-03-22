@@ -7,7 +7,7 @@ import { SkeletonProductCard } from '../../../components/ui/Skeleton';
 import { Clock, Tag, Heart, ShoppingCart } from 'lucide-react';
 
 // API utility functions
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3000/api/v1';
 
 const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
   const response = await fetch(`${API_BASE}${endpoint}`, {
@@ -47,18 +47,27 @@ export default function DailyDeals() {
 
       // Filter products with discount and active
       const dealsData = allProducts
-        .filter((product: Product) => product.is_active && product.discount && parseFloat(product.discount.toString()) > 0)
+        .filter((product: Product) => {
+          const discount = parseFloat(product.discount?.toString() || '0');
+          return product.is_active && discount > 0;
+        })
         .sort((a: Product, b: Product) => (parseFloat((b.discount as any)?.toString() || '0')) - (parseFloat((a.discount as any)?.toString() || '0')))
-        .slice(0, 8);
+        .slice(0, 32);
 
-      // Get recent products (active, sorted by created_at desc)
-      const recentData = allProducts
-        .filter((product: Product) => product.is_active)
-        .sort((a: Product, b: Product) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-        .slice(0, 8);
+      // Fetch featured products (one per category)
+      try {
+        const featuredResponse = await apiRequest('/products/one-per-category');
+        setRecentProducts(featuredResponse.data || []);
+      } catch (error) {
+        // Fallback to recent products if featured endpoint fails
+        const recentData = allProducts
+          .filter((product: Product) => product.is_active)
+          .sort((a: Product, b: Product) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+          .slice(0, 32);
+        setRecentProducts(recentData);
+      }
 
       setDeals(dealsData);
-      setRecentProducts(recentData);
     } catch (err) {
       setDeals([]);
       setRecentProducts([]);
@@ -123,14 +132,14 @@ export default function DailyDeals() {
             <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-800 mb-1 sm:mb-2">
               Offres du jour
             </h2>
-            <p className="text-xs sm:text-sm text-gray-600">Ne manquez pas ces promotions exceptionnelles !</p>
+            <p className="text-xs sm:text-sm text-gray-600 hidden sm:block">Ne manquez pas ces promotions exceptionnelles !</p>
           </div>
-          <div className="flex items-center gap-2 bg-gradient-to-r from-red-500 to-orange-500 text-white px-3 sm:px-4 py-2 sm:py-3 rounded-lg shadow-lg">
+          <div className="flex items-center gap-2 bg-orange-500 text-white px-3 sm:px-4 py-2 sm:py-3 rounded-lg shadow-lg">
             <Clock className="text-lg sm:text-xl" />
             <span className="font-bold text-sm sm:text-base">Offres limitées</span>
           </div>
         </div>
-        <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
           {Array.from({ length: 8 }).map((_, index) => (
             <SkeletonProductCard key={index} />
           ))}
@@ -141,19 +150,19 @@ export default function DailyDeals() {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-3">
             <div>
               <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-800 mb-1 sm:mb-2">
-                Nos Produits Récents
+                Produits Vedettes
               </h2>
               <p className="text-xs sm:text-sm text-gray-600">Découvrez nos dernières nouveautés</p>
             </div>
   
-            <div className="flex items-center gap-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white px-3 sm:px-4 py-2 sm:py-3 rounded-lg shadow-lg">
+            <div className="flex items-center gap-2 bg-green-600 text-white px-3 sm:px-4 py-2 sm:py-3 rounded-lg shadow-lg">
               <i className="ri-time-line text-lg sm:text-xl" />
               <span className="font-bold text-sm sm:text-base">Nouveautés</span>
             </div>
           </div>
   
           {recentProducts.length === 0 ? (
-            <div className="text-center py-16 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl border-2 border-dashed border-green-200">
+            <div className="text-center py-16 bg-green-50 rounded-xl border-2 border-dashed border-green-200">
               <div className="max-w-md mx-auto">
                 <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
                   <i className="ri-shopping-bag-3-line text-3xl text-green-600"></i>
@@ -171,7 +180,7 @@ export default function DailyDeals() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
               {recentProducts.map((product) => (
                 <div
                   key={product.id}
@@ -202,21 +211,21 @@ export default function DailyDeals() {
                       </div>
                     </div>
   
-                    <div className="p-2 sm:p-3 lg:p-4">
-                      <span className="text-[10px] sm:text-xs text-gray-500 mb-1 block">{(product.category as any)?.name || (product.category as string)}</span>
-                      <h3 className="text-xs sm:text-sm lg:text-base font-semibold text-gray-800 mb-1 sm:mb-2 line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem]">
+                    <div className="p-1.5 sm:p-3 lg:p-4">
+                      <span className="text-[8px] sm:text-xs text-gray-500 mb-0.5 block">{(product.category as any)?.name || (product.category as string)}</span>
+                      <h3 className="text-[10px] sm:text-sm lg:text-base font-semibold text-gray-800 mb-0.5 sm:mb-2 line-clamp-2 min-h-[1.5rem] sm:min-h-[2.5rem]">
                         {product.name}
                       </h3>
   
-                      <div className="flex items-center gap-1 sm:gap-2 mb-2 sm:mb-3">
-                        <span className="text-base sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
+                      <div className="flex items-center gap-1 sm:gap-2 mb-1 sm:mb-3">
+                        <span className="text-sm sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
                           {product.price.toLocaleString()} CFA
                         </span>
                       </div>
   
                       {/* Stock - Admin uniquement */}
                       {/* Désactivé: ne pas afficher le stock aux clients */}
-                      {/* {user && user.role === 'ADMIN' && ( */}
+                      {/* {user && user.role === 'admin' && ( */}
                       {/* <div className="flex items-center gap-1 mb-2 sm:mb-3"> */}
                       {/*   <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2"> */}
                       {/*     <div */}
@@ -232,10 +241,10 @@ export default function DailyDeals() {
                     </div>
                   </a>
   
-                  <div className="px-2 sm:px-3 lg:px-4 pb-2 sm:pb-3 lg:pb-4">
+                  <div className="px-1.5 sm:px-3 lg:px-4 pb-1.5 sm:pb-3 lg:pb-4">
                     {stockErrors[product.id] && (
-                      <div className="mb-2 p-2 bg-red-50 border border-red-200 rounded-lg">
-                        <p className="text-red-600 text-xs">{stockErrors[product.id]}</p>
+                      <div className="mb-1 p-1.5 bg-red-50 border border-red-200 rounded-lg">
+                        <p className="text-red-600 text-[10px]">{stockErrors[product.id]}</p>
                       </div>
                     )}
                     <button
@@ -244,9 +253,9 @@ export default function DailyDeals() {
                         handleAddToCart(product);
                       }}
                       disabled={product.stock <= 0}
-                      className="w-full bg-[#FE7C04] text-white py-1.5 sm:py-2 lg:py-3 rounded-lg hover:bg-[#E56F03] disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer whitespace-nowrap text-xs sm:text-sm lg:text-base flex items-center justify-center gap-1 sm:gap-2"
+                      className="w-full bg-[#FE7C04] text-white py-1 sm:py-2 lg:py-3 rounded-lg hover:bg-[#E56F03] disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer whitespace-nowrap text-[10px] sm:text-sm lg:text-base flex items-center justify-center gap-1 sm:gap-2"
                     >
-                      <ShoppingCart className="text-sm sm:text-base lg:text-lg" />
+                      <ShoppingCart className="text-xs sm:text-base lg:text-lg" />
                       <span className="hidden sm:inline">{product.stock <= 0 ? 'Rupture de stock' : 'Ajouter'}</span>
                       <span className="sm:hidden">{product.stock <= 0 ? '✗' : '+'}</span>
                     </button>
@@ -262,8 +271,8 @@ export default function DailyDeals() {
 
   return (
     <div>
-      {/* Section Offres du jour */}
-      <section className="mb-8 sm:mb-12">
+      {/* Section Offres du jour - Masquer si aucune offre */}
+      <section className={`mb-8 sm:mb-12 ${deals.length === 0 ? 'hidden' : ''}`}>
         {/* Header avec timer */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-3">
           <div>
@@ -273,14 +282,14 @@ export default function DailyDeals() {
             <p className="text-xs sm:text-sm text-gray-600">Ne manquez pas ces promotions exceptionnelles !</p>
           </div>
 
-          <div className="flex items-center gap-2 bg-gradient-to-r from-red-500 to-orange-500 text-white px-3 sm:px-4 py-2 sm:py-3 rounded-lg shadow-lg">
+          <div className="flex items-center gap-2 bg-orange-500 text-white px-3 sm:px-4 py-2 sm:py-3 rounded-lg shadow-lg">
             <Clock className="text-lg sm:text-xl" />
             <span className="font-bold text-sm sm:text-base">Offres limitées</span>
           </div>
         </div>
 
         {deals.length === 0 ? (
-          <div className="text-center py-16 bg-gradient-to-br from-orange-50 to-red-50 rounded-xl border-2 border-dashed border-orange-200">
+          <div className="text-center py-16 bg-orange-50 rounded-xl border-2 border-dashed border-orange-200">
             <div className="max-w-md mx-auto">
               <Tag className="text-6xl sm:text-7xl text-orange-300 mb-6 mx-auto" />
               <h3 className="text-lg sm:text-xl font-semibold text-gray-800 mb-3">
@@ -296,7 +305,7 @@ export default function DailyDeals() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6" data-product-shop>
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4" data-product-shop>
             {deals.map((product) => (
               <div
                 key={product.id}
@@ -329,9 +338,9 @@ export default function DailyDeals() {
                   </div>
 
                   {/* Contenu */}
-                  <div className="p-2 sm:p-3 lg:p-4">
-                    <span className="text-[10px] sm:text-xs text-gray-500 mb-1 block">{(product.category as any)?.name || (product.category as string)}</span>
-                    <h3 className="text-xs sm:text-sm lg:text-base font-semibold text-gray-800 mb-1 sm:mb-2 line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem]">
+                  <div className="p-1.5 sm:p-3 lg:p-4">
+                    <span className="text-[8px] sm:text-xs text-gray-500 mb-0.5 block">{(product.category as any)?.name || (product.category as string)}</span>
+                    <h3 className="text-[10px] sm:text-sm lg:text-base font-semibold text-gray-800 mb-0.5 sm:mb-2 line-clamp-2 min-h-[1.5rem] sm:min-h-[2.5rem]">
                       {product.name}
                     </h3>
 
@@ -347,7 +356,7 @@ export default function DailyDeals() {
 
                     {/* Stock - Admin uniquement */}
                     {/* Désactivé: ne pas afficher le stock aux clients */}
-                    {/* {user && user.role === 'ADMIN' && ( */}
+                    {/* {user && user.role === 'admin' && ( */}
                     {/* <div className="flex items-center gap-1 mb-2 sm:mb-3"> */}
                     {/*   <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2"> */}
                     {/*     <div */}
@@ -364,7 +373,7 @@ export default function DailyDeals() {
                 </a>
 
                 {/* Bouton Ajouter au panier */}
-                <div className="px-2 sm:px-3 lg:px-4 pb-2 sm:pb-3 lg:pb-4">
+                <div className="px-1.5 sm:px-3 lg:px-4 pb-1.5 sm:pb-3 lg:pb-4">
                   {stockErrors[product.id] && (
                     <div className="mb-2 p-2 bg-red-50 border border-red-200 rounded-lg">
                       <p className="text-red-600 text-xs">{stockErrors[product.id]}</p>
@@ -399,14 +408,14 @@ export default function DailyDeals() {
             <p className="text-xs sm:text-sm text-gray-600">Découvrez nos dernières nouveautés</p>
           </div>
 
-          <div className="flex items-center gap-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white px-3 sm:px-4 py-2 sm:py-3 rounded-lg shadow-lg">
+          <div className="flex items-center gap-2 bg-green-600 text-white px-3 sm:px-4 py-2 sm:py-3 rounded-lg shadow-lg">
             <i className="ri-time-line text-lg sm:text-xl" />
             <span className="font-bold text-sm sm:text-base">Nouveautés</span>
           </div>
         </div>
 
         {recentProducts.length === 0 ? (
-          <div className="text-center py-16 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl border-2 border-dashed border-green-200">
+          <div className="text-center py-16 bg-green-50 rounded-xl border-2 border-dashed border-green-200">
             <div className="max-w-md mx-auto">
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
                 <i className="ri-shopping-bag-3-line text-3xl text-green-600"></i>
@@ -424,7 +433,7 @@ export default function DailyDeals() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
             {recentProducts.map((product) => (
               <div
                 key={product.id}
@@ -455,21 +464,21 @@ export default function DailyDeals() {
                     </div>
                   </div>
 
-                  <div className="p-2 sm:p-3 lg:p-4">
-                    <span className="text-[10px] sm:text-xs text-gray-500 mb-1 block">{(product.category as any)?.name || (product.category as string)}</span>
-                    <h3 className="text-xs sm:text-sm lg:text-base font-semibold text-gray-800 mb-1 sm:mb-2 line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem]">
+                  <div className="p-1.5 sm:p-3 lg:p-4">
+                    <span className="text-[8px] sm:text-xs text-gray-500 mb-0.5 block">{(product.category as any)?.name || (product.category as string)}</span>
+                    <h3 className="text-[10px] sm:text-sm lg:text-base font-semibold text-gray-800 mb-0.5 sm:mb-2 line-clamp-2 min-h-[1.5rem] sm:min-h-[2.5rem]">
                       {product.name}
                     </h3>
 
-                    <div className="flex items-center gap-1 sm:gap-2 mb-2 sm:mb-3">
-                      <span className="text-base sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
+                    <div className="flex items-center gap-1 sm:gap-2 mb-1 sm:mb-3">
+                      <span className="text-sm sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
                         {product.price.toLocaleString()} CFA
                       </span>
                     </div>
 
                     {/* Stock - Admin uniquement */}
                     {/* Désactivé: ne pas afficher le stock aux clients */}
-                    {/* {user && user.role === 'ADMIN' && ( */}
+                    {/* {user && user.role === 'admin' && ( */}
                     {/* <div className="flex items-center gap-1 mb-2 sm:mb-3"> */}
                     {/*   <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2"> */}
                     {/*     <div */}
@@ -485,9 +494,9 @@ export default function DailyDeals() {
                   </div>
                 </a>
 
-                <div className="px-2 sm:px-3 lg:px-4 pb-2 sm:pb-3 lg:pb-4">
+                <div className="px-1.5 sm:px-3 lg:px-4 pb-1.5 sm:pb-3 lg:pb-4">
                   {stockErrors[product.id] && (
-                    <div className="mb-2 p-2 bg-red-50 border border-red-200 rounded-lg">
+                    <div className="mb-1 p-1.5 bg-red-50 border border-red-200 rounded-lg">
                       <p className="text-red-600 text-xs">{stockErrors[product.id]}</p>
                     </div>
                   )}

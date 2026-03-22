@@ -20,7 +20,7 @@ export function ProtectedRoute({ children, requireAuth = false, requireAdmin = f
     return <Navigate to="/login" replace />;
   }
 
-  if (requireAdmin && (!user || user.role !== 'ADMIN')) {
+  if (requireAdmin && (!user || user.role !== 'admin')) {
     return <Navigate to="/unauthorized" replace />;
   }
 

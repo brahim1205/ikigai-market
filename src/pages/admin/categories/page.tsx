@@ -225,7 +225,7 @@ export default function CategoriesPage() {
 
         // Check admin status
         if (user) {
-          const isAdminUser = user.role === 'ADMIN' || user.role === 'admin';
+          const isAdminUser = user.role === 'admin';
           setIsAdmin(isAdminUser);
         }
       } catch (error) {
@@ -641,25 +641,53 @@ export default function CategoriesPage() {
         </div>
       )}
 
-      {/* Search */}
+      {/* Search & Bulk Actions */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <form onSubmit={handleSearch} className="flex gap-4">
-          <div className="flex-1 relative">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Rechercher une catégorie..."
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
-            />
+        <div className="flex flex-col sm:flex-row gap-4">
+          <form onSubmit={handleSearch} className="flex-1 flex gap-4">
+            <div className="flex-1 relative">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Rechercher une catégorie..."
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+              />
+            </div>
+            <button
+              type="submit"
+              className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2"
+            >
+              Rechercher
+            </button>
+          </form>
+          
+          {/* Bulk Actions */}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (selectedCategories.length === categories.length) {
+                  setSelectedCategories([]);
+                } else {
+                  setSelectedCategories(categories.map(c => c.id));
+                }
+              }}
+              className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 focus:outline-none"
+            >
+              {selectedCategories.length === categories.length ? 'Tout désélectionner' : 'Tout sélectionner'}
+            </button>
+            {selectedCategories.length > 0 && (
+              <button
+                type="button"
+                onClick={handleBulkDelete}
+                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 focus:outline-none"
+              >
+                Supprimer ({selectedCategories.length})
+              </button>
+            )}
           </div>
-          <button
-            type="submit"
-            className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2"
-          >
-            Rechercher
-          </button>
-        </form>
+        </div>
       </div>
 
       {/* Table */}

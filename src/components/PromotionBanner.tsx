@@ -61,35 +61,30 @@ export default function PromotionBanner() {
     return null;
   }
 
-  // Style selon le type de campagne
+  // Style selon le type de campagne (couleurs uniques)
   const getBannerStyle = (type: string) => {
     switch (type) {
       case 'email':
-        return 'bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600';
+        return 'bg-blue-600';
       case 'sms':
-        return 'bg-gradient-to-r from-emerald-500 via-green-500 to-teal-600';
+        return 'bg-green-600';
       case 'push':
-        return 'bg-gradient-to-r from-violet-600 via-purple-500 to-fuchsia-600';
+        return 'bg-purple-600';
       case 'social':
-        return 'bg-gradient-to-r from-orange-500 via-red-500 to-pink-600';
+        return 'bg-orange-500';
       default:
-        return 'bg-gradient-to-r from-[#FE7C04] via-[#FF8A2C] to-[#FF9F45]';
+        return 'bg-orange-500';
     }
   };
 
   const bannerStyle = getBannerStyle(currentCampaign?.type || 'email');
 
   return (
-    <div className={`fixed top-0 left-0 right-0 z-50 ${bannerStyle} shadow-lg`}>
+    <div className={`w-full ${bannerStyle} shadow-lg rounded-lg mb-4`}>
       <div className="relative">
-        {/* Effet de brillance animé */}
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer"></div>
-        </div>
-        
         {/* Contenu principal */}
-        <div className="relative max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
-          <div className="flex items-center justify-center h-12 sm:h-14">
+        <div className="relative px-3 sm:px-4">
+          <div className="flex items-center justify-center h-10 sm:h-12">
             {/* Bouton précédent */}
             {campaigns.length > 1 && (
               <button
@@ -163,17 +158,6 @@ export default function PromotionBanner() {
           </div>
         </div>
       </div>
-      
-      {/* Animation CSS personnalisée */}
-      <style>{`
-        @keyframes shimmer {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
-        }
-        .animate-shimmer {
-          animation: shimmer 3s ease-in-out infinite;
-        }
-      `}</style>
     </div>
   );
 }

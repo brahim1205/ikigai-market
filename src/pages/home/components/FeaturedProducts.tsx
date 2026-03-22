@@ -1,0 +1,204 @@
+import { useState, useEffect } from 'react';
+import { type Product } from '../../../lib/data';
+import { useWishlistStore } from '../../../store/useWishlistStore';
+import { useCartStore } from '../../../store/useCartStore';
+import { useAuthStore } from '../../../store/useAuthStore';
+import { SkeletonProductCard } from '../../../components/ui/Skeleton';
+import { Star, Heart, ShoppingCart } from 'lucide-react';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3000/api/v1';
+
+const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
+  const response = await fetch(`${API_BASE}${endpoint}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+    ...options,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ message: 'Erreur réseau' }));
+    throw new Error(error.message || `Erreur ${response.status}`);
+  }
+
+  return response.json();
+};
+
+export default function FeaturedProducts() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { toggleItem, isInWishlist } = useWishlistStore();
+  const { addItem } = useCartStore();
+  const { user } = useAuthStore();
+
+  useEffect(() => {
+    loadProducts();
+  }, []);
+
+  const loadProducts = async () => {
+    try {
+      const response = await apiRequest('/products/top?limit=6');
+      setProducts(response.data || []);
+    } catch (err) {
+      setProducts([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleToggleFavorite = async (productId: number) => {
+    const product = products.find(p => p.id === productId);
+    if (!product) return;
+
+    if (!user) {
+      window.location.href = '/login';
+      return;
+    }
+
+    try {
+      await toggleItem(productId);
+    } catch (error) {
+      console.error('Error toggling favorite:', error);
+    }
+  };
+
+  const handleAddToCart = async (product: Product) => {
+    if (!user) {
+      window.location.href = '/login';
+      return;
+    }
+
+    if (product.stock <= 0) {
+      alert('Produit en rupture de stock');
+      return;
+    }
+
+    try {
+      await addItem({
+        product_id: product.id,
+        name: product.name,
+        price: parseFloat(product.price?.toString() || '0'),
+        image: product.image || '',
+        quantity: 1,
+      });
+    } catch (error) {
+      console.error('Error adding to cart:', error);
+    }
+  };
+
+  if (loading) {
+    return (
+      <section className="mb-8 sm:mb-12">
+        <div className="flex items-center justify-between mb-6 sm:mb-8">
+          <div>
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-800 mb-1 sm:mb-2">
+              Produits en Vedette
+            </h2>
+            <p className="text-xs sm:text-sm text-gray-600">Découvrez nos meilleures sélection</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 lg:gap-4">
+          {[...Array(6)].map((_, i) => (
+            <SkeletonProductCard key={i} />
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (products.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className="mb-8 sm:mb-12">
+      <div className="flex items-center justify-between mb-6 sm:mb-8">
+        <div>
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-800 mb-1 sm:mb-2 flex items-center gap-2">
+            <Star className="text-yellow-500 fill-yellow-500 w-6 h-6" />
+            Produits en Vedette
+          </h2>
+          <p className="text-xs sm:text-sm text-gray-600">Découvrez nos meilleures sélection</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 lg:gap-4">
+        {products.map((product) => (
+          <div
+            key={product.id}
+            className="bg-white rounded-lg sm:rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group"
+          >
+            <a href={`/product/${product.id}`} className="block">
+              <div className="relative">
+                <div className="absolute top-2 left-2 bg-yellow-500 text-white px-2 py-1 rounded-full text-xs sm:text-sm font-bold z-10 flex items-center gap-1">
+                  <Star className="w-3 h-3 fill-white" />
+                  Vedette
+                </div>
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleToggleFavorite(product.id);
+                  }}
+                  className="absolute top-2 right-2 z-10 p-1.5 sm:p-2 rounded-full bg-white/90 hover:bg-white shadow-md transition-all"
+                >
+                  <Heart
+                    className={`w-4 h-4 sm:w-5 sm:h-5 ${
+                      isInWishlist(product.id) ? 'text-red-500 fill-red-500' : 'text-gray-400'
+                    }`}
+                  />
+                </button>
+                <div className="aspect-square bg-gray-100 overflow-hidden">
+                  {product.image ? (
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-gray-400">
+                      <ShoppingCart className="w-8 h-8" />
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="p-2 sm:p-3">
+                <p className="text-xs text-gray-500 mb-1 line-clamp-1">
+                  {product.category?.name || 'Catégorie'}
+                </p>
+                <h3 className="font-semibold text-gray-800 text-sm sm:text-base mb-1 line-clamp-1">
+                  {product.name}
+                </h3>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-orange-600 text-sm sm:text-base">
+                    {parseFloat(product.price?.toString() || '0').toLocaleString('fr-FR')} CFA
+                  </span>
+                  {product.original_price && (
+                    <span className="text-xs text-gray-400 line-through">
+                      {parseFloat(product.original_price.toString()).toLocaleString('fr-FR')} CFA
+                    </span>
+                  )}
+                </div>
+              </div>
+            </a>
+            <div className="px-2 sm:px-3 pb-2 sm:pb-3">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleAddToCart(product);
+                }}
+                disabled={product.stock <= 0}
+                className="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 text-white text-xs sm:text-sm font-medium py-2 px-3 rounded-lg transition-colors flex items-center justify-center gap-2"
+              >
+                <ShoppingCart className="w-4 h-4" />
+                {product.stock > 0 ? 'Ajouter' : 'Rupture'}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

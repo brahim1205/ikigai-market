@@ -29,7 +29,33 @@ export default function AccountPage() {
 
   // Rediriger si non connecté
   useEffect(() => {
-    if (initialized && !user) {
+    // Essayez d'abord de récupérer l'utilisateur depuis le store, sinon depuis localStorage
+    let currentUser = user;
+    
+    // Si user est null mais que initialized est false, attendre un peu
+    if (!currentUser && !initialized) {
+      return; // Attendre que l'initialisation soit terminée
+    }
+    
+    // Si user est null, essayer depuis localStorage
+    if (!currentUser) {
+      try {
+        const storedAuth = localStorage.getItem('auth-storage');
+        if (storedAuth) {
+          const parsed = JSON.parse(storedAuth);
+          if (parsed.state?.user) {
+            // Restaurer l'utilisateur depuis localStorage
+            useAuthStore.getState().setUser(parsed.state.user);
+            useAuthStore.getState().setTokens(parsed.state.accessToken, parsed.state.refreshToken);
+            currentUser = parsed.state.user;
+          }
+        }
+      } catch (e) {
+        console.error('Error restoring user from localStorage:', e);
+      }
+    }
+    
+    if (initialized && !currentUser) {
       navigate('/login');
     }
   }, [user, initialized, navigate]);
@@ -190,7 +216,7 @@ export default function AccountPage() {
       <div className="min-h-screen bg-gray-50">
         <CommonNavbar cartItemsCount={cartItemsCount} />
 
-        <main className="pt-20 sm:pt-24 lg:pt-28 pb-16">
+        <main className="pt-16 sm:pt-20 lg:pt-24 pb-10">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="mb-8">
               <h1 className="text-3xl font-bold text-gray-800 mb-2">Mon Compte</h1>

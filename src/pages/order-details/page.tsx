@@ -12,6 +12,9 @@ interface OrderItem {
   quantity: number;
   price: number;
   total: number;
+  selected_color?: string | null;
+  selected_size?: string | null;
+  selected_weight?: string | null;
   product: {
     id: number;
     name: string;
@@ -153,6 +156,10 @@ export default function OrderDetailsPage() {
         return 'Orange Money';
       case 'wave':
         return 'Wave';
+      case 'cash_on_delivery':
+        return 'Paiement à la livraison';
+      case 'bank_transfer':
+        return 'Virement bancaire';
       default:
         return method;
     }
@@ -237,6 +244,27 @@ export default function OrderDetailsPage() {
                   <div className="flex-1">
                     <h3 className="font-medium text-gray-900">{item.product_name}</h3>
                     <p className="text-sm text-gray-600 mt-1">Quantité: {item.quantity} {item.product.unit}</p>
+                    {/* Afficher les options de variante sélectionnées */}
+                    {(item.variant_color || item.variant_size || item.variant_weight) && (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {item.variant_color && (
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+                            <span className="w-2 h-2 rounded-full bg-orange-500 mr-1"></span>
+                            {item.variant_color}
+                          </span>
+                        )}
+                        {item.variant_size && (
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                            Taille: {item.variant_size}
+                          </span>
+                        )}
+                        {item.variant_weight && (
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                            {item.variant_weight}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <div className="text-right">
                     <p className="font-semibold text-gray-900">{item.total.toLocaleString()} CFA</p>

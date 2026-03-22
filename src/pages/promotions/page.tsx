@@ -207,7 +207,7 @@ export default function Promotions() {
 
         <div className="min-h-screen bg-gray-50">
           <CommonNavbar cartItemsCount={getTotalItems()} />
-          <div className="pt-20 sm:pt-24 lg:pt-28 max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-8">
+          <div className="pt-16 sm:pt-20 lg:pt-24 max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6">
             <div className="animate-pulse">
               <div className="h-8 bg-gray-200 rounded w-1/3 mb-8"></div>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -235,8 +235,8 @@ export default function Promotions() {
       <div className="min-h-screen bg-gray-50">
         <CommonNavbar cartItemsCount={getTotalItems()} />
 
-        <main className="pt-20 sm:pt-24 lg:pt-28">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6">
+        <main className="pt-16 sm:pt-20 lg:pt-24">
+          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-3 sm:py-5">
             {/* Header */}
             <div className="mb-6 sm:mb-8">
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-800 mb-2">
@@ -410,7 +410,7 @@ export default function Promotions() {
 
                           {/* Stock - Admin uniquement */}
                           {/* Désactivé: ne pas afficher le stock aux clients */}
-                          {/* {user && user.role === 'ADMIN' && ( */}
+                          {/* {user && user.role === 'admin' && ( */}
                           {/* <div className="flex items-center gap-1 mb-2 sm:mb-3"> */}
                           {/*   <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2"> */}
                           {/*     <div */}

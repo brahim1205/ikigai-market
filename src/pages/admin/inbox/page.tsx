@@ -68,7 +68,7 @@ export default function AdminInboxPage() {
 
       try {
         // Vérification frontend uniquement - utiliser le rôle du user depuis le store
-        if (user.role !== 'ADMIN') {
+        if (user.role !== 'admin') {
           showError('Accès refusé', 'Vous n\'êtes pas administrateur');
           navigate('/');
           return;
@@ -419,7 +419,7 @@ export default function AdminInboxPage() {
               id: order.id,
               created_at: new Date(order.created_at).toLocaleDateString('fr-FR'),
               user_email: order.user_name || 'Client',
-              total: `${order.total.toFixed(2)} FCFA`,
+              total: `${Number(order.total).toFixed(0)} FCFA`,
               status: order.status,
               payment_status: order.payment_status,
               actions: null

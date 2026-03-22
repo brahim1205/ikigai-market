@@ -83,7 +83,7 @@ export default function AdminSettingsPage() {
 
       try {
         // Vérification frontend uniquement - utiliser le rôle du user depuis le store
-        if (user.role !== 'ADMIN') {
+        if (user.role !== 'admin') {
           showError('Accès refusé', "Vous n'êtes pas administrateur");
           navigate('/');
           return;

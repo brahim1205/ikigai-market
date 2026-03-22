@@ -27,6 +27,16 @@ const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
 };
 
 // Product interface
+interface ProductVariant {
+  id: number;
+  color?: string;
+  size?: string;
+  weight?: string;
+  price: number;
+  stock: number;
+  sku?: string;
+}
+
 interface Product {
   id: number;
   name: string;
@@ -50,6 +60,10 @@ interface Product {
   is_active: boolean;
   created_at?: string;
   updated_at?: string;
+  variants?: ProductVariant[];
+  colors?: string[];
+  sizes?: string[];
+  weights?: string[];
 }
 
 
@@ -63,6 +77,23 @@ export default function ProductPage() {
   const [selectedImage, setSelectedImage] = useState(0);
   const [notification, setNotification] = useState<string | null>(null);
   const [stockError, setStockError] = useState<string | null>(null);
+  
+  // Variant selection state
+  const [selectedColor, setSelectedColor] = useState<string>('');
+  const [selectedSize, setSelectedSize] = useState<string>('');
+  const [selectedWeight, setSelectedWeight] = useState<string>('');
+  
+  // Check if product has variants
+  const hasVariants = product && (
+    (product.colors && Array.isArray(product.colors) && product.colors.length > 0) ||
+    (product.sizes && Array.isArray(product.sizes) && product.sizes.length > 0) ||
+    (product.weights && Array.isArray(product.weights) && product.weights.length > 0) ||
+    (product.variants && Array.isArray(product.variants) && product.variants.length > 0)
+  );
+  
+  // Get current price based on variant selection
+  const currentPrice = product?.price || 0;
+  const currentStock = product?.stock || 0;
 
   useEffect(() => {
     loadProduct();
@@ -74,7 +105,16 @@ export default function ProductPage() {
     try {
       setLoading(true);
       const response = await apiRequest(`/products/public/${id}`);
-      setProduct(response.data);
+      
+      // Parse JSON string fields to arrays
+      const productData = response.data;
+      if (productData) {
+        productData.colors = typeof productData.colors === 'string' ? JSON.parse(productData.colors || '[]') : productData.colors;
+        productData.sizes = typeof productData.sizes === 'string' ? JSON.parse(productData.sizes || '[]') : productData.sizes;
+        productData.weights = typeof productData.weights === 'string' ? JSON.parse(productData.weights || '[]') : productData.weights;
+      }
+      
+      setProduct(productData);
     } catch (error) {
       // Error silently ignored;
       // Could show error state here
@@ -134,7 +174,10 @@ export default function ProductPage() {
       product_image: product.image,
       product_category: product.category?.name || '',
       product_unit: product.unit,
-      quantity: quantity
+      quantity: quantity,
+      variant_color: selectedColor || undefined,
+      variant_size: selectedSize || undefined,
+      variant_weight: selectedWeight || undefined
     };
 
     try {
@@ -158,7 +201,10 @@ export default function ProductPage() {
       product_image: product.image,
       product_category: product.category?.name || '',
       product_unit: product.unit,
-      quantity: quantity
+      quantity: quantity,
+      variant_color: selectedColor || undefined,
+      variant_size: selectedSize || undefined,
+      variant_weight: selectedWeight || undefined
     };
 
     await addItem(productData, quantity);
@@ -202,7 +248,7 @@ export default function ProductPage() {
         />
         <div className="min-h-screen bg-gray-50">
           <CommonNavbar />
-          <div className="pt-20 sm:pt-24 lg:pt-28 max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-8">
+          <div className="pt-16 sm:pt-20 lg:pt-24 max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6">
             <div className="animate-pulse">
               <div className="h-8 bg-gray-200 rounded w-1/3 mb-8"></div>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -226,7 +272,7 @@ export default function ProductPage() {
         />
         <div className="min-h-screen bg-gray-50">
           <CommonNavbar />
-          <div className="pt-20 sm:pt-24 lg:pt-28 max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-16">
+          <div className="pt-16 sm:pt-20 lg:pt-24 max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-10">
             <div className="text-center">
               <i className="ri-shopping-bag-3-line text-6xl text-gray-300 mb-4"></i>
               <h1 className="text-2xl font-bold text-gray-800 mb-2">Produit non trouvé</h1>
@@ -266,9 +312,9 @@ export default function ProductPage() {
           </div>
         )}
 
-        <main className="pt-20 sm:pt-24 lg:pt-28">
-          <div className="px-3 sm:px-4 lg:px-8 max-w-7xl mx-auto py-4 sm:py-8">
-            <nav className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-gray-600 mb-4 sm:mb-6 overflow-x-auto">
+        <main className="pt-14 sm:pt-18 pb-12">
+          <div className="px-3 sm:px-4 lg:px-8 max-w-7xl mx-auto py-5 sm:py-8">
+            <nav className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-gray-600 mb-5 sm:mb-8 overflow-x-auto">
               <a href="/" className="hover:text-[#FF6B35] cursor-pointer whitespace-nowrap">Accueil</a>
               <i className="ri-arrow-right-s-line"></i>
               <a href={`/catalog?category=${product.category_id}`} className="hover:text-[#FF6B35] cursor-pointer whitespace-nowrap">{product.category?.name}</a>
@@ -276,17 +322,24 @@ export default function ProductPage() {
               <span className="text-gray-800 font-medium whitespace-nowrap truncate">{product.name}</span>
             </nav>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-8 mb-8 sm:mb-12">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12 mb-10 sm:mb-16">
               <div>
                 <div className="bg-white rounded-lg sm:rounded-xl shadow-md overflow-hidden mb-3 sm:mb-4">
-                  <div className="relative w-full h-64 sm:h-80 lg:h-96">
-                    <img
-                      src={product.images && product.images[selectedImage] ? product.images[selectedImage].path : product.image}
-                      alt={product.name}
-                      className="w-full h-full object-cover object-top group-hover:brightness-110 transition-all duration-300"
-                    />
+                  <div className="relative w-full h-64 sm:h-80 lg:h-[500px]">
+                    {product.image ? (
+                      <img
+                        src={product.images && product.images[selectedImage] ? product.images[selectedImage].path : product.image}
+                        alt={product.name}
+                        className="w-full h-full object-contain bg-gray-50"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gray-100 flex items-center justify-center">
+                        <i className="ri-image-line text-4xl text-gray-400"></i>
+                      </div>
+                    )}
                     {product.discount && product.discount > 0 && (
-                      <div className="absolute top-3 sm:top-4 left-3 sm:left-4 bg-red-500 text-white px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap">
+                      <div className="absolute top-2 left-2 bg-red-500 text-white px-2 py-1 rounded-full text-xs font-bold">
                         -{product.discount}%
                       </div>
                     )}
@@ -355,6 +408,83 @@ export default function ProductPage() {
                     <span className="text-gray-700">Livraison sous 24-48h</span>
                   </div>
                 </div>
+
+                {/* Variant Selection */}
+                {hasVariants && (
+                  <div className="mb-4 sm:mb-6">
+                    {/* Couleurs */}
+                    {product.colors && Array.isArray(product.colors) && product.colors.length > 0 && (
+                      <div className="mb-4">
+                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                          Couleur
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          {product.colors.map((color: string) => (
+                            <button
+                              key={color}
+                              onClick={() => setSelectedColor(color)}
+                              className={`px-3 py-1.5 text-xs sm:text-sm rounded-full border transition-all cursor-pointer ${
+                                selectedColor === color
+                                  ? 'bg-[#FF6B35] text-white border-[#FF6B35]'
+                                  : 'bg-white text-gray-700 border-gray-300 hover:border-[#FF6B35]'
+                              }`}
+                            >
+                              {color}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Tailles */}
+                    {product.sizes && Array.isArray(product.sizes) && product.sizes.length > 0 && (
+                      <div className="mb-4">
+                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                          Taille
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          {product.sizes.map((size: string) => (
+                            <button
+                              key={size}
+                              onClick={() => setSelectedSize(size)}
+                              className={`px-3 py-1.5 text-xs sm:text-sm rounded-full border transition-all cursor-pointer ${
+                                selectedSize === size
+                                  ? 'bg-blue-500 text-white border-blue-500'
+                                  : 'bg-white text-gray-700 border-gray-300 hover:border-blue-500'
+                              }`}
+                            >
+                              {size}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Poids */}
+                    {product.weights && Array.isArray(product.weights) && product.weights.length > 0 && (
+                      <div className="mb-4">
+                        <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+                          Poids
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          {product.weights.map((weight: string) => (
+                            <button
+                              key={weight}
+                              onClick={() => setSelectedWeight(weight)}
+                              className={`px-3 py-1.5 text-xs sm:text-sm rounded-full border transition-all cursor-pointer ${
+                                selectedWeight === weight
+                                  ? 'bg-green-500 text-white border-green-500'
+                                  : 'bg-white text-gray-700 border-gray-300 hover:border-green-500'
+                              }`}
+                            >
+                              {weight}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="mb-4 sm:mb-6">
                   <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">Quantité</label>

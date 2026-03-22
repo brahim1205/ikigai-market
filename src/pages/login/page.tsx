@@ -28,23 +28,44 @@ export default function LoginPage() {
 
       if (signInError) throw signInError;
 
-      // Connexion réussie - redirection selon le rôle
-      const user = useAuthStore.getState().user;
-      if (user) {
-        switch (user.role) {
-          case 'ADMIN':
-            navigate('/admin');
-            break;
-          case 'CLIENT':
-            navigate('/');
-            break;
-          default:
-            navigate('/unauthorized');
-            break;
+      // Connexion réussie - attendre un petit délai pour que le state soit mis à jour
+      // puis récupérer l'utilisateur depuis le store
+      setTimeout(() => {
+        const user = useAuthStore.getState().user;
+        if (user) {
+          switch (user.role) {
+            case 'admin':
+              navigate('/admin');
+              break;
+            case 'client':
+              navigate('/');
+              break;
+            default:
+              navigate('/unauthorized');
+              break;
+          }
+        } else {
+          // Fallback: essayer de récupérer depuis le localStorage
+          const storedAuth = localStorage.getItem('auth-storage');
+          if (storedAuth) {
+            try {
+              const parsed = JSON.parse(storedAuth);
+              if (parsed.state?.user) {
+                const role = parsed.state.user.role;
+                if (role === 'admin') {
+                  navigate('/admin');
+                } else {
+                  navigate('/');
+                }
+                return;
+              }
+            } catch (e) {
+              console.error('Error parsing auth storage:', e);
+            }
+          }
+          navigate('/unauthorized');
         }
-      } else {
-        navigate('/unauthorized');
-      }
+      }, 100);
     } catch (err: any) {
       // Gérer les erreurs de champ
       if (err.fieldErrors && Object.keys(err.fieldErrors).length > 0) {
@@ -66,7 +87,7 @@ export default function LoginPage() {
   // Social login removed - using backend authentication only
 
   return (
-    <div className="h-screen bg-gradient-to-br from-orange-50 via-white to-orange-50 flex items-center justify-center px-4 py-6 overflow-hidden">
+    <div className="h-screen bg-orange-50 flex items-center justify-center px-4 py-6 overflow-hidden">
 
       <div className="w-full max-w-md">
         {/* Logo Section */}

@@ -50,7 +50,7 @@ export default function AdminDashboard() {
       }
 
       // Vérifier si l'utilisateur a le rôle admin
-      if (user.role !== 'ADMIN') {
+      if (user.role !== 'admin') {
         showError('Accès refusé', 'Vous n\'êtes pas administrateur');
         navigate('/');
         return;
