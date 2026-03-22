@@ -50,6 +50,16 @@ const baseProductSchema = z.object({
 
   is_active: z.boolean().default(true),
 
+  is_featured: z.boolean().optional().default(false),
+
+  has_variants: z.boolean().optional().default(false),
+  
+  colors: z.string().optional().nullable(),
+  
+  sizes: z.string().optional().nullable(),
+  
+  weights: z.string().optional().nullable(),
+
   images: z.array(z.any()).optional(), // Images uploadées
 });
 

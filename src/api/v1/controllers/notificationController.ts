@@ -64,4 +64,75 @@ export class NotificationController {
       });
     }
   };
+
+  /**
+   * Récupère les notifications depuis la base de données
+   * GET /api/v1/admin/notifications
+   */
+  getNotifications = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const includeRead = req.query.include_read !== 'false';
+      
+      const notifications = await NotificationService.getNotifications(limit, includeRead);
+      const unreadCount = await NotificationService.getUnreadCount();
+
+      res.json({
+        success: true,
+        data: {
+          notifications,
+          unreadCount,
+        },
+      });
+    } catch (error) {
+      console.error('Erreur lors de la récupération des notifications:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Erreur lors de la récupération des notifications',
+      });
+    }
+  };
+
+  /**
+   * Marque une notification comme lue
+   * PATCH /api/v1/admin/notifications/:id/read
+   */
+  markAsRead = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { id } = req.params;
+      await NotificationService.markAsRead(id);
+
+      res.json({
+        success: true,
+        message: 'Notification marquée comme lue',
+      });
+    } catch (error) {
+      console.error('Erreur lors du marquage de la notification:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Erreur lors du marquage de la notification',
+      });
+    }
+  };
+
+  /**
+   * Marque toutes les notifications comme lues
+   * PATCH /api/v1/admin/notifications/read-all
+   */
+  markAllAsRead = async (req: Request, res: Response): Promise<void> => {
+    try {
+      await NotificationService.markAllAsRead();
+
+      res.json({
+        success: true,
+        message: 'Toutes les notifications marquée comme lues',
+      });
+    } catch (error) {
+      console.error('Erreur lors du marquage des notifications:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Erreur lors du marquage des notifications',
+      });
+    }
+  };
 }

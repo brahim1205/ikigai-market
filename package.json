@@ -21,6 +21,7 @@
     "db:studio": "prisma studio",
     "db:purge-catalog": "ts-node scripts/purge-catalog.ts",
     "db:clean": "ts-node scripts/clean-db.ts",
+    "db:seed": "ts-node scripts/seed-data.ts",
     "create-admin": "ts-node scripts/create-admin.ts",
     "reset-admin": "ts-node scripts/reset-admin-password.ts",
     "list-users": "ts-node scripts/list-users.ts",

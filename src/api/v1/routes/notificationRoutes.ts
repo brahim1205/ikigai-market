@@ -13,8 +13,29 @@ router.get(
   notificationController.streamNotifications
 );
 
-// Routes admin protégées (POST /test)
-//router.use('/admin', authenticate, authorize('admin'));
+// GET /api/v1/admin/notifications - Récupérer les notifications depuis la base de données
+router.get(
+  '/admin/notifications',
+  authenticate,
+  authorize('admin'),
+  notificationController.getNotifications
+);
+
+// PATCH /api/v1/admin/notifications/:id/read - Marquer une notification comme lue
+router.patch(
+  '/admin/notifications/:id/read',
+  authenticate,
+  authorize('admin'),
+  notificationController.markAsRead
+);
+
+// PATCH /api/v1/admin/notifications/read-all - Marquer toutes les notifications comme lues
+router.patch(
+  '/admin/notifications/read-all',
+  authenticate,
+  authorize('admin'),
+  notificationController.markAllAsRead
+);
 
 // POST /api/v1/admin/notifications/test - Envoyer une notification de test
 router.post(

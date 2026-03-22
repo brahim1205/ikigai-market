@@ -185,9 +185,10 @@ export class MonitoringService {
 
   /**
    * Démarre la collecte périodique des métriques
+   * Note: Intervalle réduit à 5 minutes pour éviter l'épuisement du pool de connexions Neon
    */
-  static startPeriodicCollection(intervalMs: number = 60000): void {
-    // 1 minute
+  static startPeriodicCollection(intervalMs: number = 300000): void {
+    // 5 minutes par défaut (300000ms) - pour Neon le pool est limité à 21 connexions
     setInterval(() => {
       this.collectPeriodicMetrics().catch((error) => {
         logger.error('Error in periodic metrics collection:', error);

@@ -91,6 +91,10 @@ const productController = new ProductController();
  */
 // Routes publiques
 router.get('/public', productController.getPublicProducts);
+router.get('/public/popular', productController.getPopularProducts);
+router.get('/featured', productController.getFeaturedProducts);
+router.get('/one-per-category', productController.getOnePerCategory);
+router.get('/top', productController.getTopProducts);
 
 /**
  * @swagger

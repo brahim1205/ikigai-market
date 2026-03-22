@@ -135,6 +135,10 @@ export class ProductRepository {
           },
           orderBy: { is_main: 'desc' },
         },
+        variants: {
+          where: { is_active: true },
+          orderBy: [{ color: 'asc' }, { size: 'asc' }],
+        },
       },
     });
 
@@ -157,8 +161,22 @@ export class ProductRepository {
     unit: string;
     stock: number;
     is_active: boolean;
+    has_variants?: boolean;
+    colors?: string | null;
+    sizes?: string | null;
+    weights?: string | null;
   }) {
-    return this.prisma.product.create({ data });
+    // Préparer les données en supprimant category_id et en utilisant category à la place
+    const { category_id, ...rest } = data;
+    
+    const createData: any = { ...rest };
+    
+    // Ajouter la relation category si category_id est présent
+    if (category_id) {
+      createData.category = { connect: { id: category_id } };
+    }
+    
+    return this.prisma.product.create({ data: createData });
   }
 
   async update(
@@ -334,6 +352,93 @@ export class ProductRepository {
         product_id: productId,
       },
       data: { is_main: true },
+    });
+  }
+
+  /**
+   * Récupère les produits populaires (les plus vus)
+   */
+  async findPopular(limit: number = 10) {
+    return this.prisma.product.findMany({
+      where: {
+        is_active: true,
+        deleted_at: null,
+      },
+      orderBy: [
+        { views: 'desc' },
+        { created_at: 'desc' },
+      ],
+      take: limit,
+      include: {
+        category: true,
+      },
+    });
+  }
+
+  /**
+   * Récupère les produits en vedette (admin can choose which products are featured)
+   */
+  async findFeatured(limit: number = 10) {
+    return this.prisma.product.findMany({
+      where: {
+        is_active: true,
+        deleted_at: null,
+        is_featured: true,
+      },
+      orderBy: [
+        { created_at: 'desc' },
+      ],
+      take: limit,
+      include: {
+        category: true,
+      },
+    });
+  }
+
+  /**
+   * Récupère un produit par catégorie (premier produit de chaque catégorie)
+   */
+  async findOnePerCategory() {
+    const categories = await this.prisma.category.findMany({
+      where: { is_active: true, deleted_at: null },
+      orderBy: { display_order: 'asc' },
+    });
+
+    const products = [];
+    for (const cat of categories) {
+      const product = await this.prisma.product.findFirst({
+        where: {
+          category_id: cat.id,
+          is_active: true,
+          deleted_at: null,
+        },
+        orderBy: { created_at: 'desc' },
+        include: { category: true },
+      });
+      if (product) {
+        products.push(product);
+      }
+    }
+    return products;
+  }
+
+  /**
+   * Récupère les produits vedettes (les plus populaires par views + récents)
+   */
+  async findTopProducts(limit: number = 6) {
+    return this.prisma.product.findMany({
+      where: {
+        is_active: true,
+        deleted_at: null,
+      },
+      orderBy: [
+        { views: 'desc' },
+        { created_at: 'desc' },
+      ],
+      take: limit,
+      include: {
+        category: true,
+      },
     });
   }
 }

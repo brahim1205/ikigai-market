@@ -40,7 +40,7 @@ export class CartController {
   addToCart = async (req: Request, res: Response) => {
     try {
       const userId = (req as any).user.id;
-      const { product_id, quantity = 1 } = req.body;
+      const { product_id, quantity = 1, variant_color, variant_size, variant_weight } = req.body;
 
       if (!product_id) {
         throw new AppError('ID du produit requis', ResponseCodes.BAD_REQUEST, 400);
@@ -64,9 +64,15 @@ export class CartController {
         );
       }
 
-      // Vérifier si le produit est déjà dans le panier
+      // Vérifier si le produit avec les mêmes variantes est déjà dans le panier
       const existingItem = await prisma.cartItem.findFirst({
-        where: { user_id: userId, product_id },
+        where: { 
+          user_id: userId, 
+          product_id,
+          variant_color: variant_color || null,
+          variant_size: variant_size || null,
+          variant_weight: variant_weight || null,
+        },
       });
 
       let cartItem;
@@ -97,6 +103,9 @@ export class CartController {
             product_category: '',
             product_unit: product.unit || 'pièce',
             quantity,
+            variant_color: variant_color || null,
+            variant_size: variant_size || null,
+            variant_weight: variant_weight || null,
           },
         });
       }

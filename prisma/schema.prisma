@@ -110,6 +110,12 @@ model Product {
   unit           String    @default("pièce")
   stock          Int       @default(0)
   is_active      Boolean   @default(true)
+  is_featured    Boolean   @default(false)
+  views          Int       @default(0)
+  has_variants   Boolean   @default(false)
+  colors         String?   // JSON string: ["Rouge", "Bleu"]
+  sizes          String?   // JSON string: ["S", "M", "L"]
+  weights        String?   // JSON string: ["500g", "1kg"]
   deleted_at     DateTime?
   created_at     DateTime  @default(now())
   updated_at     DateTime  @updatedAt
@@ -121,6 +127,7 @@ model Product {
   product_images ProductImage[]
   wishlists      Wishlist[]
   productReviews ProductReview[]
+  variants       ProductVariant[]
 
   // Index pour les requêtes fréquentes
   @@index([category_id])
@@ -178,6 +185,11 @@ model OrderItem {
   quantity     Int
   price        Decimal @db.Decimal(10, 2)
   total        Decimal @db.Decimal(10, 2)
+  
+  // Variant information
+  variant_color   String?
+  variant_size    String?
+  variant_weight  String?
 
   // Relations
   order   Order   @relation(fields: [order_id], references: [id])
@@ -200,6 +212,11 @@ model CartItem {
   discount         Decimal? @db.Decimal(5, 2)
   created_at       DateTime @default(now())
   updated_at       DateTime @updatedAt
+  
+  // Variant information
+  variant_color   String?
+  variant_size    String?
+  variant_weight  String?
 
   // Relations
   user    User    @relation(fields: [user_id], references: [id])
@@ -253,6 +270,29 @@ model ProductImage {
   product Product @relation(fields: [product_id], references: [id])
 
   @@map("product_images")
+}
+
+model ProductVariant {
+  id            Int       @id @default(autoincrement())
+  product_id    Int
+  color         String?
+  size          String?
+  weight        String?
+  sku           String?   @unique
+  price         Decimal   @db.Decimal(10, 2)
+  original_price Decimal? @db.Decimal(10, 2)
+  stock         Int       @default(0)
+  image         String?
+  is_active     Boolean   @default(true)
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+
+  // Relations
+  product Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, color, size, weight])
+  @@index([product_id])
+  @@map("product_variants")
 }
 
 model RefreshToken {
@@ -363,6 +403,9 @@ model Campaign {
   status          CampaignStatus @default(draft)
   subject         String?
   content         String?
+  product_id      Int?          // Produit associé à la promotion
+  pack_id         Int?          // Pack associé à la promotion
+  link_url        String?       // URL personnalisée
   sent_count      Int            @default(0)
   opened_count    Int            @default(0)
   clicked_count   Int            @default(0)
@@ -373,4 +416,20 @@ model Campaign {
   updated_at      DateTime       @updatedAt
 
   @@map("campaigns")
+}
+
+// Modèle pour les notifications persistées
+model AdminNotification {
+  id          String   @id @default(cuid())
+  type        String   // 'order', 'payment', 'user', 'system'
+  title       String
+  message     String
+  data        Json?    // Données supplémentaires (orderId, etc.)
+  is_read     Boolean  @default(false)
+  created_at  DateTime @default(now())
+
+  @@index([type])
+  @@index([is_read])
+  @@index([created_at])
+  @@map("admin_notifications")
 }

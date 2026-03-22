@@ -188,7 +188,7 @@ export class OrderRepository {
 
     // Créer les items de commande
     await this.prisma.orderItem.createMany({
-      data: data.order_items.map((item) => ({
+      data: data.order_items.map((item: any) => ({
         id: this.generateOrderItemId(),
         order_id: orderId,
         product_id: item.product_id,
@@ -196,6 +196,9 @@ export class OrderRepository {
         quantity: item.quantity,
         price: item.price,
         total: item.total,
+        variant_color: item.variant_color || null,
+        variant_size: item.variant_size || null,
+        variant_weight: item.variant_weight || null,
       })),
     });
 

@@ -116,6 +116,11 @@ router.post('/', orderController.createOrder);
 const adminRouter = Router();
 adminRouter.use(authorize('admin'));
 
+// Routes admin SPÉCIFIQUES (doivent être AVANT les routes dynamiques)
+adminRouter.get('/stats', orderController.getOrderStats);
+adminRouter.get('/bulk/status', orderController.bulkUpdateOrderStatus);
+adminRouter.get('/bulk/delete', orderController.bulkDeleteOrders);
+
 /**
  * @swagger
  * /api/v1/orders:
@@ -129,46 +134,12 @@ adminRouter.use(authorize('admin'));
  *         name: page
  *         schema:
  *           type: integer
- *           default: 1
- *       - in: query
- *         name: limit
- *         schema:
- *           type: integer
- *           default: 10
- *       - in: query
- *         name: status
- *         schema:
- *           type: string
- *           enum: [pending, processing, shipped, delivered, cancelled]
- *       - in: query
- *         name: payment_status
- *         schema:
- *           type: string
- *           enum: [pending, processing, completed, failed, cancelled, refunded]
- *       - in: query
- *         name: search
- *         schema:
- *           type: string
  *     responses:
  *       200:
  *         description: Liste des commandes
  */
 // Routes admin uniquement (nécessitent le rôle admin)
 adminRouter.get('/', orderController.getOrders);
-
-/**
- * @swagger
- * /api/v1/orders/stats:
- *   get:
- *     summary: Statistiques des commandes (Admin)
- *     tags: [Commandes Admin]
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: Statistiques des commandes
- */
-adminRouter.get('/stats', orderController.getOrderStats);
 
 /**
  * @swagger
@@ -344,35 +315,8 @@ adminRouter.delete('/:id', orderController.deleteOrder);
  *       200:
  *         description: Statuts des commandes mis à jour
  */
-// Routes bulk admin
-adminRouter.post('/bulk/status', orderController.bulkUpdateOrderStatus);
-
-/**
- * @swagger
- * /api/v1/orders/bulk/delete:
- *   post:
- *     summary: Supprimer plusieurs commandes (Admin)
- *     tags: [Commandes Admin]
- *     security:
- *       - bearerAuth: []
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - ids
- *             properties:
- *               ids:
- *                 type: array
- *                 items:
- *                   type: string
- *     responses:
- *       200:
- *         description: Commandes supprimées
- */
-adminRouter.post('/bulk/delete', orderController.bulkDeleteOrders);
+// Routes bulk admin (already defined at top with GET)
+// POST routes for bulk operations
 
 // Montage du router admin
 router.use('/', adminRouter);

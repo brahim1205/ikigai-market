@@ -23,6 +23,10 @@ export interface CreateProductData {
   unit: string;
   stock: number;
   is_active: boolean;
+  has_variants?: boolean;
+  colors?: string | null;
+  sizes?: string | null;
+  weights?: string | null;
   images?: Express.Multer.File[];
 }
 
@@ -160,6 +164,10 @@ export class ProductService {
       unit: data.unit,
       stock: data.stock,
       is_active: data.is_active,
+      has_variants: data.has_variants || false,
+      colors: data.colors || null,
+      sizes: data.sizes || null,
+      weights: data.weights || null,
     });
 
     // Upload des images si fournies
@@ -535,5 +543,60 @@ export class ProductService {
         errors
       );
     }
+  }
+
+  /**
+   * Récupère les produits populaires
+   */
+  async getPopularProducts(limit: number = 10) {
+    return this.productRepository.findPopular(limit);
+  }
+
+  /**
+   * Récupère les produits en vedette (meilleures offres avec discount)
+   */
+  async getFeaturedProducts(limit: number = 10) {
+    const cacheKey = `products:featured:${limit}`;
+    
+    return smartCacheService.getOrSet(
+      cacheKey,
+      async () => {
+        const products = await this.productRepository.findFeatured(limit);
+        return successResponse(products);
+      },
+      { ttl: 300, tags: ['product', 'product:featured'] }
+    );
+  }
+
+  /**
+   * Récupère un produit par catégorie
+   */
+  async getOnePerCategory() {
+    const cacheKey = 'products:one-per-category';
+    
+    return smartCacheService.getOrSet(
+      cacheKey,
+      async () => {
+        const products = await this.productRepository.findOnePerCategory();
+        return successResponse(products);
+      },
+      { ttl: 300, tags: ['product', 'product:by-category'] }
+    );
+  }
+
+  /**
+   * Récupère les produits vedettes (les plus populaires)
+   */
+  async getTopProducts(limit: number = 6) {
+    const cacheKey = `products:top:${limit}`;
+    
+    return smartCacheService.getOrSet(
+      cacheKey,
+      async () => {
+        const products = await this.productRepository.findTopProducts(limit);
+        return successResponse(products);
+      },
+      { ttl: 300, tags: ['product', 'product:top'] }
+    );
   }
 }

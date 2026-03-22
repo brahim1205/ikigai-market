@@ -25,7 +25,13 @@ export interface CreateOrderData {
   promo_code?: string;
   cart_items: Array<{
     product_id: number;
+    product_name: string;
     quantity: number;
+    price: any;
+    total: any;
+    variant_color?: string;
+    variant_size?: string;
+    variant_weight?: string;
   }>;
 }
 
@@ -217,6 +223,9 @@ export class OrderService {
         quantity: item.quantity,
         price: new Decimal(product.price),
         total: new Decimal(itemTotal),
+        variant_color: item.variant_color || null,
+        variant_size: item.variant_size || null,
+        variant_weight: item.variant_weight || null,
       });
     }
 
@@ -349,8 +358,23 @@ export class OrderService {
       // Récupérer les articles de la commande
       const orderItems = await prisma.orderItem.findMany({
         where: { order_id: orderId },
-        select: { product_id: true, quantity: true },
+        select: { product_id: true, quantity: true, product_name: true },
       });
+
+      // Stocker les produits qui deviennent en rupture de stock
+      const outOfStockProducts: string[] = [];
+
+      // Vérifier le stock avant décrémentation
+      for (const item of orderItems) {
+        const product = await prisma.product.findUnique({
+          where: { id: item.product_id },
+          select: { stock: true, name: true },
+        });
+        
+        if (product && product.stock <= item.quantity) {
+          outOfStockProducts.push(product.name);
+        }
+      }
 
       // Utiliser une transaction pour décrémenter le stock atomiquement
       await prisma.$transaction(
@@ -365,6 +389,16 @@ export class OrderService {
           })
         )
       );
+
+      // Envoyer une notification si un produit est en rupture de stock
+      if (outOfStockProducts.length > 0) {
+        const productList = outOfStockProducts.join(', ');
+        NotificationService.notifyStockAlert(
+          `Rupture de stock: ${productList}`,
+          outOfStockProducts.map(name => ({ name }))
+        );
+        console.log(`⚠️ Alerte stock: ${productList}`);
+      }
 
       console.log(`Stock décrémenté pour la commande ${orderId}`);
     } catch (error) {

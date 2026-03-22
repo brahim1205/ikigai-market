@@ -158,6 +158,11 @@ export class ProductController {
         unit: req.body.unit,
         stock: parseFrenchNumber(req.body.stock) ? parseInt(req.body.stock.toString().replace(',', '.')) : 0,
         is_active: req.body.is_active === 'true',
+        is_featured: req.body.is_featured === 'true',
+        has_variants: req.body.has_variants === 'true',
+        colors: req.body.colors || null,
+        sizes: req.body.sizes || null,
+        weights: req.body.weights || null,
         images: req.files as Express.Multer.File[], // Images from multer
       };
 
@@ -461,6 +466,59 @@ export class ProductController {
         validationResult.data.stock
       );
       res.json(result);
+    } catch (error) {
+      this.handleError(error, res);
+    }
+  };
+
+  // GET /api/v1/products/public/popular - Produits populaires (public)
+  getPopularProducts = async (req: Request, res: Response) => {
+    try {
+      const limit = Math.min(parseInt(req.query.limit as string) || 10, 50);
+      
+      const products = await this.productService.getPopularProducts(limit);
+      
+      res.json({
+        success: true,
+        data: products,
+      });
+    } catch (error) {
+      this.handleError(error, res);
+    }
+  };
+
+  // GET /api/v1/products/featured - Produits en vedette (public)
+  getFeaturedProducts = async (req: Request, res: Response) => {
+    try {
+      const limit = Math.min(parseInt(req.query.limit as string) || 10, 50);
+      
+      const products = await this.productService.getFeaturedProducts(limit);
+      
+      res.json(products);
+    } catch (error) {
+      this.handleError(error, res);
+    }
+  };
+
+  // GET /api/v1/products/one-per-category - Un produit par catégorie (public)
+  getOnePerCategory = async (req: Request, res: Response) => {
+    try {
+      const products = await this.productService.getOnePerCategory();
+      
+      res.json(products);
+    } catch (error) {
+      this.handleError(error, res);
+    }
+  };
+
+  // GET /api/v1/products/top - Produits vedettes (public)
+  getTopProducts = async (req: Request, res: Response) => {
+    try {
+      const limit = Math.min(parseInt(req.query.limit as string) || 6, 20);
+      
+      const products = await this.productService.getTopProducts(limit);
+      
+      res.json(products);
     } catch (error) {
       this.handleError(error, res);
     }
