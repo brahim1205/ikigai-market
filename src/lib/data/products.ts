@@ -11,6 +11,7 @@ export interface Product {
   unit: string;
   stock: number;
   is_active: boolean;
+  is_featured?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -18,6 +19,7 @@ export interface Product {
 export interface Category {
   id: number;
   name: string;
+  slug?: string;
   display_order: number;
   product_count?: number;
 }

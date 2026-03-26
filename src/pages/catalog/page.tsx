@@ -33,7 +33,7 @@ import { Heart, ShoppingCart, SlidersHorizontal } from 'lucide-react';
 
 export default function CatalogPage() {
   const { t } = useTranslation();
-  const { getTotalItems } = useCartStore();
+  const { getTotalItems, addItem } = useCartStore();
   const { toggleItem, isInWishlist } = useWishlistStore();
   const { user } = useAuthStore();
   const [searchParams] = useSearchParams();
@@ -54,7 +54,7 @@ export default function CatalogPage() {
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
-  const productsPerPage = 12;
+  const productsPerPage = 20;
 
   useEffect(() => {
     loadProducts();
@@ -66,12 +66,14 @@ export default function CatalogPage() {
     const categoryParam = searchParams.get('category');
     if (categoryParam) {
       setSelectedCategory(categoryParam);
+    } else {
+      setSelectedCategory('all');
     }
   }, [searchParams]);
 
   useEffect(() => {
     applyFilters();
-  }, [products, selectedCategory, priceRange, sortBy]);
+  }, [products, categories, selectedCategory, priceRange, sortBy]);
 
   const loadProducts = async () => {
     try {
@@ -103,17 +105,21 @@ export default function CatalogPage() {
 
     // Filtre par catégorie - supporte soit ID soit slug
     if (selectedCategory !== 'all') {
-      // Essayer de parser comme nombre (ID)
-      const categoryId = parseInt(selectedCategory);
-      if (!isNaN(categoryId)) {
+      const normalizedCategory = selectedCategory.trim().toLowerCase();
+      const categoryId = Number.parseInt(normalizedCategory, 10);
+
+      if (!Number.isNaN(categoryId)) {
         filtered = filtered.filter(product => product.category_id === categoryId);
       } else {
-        // C'est un slug - trouver l'ID de catégorie correspondant
-        const category = categories.find(c => c.slug === selectedCategory);
+        const category = categories.find((item) =>
+          item.slug?.toLowerCase() === normalizedCategory ||
+          item.name?.toLowerCase() === normalizedCategory
+        );
         if (category) {
           filtered = filtered.filter(product => product.category_id === category.id);
+        } else {
+          filtered = [];
         }
-        // Si aucune catégorie correspondante, ne rien filtrer
       }
     }
 
@@ -151,7 +157,7 @@ export default function CatalogPage() {
       product_name: product.name,
       product_price: product.price,
       product_image: product.image,
-      product_category: product.category,
+      product_category: (product.category as any)?.name || (product.category as string) || '',
     });
   };
 
@@ -545,9 +551,8 @@ export default function CatalogPage() {
                                   product_name: product.name,
                                   product_price: product.price,
                                   product_image: product.image,
-                                  product_category: product.category?.name || '',
+                                  product_category: (product.category as any)?.name || (product.category as string) || '',
                                   product_unit: product.unit,
-                                  quantity: 1
                                 });
                               } catch (err) {
                                 console.error('Error adding to cart:', err);

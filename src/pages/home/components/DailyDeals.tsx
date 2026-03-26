@@ -54,18 +54,11 @@ export default function DailyDeals() {
         .sort((a: Product, b: Product) => (parseFloat((b.discount as any)?.toString() || '0')) - (parseFloat((a.discount as any)?.toString() || '0')))
         .slice(0, 32);
 
-      // Fetch featured products (one per category)
-      try {
-        const featuredResponse = await apiRequest('/products/one-per-category');
-        setRecentProducts(featuredResponse.data || []);
-      } catch (error) {
-        // Fallback to recent products if featured endpoint fails
-        const recentData = allProducts
-          .filter((product: Product) => product.is_active)
-          .sort((a: Product, b: Product) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-          .slice(0, 32);
-        setRecentProducts(recentData);
-      }
+      const recentData = allProducts
+        .filter((product: Product) => product.is_active)
+        .sort((a: Product, b: Product) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        .slice(0, 32);
+      setRecentProducts(recentData);
 
       setDeals(dealsData);
     } catch (err) {

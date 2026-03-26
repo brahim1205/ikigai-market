@@ -38,8 +38,11 @@ export default function FeaturedProducts() {
 
   const loadProducts = async () => {
     try {
-      const response = await apiRequest('/products/top?limit=6');
-      setProducts(response.data || []);
+      const response = await apiRequest('/products/public');
+      const featuredProducts = (response.data || [])
+        .filter((product: Product) => product.is_active && product.is_featured)
+        .slice(0, 6);
+      setProducts(featuredProducts);
     } catch (err) {
       setProducts([]);
     } finally {
@@ -57,7 +60,13 @@ export default function FeaturedProducts() {
     }
 
     try {
-      await toggleItem(productId);
+      await toggleItem({
+        product_id: product.id,
+        product_name: product.name,
+        product_price: parseFloat(product.price?.toString() || '0'),
+        product_image: product.image || '',
+        product_category: (product.category as any)?.name || (product.category as string) || '',
+      });
     } catch (error) {
       console.error('Error toggling favorite:', error);
     }
@@ -77,10 +86,11 @@ export default function FeaturedProducts() {
     try {
       await addItem({
         product_id: product.id,
-        name: product.name,
-        price: parseFloat(product.price?.toString() || '0'),
-        image: product.image || '',
-        quantity: 1,
+        product_name: product.name,
+        product_price: parseFloat(product.price?.toString() || '0'),
+        product_image: product.image || '',
+        product_category: (product.category as any)?.name || (product.category as string) || '',
+        product_unit: product.unit,
       });
     } catch (error) {
       console.error('Error adding to cart:', error);
@@ -165,7 +175,7 @@ export default function FeaturedProducts() {
               </div>
               <div className="p-2 sm:p-3">
                 <p className="text-xs text-gray-500 mb-1 line-clamp-1">
-                  {product.category?.name || 'Catégorie'}
+                  {(product.category as any)?.name || (product.category as string) || 'Catégorie'}
                 </p>
                 <h3 className="font-semibold text-gray-800 text-sm sm:text-base mb-1 line-clamp-1">
                   {product.name}

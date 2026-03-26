@@ -237,7 +237,7 @@ export default function Categories() {
         {categories.map((category, index) => (
           <a
             key={category.id}
-            href={`/catalog?category=${category.slug}`}
+            href={`/catalog?category=${encodeURIComponent(category.slug || category.id.toString())}`}
             className={`group cursor-pointer block ${index >= 4 && !showAllCategories ? 'hidden sm:block' : ''} ${index >= 7 && !showAllCategories ? 'lg:hidden' : ''}`}
             title={category.name}
           >

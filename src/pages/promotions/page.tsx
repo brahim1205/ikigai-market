@@ -48,7 +48,7 @@ export default function Promotions() {
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
-  const productsPerPage = 8;
+  const productsPerPage = 20;
 
   const siteUrl = import.meta.env.VITE_SITE_URL || 'https://example.com';
 
