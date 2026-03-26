@@ -12,6 +12,7 @@ const categories = [
   { name: 'Pain & Pâtisserie', slug: 'pain-patisserie', icon: 'ri-bread-line', color: 'from-amber-500 to-amber-600', description: 'Pain, viennoiseries, gâteaux', display_order: 6 },
   { name: 'Snacks', slug: 'snacks', icon: 'ri-cookie-line', color: 'from-pink-500 to-pink-600', description: 'Biscuits, chips, chocolat', display_order: 7 },
   { name: 'Hygiène & Beauté', slug: 'hygiene-beaute', icon: 'ri-heart-pulse-line', color: 'from-rose-500 to-rose-600', description: 'Produits d\'hygiène et cosmétiques', display_order: 8 },
+  { name: 'Vêtements', slug: 'vetements', icon: 'ri-t-shirt-line', color: 'from-indigo-500 to-indigo-600', description: 'Vêtements et accessoires', display_order: 9 },
 ];
 
 const productImages = [
@@ -23,29 +24,124 @@ const productImages = [
   'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&h=400&fit=crop',
   'https://images.unsplash.com/photo-1588196749597-9ff075ee6b5b?w=400&h=400&fit=crop',
   'https://images.unsplash.com/photo-1590779033100-9f60a05a013d?w=400&h=400&fit=crop',
+  'https://images.unsplash.com/photo-1551537482-f2075a1d41f2?w=400&h=400&fit=crop',
+  'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=400&h=400&fit=crop',
+  'https://images.unsplash.com/photo-1570197788417-0e82375c9371?w=400&h=400&fit=crop',
+  'https://images.unsplash.com/photo-1601493700631-2b16ec4b4716?w=400&h=400&fit=crop',
+  'https://images.unsplash.com/photo-1576618148400-f54bed99fcfb?w=400&h=400&fit=crop',
+  'https://images.unsplash.com/photo-1608270586620-248524c67de9?w=400&h=400&fit=crop',
+  'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=400&h=400&fit=crop',
+  'https://images.unsplash.com/photo-1606923829579-0cb981a83e2e?w=400&h=400&fit=crop',
+  'https://images.unsplash.com/photo-1562157873-818bc0726f68?w=400&h=400&fit=crop',
+  'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400&h=400&fit=crop',
+  'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=400&h=400&fit=crop',
+  'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&h=400&fit=crop',
 ];
 
-const products = [
-  { name: 'Pommes Rouges', description: 'Pommes rouges biologiques', price: 1500, category_id: 1, stock: 50, unit: 'kg', colors: null, sizes: null },
-  { name: 'Banananes', description: 'Bananes mûres', price: 800, category_id: 1, stock: 30, unit: 'kg', colors: null, sizes: null },
-  { name: 'Oranges', description: 'Oranges juteuses', price: 1200, category_id: 1, stock: 40, unit: 'kg', colors: null, sizes: null },
-  { name: 'Tomates', description: 'Tomates fraîches', price: 1000, category_id: 1, stock: 35, unit: 'kg', colors: null, sizes: null },
-  { name: 'Carottes', description: 'Carottes fraîches', price: 600, category_id: 1, stock: 25, unit: 'kg', colors: null, sizes: null },
-  { name: 'Poulet Fermier', description: 'Poulet fermier élevé en plein air', price: 4500, category_id: 2, stock: 15, unit: 'kg', colors: null, sizes: null },
-  { name: 'Poisson Thon', description: 'Thon frais du jour', price: 3500, category_id: 2, stock: 10, unit: 'kg', colors: null, sizes: null },
-  { name: 'Viande Boeuf', description: 'Boeuf de qualité supérieure', price: 5000, category_id: 2, stock: 12, unit: 'kg', colors: null, sizes: null },
-  { name: 'Lait Frais', description: 'Lait frais pasteurisé', price: 800, category_id: 3, stock: 50, unit: 'L', colors: null, sizes: null },
-  { name: 'Yaourt Nature', description: 'Yaourt nature fait maison', price: 500, category_id: 3, stock: 40, unit: 'pot', colors: null, sizes: null },
-  { name: 'Fromage Blanc', description: 'Fromage blanc crémeux', price: 1500, category_id: 3, stock: 20, unit: 'pcs', colors: null, sizes: null },
-  { name: 'Riz importé', description: 'Riz longue durée', price: 3500, category_id: 4, stock: 100, unit: 'sac 25kg', colors: null, sizes: null },
-  { name: 'Pâtes alimentaires', description: 'Pâtes italiennes', price: 600, category_id: 4, stock: 60, unit: 'paquet', colors: null, sizes: null },
-  { name: 'Huile de palme', description: 'Huilé de palme raffinée', price: 2500, category_id: 4, stock: 45, unit: 'L', colors: null, sizes: null },
-  { name: 'Eau minérale', description: 'Eau minérale naturelle', price: 300, category_id: 5, stock: 100, unit: 'pack 6', colors: null, sizes: null },
-  { name: 'Jus d\'orange', description: 'Jus d\'orange naturel', price: 1500, category_id: 5, stock: 30, unit: 'L', colors: null, sizes: null },
-  { name: 'Soda Cola', description: 'Boisson gazeuse', price: 500, category_id: 5, stock: 80, unit: 'pack 6', colors: null, sizes: null },
-  { name: 'Pain baguette', description: 'Pain frais du jour', price: 250, category_id: 6, stock: 50, unit: 'pcs', colors: null, sizes: null },
-  { name: 'Croissants', description: 'Croissants fait maison', price: 400, category_id: 6, stock: 20, unit: 'pcs', colors: null, sizes: null },
-  { name: 'Gâteaux', description: 'Gâteaux متنوعة', price: 2000, category_id: 6, stock: 15, unit: 'pcs', colors: null, sizes: null },
+interface ProductInput {
+  name: string;
+  description: string;
+  price: number;
+  categorySlug: string;
+  stock: number;
+  unit: string;
+  colors: string | null;
+  sizes: string | null;
+}
+
+const products: ProductInput[] = [
+  // Fruits & Légumes
+  { name: 'Pommes Rouges', description: 'Pommes rouges biologiques', price: 1500, categorySlug: 'fruits-legumes', stock: 50, unit: 'kg', colors: null, sizes: null },
+  { name: 'Banananes', description: 'Bananes mûres', price: 800, categorySlug: 'fruits-legumes', stock: 30, unit: 'kg', colors: null, sizes: null },
+  { name: 'Oranges', description: 'Oranges juteuses', price: 1200, categorySlug: 'fruits-legumes', stock: 40, unit: 'kg', colors: null, sizes: null },
+  { name: 'Tomates', description: 'Tomates fraîches', price: 1000, categorySlug: 'fruits-legumes', stock: 35, unit: 'kg', colors: null, sizes: null },
+  { name: 'Carottes', description: 'Carottes fraîches', price: 600, categorySlug: 'fruits-legumes', stock: 25, unit: 'kg', colors: null, sizes: null },
+  { name: 'Oignons', description: 'Oignons jaunes', price: 500, categorySlug: 'fruits-legumes', stock: 40, unit: 'kg', colors: null, sizes: null },
+  { name: 'Pommes de terre', description: 'Pommes de terre locales', price: 450, categorySlug: 'fruits-legumes', stock: 60, unit: 'kg', colors: null, sizes: null },
+  { name: 'Avocats', description: 'Avocados mûrs', price: 800, categorySlug: 'fruits-legumes', stock: 20, unit: 'pcs', colors: null, sizes: null },
+  { name: 'Mangues', description: 'Mangues douces', price: 1000, categorySlug: 'fruits-legumes', stock: 25, unit: 'kg', colors: null, sizes: null },
+  { name: 'Papayes', description: 'Papayes fraîches', price: 700, categorySlug: 'fruits-legumes', stock: 15, unit: 'pcs', colors: null, sizes: null },
+  { name: 'Citrons', description: 'Citrons frais', price: 600, categorySlug: 'fruits-legumes', stock: 30, unit: 'kg', colors: null, sizes: null },
+  { name: 'Choux', description: 'Choux frais', price: 550, categorySlug: 'fruits-legumes', stock: 25, unit: 'pcs', colors: null, sizes: null },
+  
+  // Viandes & Poissons
+  { name: 'Poulet Fermier', description: 'Poulet fermier élevé en plein air', price: 4500, categorySlug: 'viandes-poissons', stock: 15, unit: 'kg', colors: null, sizes: null },
+  { name: 'Poisson Thon', description: 'Thon frais du jour', price: 3500, categorySlug: 'viandes-poissons', stock: 10, unit: 'kg', colors: null, sizes: null },
+  { name: 'Viande Boeuf', description: 'Boeuf de qualité supérieure', price: 5000, categorySlug: 'viandes-poissons', stock: 12, unit: 'kg', colors: null, sizes: null },
+  { name: 'Poisson Sole', description: 'Sole fraîche', price: 4000, categorySlug: 'viandes-poissons', stock: 8, unit: 'kg', colors: null, sizes: null },
+  { name: 'Dinde', description: 'Dinde élevée en plein air', price: 5500, categorySlug: 'viandes-poissons', stock: 10, unit: 'kg', colors: null, sizes: null },
+  { name: 'Porc', description: 'Porc de qualité', price: 3500, categorySlug: 'viandes-poissons', stock: 15, unit: 'kg', colors: null, sizes: null },
+  { name: 'Crevettes', description: 'Crevettes fraiches', price: 6000, categorySlug: 'viandes-poissons', stock: 8, unit: 'kg', colors: null, sizes: null },
+  { name: 'Cabillaud', description: 'Cabillaud frais', price: 4200, categorySlug: 'viandes-poissons', stock: 10, unit: 'kg', colors: null, sizes: null },
+  
+  // Produits Laitiers
+  { name: 'Lait Frais', description: 'Lait frais pasteurisé', price: 800, categorySlug: 'produits-laitiers', stock: 50, unit: 'L', colors: null, sizes: null },
+  { name: 'Yaourt Nature', description: 'Yaourt nature fait maison', price: 500, categorySlug: 'produits-laitiers', stock: 40, unit: 'pot', colors: null, sizes: null },
+  { name: 'Fromage Blanc', description: 'Fromage blanc crémeux', price: 1500, categorySlug: 'produits-laitiers', stock: 20, unit: 'pcs', colors: null, sizes: null },
+  { name: 'Beurre', description: 'Beurre frais', price: 2000, categorySlug: 'produits-laitiers', stock: 25, unit: 'pcs', colors: null, sizes: null },
+  { name: 'Crème fraîche', description: 'Crème fraîche artisanale', price: 1200, categorySlug: 'produits-laitiers', stock: 20, unit: 'pcs', colors: null, sizes: null },
+  { name: 'Fromage râpé', description: 'Fromage râpé pour pizza', price: 2500, categorySlug: 'produits-laitiers', stock: 30, unit: 'sachet', colors: null, sizes: null },
+  { name: 'Lait caillé', description: 'Lait caillé traditionnel', price: 600, categorySlug: 'produits-laitiers', stock: 35, unit: 'pot', colors: null, sizes: null },
+  { name: 'Lait en poudre', description: 'Lait en poudre - Plusieurs tailles', price: 4500, categorySlug: 'produits-laitiers', stock: 35, unit: 'boîte', colors: null, sizes: JSON.stringify(['400g', '800g', '1.5kg']) },
+  
+  // Épicerie
+  { name: 'Riz importé', description: 'Riz longue durée', price: 3500, categorySlug: 'epicerie', stock: 100, unit: 'sac 25kg', colors: null, sizes: null },
+  { name: 'Pâtes alimentaires', description: 'Pâtes italiennes', price: 600, categorySlug: 'epicerie', stock: 60, unit: 'paquet', colors: null, sizes: null },
+  { name: 'Huile de palme', description: 'Huilé de palme raffinée', price: 2500, categorySlug: 'epicerie', stock: 45, unit: 'L', colors: null, sizes: null },
+  { name: 'Farine de mil', description: 'Farine de mil locale', price: 800, categorySlug: 'epicerie', stock: 40, unit: 'sac', colors: null, sizes: null },
+  { name: 'Sucre', description: 'Sucre en poudre', price: 700, categorySlug: 'epicerie', stock: 50, unit: 'kg', colors: null, sizes: null },
+  { name: 'Sel', description: 'Sel de cuisine', price: 300, categorySlug: 'epicerie', stock: 100, unit: 'sac', colors: null, sizes: null },
+  { name: 'Tomate concentré', description: 'Concentré de tomate', price: 500, categorySlug: 'epicerie', stock: 40, unit: 'boîte', colors: null, sizes: null },
+  { name: 'Haricots rouges', description: 'Haricots rouges secs', price: 1200, categorySlug: 'epicerie', stock: 35, unit: 'kg', colors: null, sizes: null },
+  { name: 'Lentilles', description: 'Lentilles blondes', price: 1500, categorySlug: 'epicerie', stock: 25, unit: 'kg', colors: null, sizes: null },
+  { name: 'Thé en sachet', description: 'Thé noir en sachet - Plusieurs formats', price: 2000, categorySlug: 'epicerie', stock: 40, unit: 'boîte', colors: null, sizes: JSON.stringify(['25 sachets', '50 sachets', '100 sachets']) },
+  { name: 'Café', description: 'Café en grains - Plusieurs poids', price: 3500, categorySlug: 'epicerie', stock: 30, unit: 'sachet', colors: null, sizes: JSON.stringify(['250g', '500g', '1kg']) },
+  
+  // Boissons
+  { name: 'Eau minérale', description: 'Eau minérale naturelle', price: 300, categorySlug: 'boissons', stock: 100, unit: 'pack 6', colors: null, sizes: null },
+  { name: 'Jus d\'orange', description: 'Jus d\'orange naturel', price: 1500, categorySlug: 'boissons', stock: 30, unit: 'L', colors: null, sizes: null },
+  { name: 'Soda Cola', description: 'Boisson gazeuse', price: 500, categorySlug: 'boissons', stock: 80, unit: 'pack 6', colors: null, sizes: null },
+  { name: 'Jus de mangue', description: 'Jus de mangue naturel', price: 1800, categorySlug: 'boissons', stock: 25, unit: 'L', colors: null, sizes: null },
+  { name: 'Bière locale', description: 'Bière artisanale', price: 800, categorySlug: 'boissons', stock: 40, unit: 'pack 6', colors: null, sizes: null },
+  { name: 'Jus de fruits mix', description: 'Mélange de jus de fruits', price: 2000, categorySlug: 'boissons', stock: 20, unit: 'L', colors: null, sizes: null },
+  
+  // Pain & Pâtisserie
+  { name: 'Pain baguette', description: 'Pain frais du jour', price: 250, categorySlug: 'pain-patisserie', stock: 50, unit: 'pcs', colors: null, sizes: null },
+  { name: 'Croissants', description: 'Croissants fait maison', price: 400, categorySlug: 'pain-patisserie', stock: 20, unit: 'pcs', colors: null, sizes: null },
+  { name: 'Gâteaux', description: 'Gâteaux متنوعة', price: 2000, categorySlug: 'pain-patisserie', stock: 15, unit: 'pcs', colors: null, sizes: null },
+  { name: 'Pain de mie', description: 'Pain de mie frais', price: 600, categorySlug: 'pain-patisserie', stock: 25, unit: 'pcs', colors: null, sizes: null },
+  { name: 'Beignets', description: 'Beignets traditionnels', price: 300, categorySlug: 'pain-patisserie', stock: 30, unit: 'pcs', colors: null, sizes: null },
+  { name: 'Brioches', description: 'Brioches artisanale', price: 450, categorySlug: 'pain-patisserie', stock: 15, unit: 'pcs', colors: null, sizes: null },
+  
+  // Snacks
+  { name: 'Chips', description: 'Chips salées', price: 500, categorySlug: 'snacks', stock: 40, unit: 'sachet', colors: null, sizes: null },
+  { name: 'Biscuits', description: 'Biscuits au chocolat', price: 400, categorySlug: 'snacks', stock: 50, unit: 'boîte', colors: null, sizes: null },
+  { name: 'Chocolat', description: 'Tablette de chocolat', price: 700, categorySlug: 'snacks', stock: 30, unit: 'tablette', colors: null, sizes: null },
+  { name: 'Arachides grillées', description: 'Arachides grillées salées', price: 800, categorySlug: 'snacks', stock: 35, unit: 'sachet', colors: null, sizes: null },
+  { name: 'Bonbons', description: 'Bonbons variés', price: 300, categorySlug: 'snacks', stock: 60, unit: 'sachet', colors: null, sizes: null },
+  { name: 'Cookies', description: 'Cookies aux pépites de chocolat', price: 600, categorySlug: 'snacks', stock: 25, unit: 'paquet', colors: null, sizes: null },
+  
+  // Hygiene & Beauté
+  { name: 'Savon Marseille', description: 'Savon de Marseille', price: 500, categorySlug: 'hygiene-beaute', stock: 50, unit: 'pcs', colors: null, sizes: null },
+  { name: 'Shampooing', description: 'Shampooing renforçant', price: 1500, categorySlug: 'hygiene-beaute', stock: 30, unit: 'bouteille', colors: null, sizes: null },
+  { name: 'Crème hydratante', description: 'Crème hydratante corporelle', price: 2500, categorySlug: 'hygiene-beaute', stock: 20, unit: 'tube', colors: null, sizes: null },
+  { name: 'Déodorant', description: 'Déodorant spray', price: 1200, categorySlug: 'hygiene-beaute', stock: 25, unit: 'spray', colors: null, sizes: null },
+  { name: 'Pâte dentifrice', description: 'Dentifrice blanchissant', price: 800, categorySlug: 'hygiene-beaute', stock: 40, unit: 'tube', colors: null, sizes: null },
+  { name: 'Gel douches', description: 'Gel douche hydratant', price: 1800, categorySlug: 'hygiene-beaute', stock: 30, unit: 'bouteille', colors: null, sizes: null },
+  
+  // Vêtements - AVEC VARIANTES
+  { name: 'T-Shirt Coton', description: 'T-shirt en coton BIO - Plusieurs couleurs et tailles', price: 3500, categorySlug: 'vetements', stock: 100, unit: 'pcs', colors: JSON.stringify(['Blanc', 'Noir', 'Rouge', 'Bleu']), sizes: JSON.stringify(['S', 'M', 'L', 'XL']) },
+  { name: 'Chemise Homme', description: 'Chemise hommes - Plusieurs couleurs et tailles', price: 8000, categorySlug: 'vetements', stock: 50, unit: 'pcs', colors: JSON.stringify(['Blanc', 'Bleu', 'Gris']), sizes: JSON.stringify(['M', 'L', 'XL', 'XXL']) },
+  { name: 'Robe Femme', description: 'Robe élégante - Plusieurs couleurs', price: 12000, categorySlug: 'vetements', stock: 30, unit: 'pcs', colors: JSON.stringify(['Noir', 'Rouge', 'Bleu', 'Vert']), sizes: JSON.stringify(['S', 'M', 'L']) },
+  { name: 'Pantalon Jeans', description: 'Jean classique - Plusieurs tailles', price: 6500, categorySlug: 'vetements', stock: 40, unit: 'pcs', colors: JSON.stringify(['Bleu', 'Noir']), sizes: JSON.stringify(['30', '32', '34', '36', '38']) },
+  { name: 'Sandales', description: 'Sandales confortables - Plusieurs couleurs et tailles', price: 5000, categorySlug: 'vetements', stock: 40, unit: 'pcs', colors: JSON.stringify(['Marron', 'Noir', 'Beige']), sizes: JSON.stringify(['38', '39', '40', '41', '42', '43']) },
+  { name: 'Chaussures Sport', description: 'Chaussures de sport - Plusieurs couleurs', price: 15000, categorySlug: 'vetements', stock: 30, unit: 'pcs', colors: JSON.stringify(['Noir', 'Blanc', 'Rouge']), sizes: JSON.stringify(['40', '41', '42', '43', '44']) },
+  { name: 'Sac à dos', description: 'Sac à dos scolaire - Plusieurs couleurs', price: 4500, categorySlug: 'vetements', stock: 35, unit: 'pcs', colors: JSON.stringify(['Noir', 'Bleu', 'Vert', 'Rouge']), sizes: null },
+  { name: 'Sac Femme', description: 'Sac à main femme - Plusieurs couleurs', price: 8000, categorySlug: 'vetements', stock: 20, unit: 'pcs', colors: JSON.stringify(['Noir', 'Marron', 'Beige', 'Rose']), sizes: null },
+  { name: 'Pagne Wax', description: 'Pagne wax africain - Plusieurs couleurs', price: 6000, categorySlug: 'vetements', stock: 50, unit: 'pcs', colors: JSON.stringify(['Rouge', 'Bleu', 'Vert', 'Jaune', 'Violet']), sizes: JSON.stringify(['3m', '6m']) },
+  { name: 'Foulard', description: 'Foulard en Wax - Plusieurs couleurs', price: 3500, categorySlug: 'vetements', stock: 60, unit: 'pcs', colors: JSON.stringify(['Rouge', 'Orange', 'Vert', 'Bleu']), sizes: null },
+  { name: 'Casquette', description: 'Casquette baseball - Plusieurs couleurs', price: 2500, categorySlug: 'vetements', stock: 40, unit: 'pcs', colors: JSON.stringify(['Noir', 'Bleu', 'Rouge', 'Gris']), sizes: null },
+  { name: 'Ceinture', description: 'Ceinture en cuir - Plusieurs tailles', price: 3000, categorySlug: 'vetements', stock: 35, unit: 'pcs', colors: JSON.stringify(['Marron', 'Noir']), sizes: JSON.stringify(['S', 'M', 'L', 'XL']) },
 ];
 
 const promoCodes = [
@@ -55,46 +151,60 @@ const promoCodes = [
 ];
 
 async function main() {
+  console.log('🗑️ Nettoyage des données existantes...');
+  
+  await prisma.productImage.deleteMany();
+  await prisma.productVariant.deleteMany();
+  await prisma.product.deleteMany();
+  await prisma.category.deleteMany();
+  console.log('✅ Nettoyage terminé\n');
+
   console.log('🌱 Début du seeding...\n');
 
   // Create categories
   console.log('📁 Création des catégories...');
+  const categoryMap: Record<string, number> = {};
   for (const cat of categories) {
-    const existing = await prisma.category.findFirst({ where: { slug: cat.slug } });
-    if (!existing) {
-      await prisma.category.create({ data: cat });
-      console.log(`  ✅ Catégorie: ${cat.name}`);
-    } else {
-      console.log(`  ⏭️ Catégorie existe: ${cat.name}`);
-    }
+    const created = await prisma.category.create({ data: cat });
+    categoryMap[cat.slug] = created.id;
+    console.log(`  ✅ Catégorie: ${cat.name}`);
   }
 
   // Create products
   console.log('\n📦 Création des produits...');
   let imgIndex = 0;
   for (const prod of products) {
-    const existing = await prisma.product.findFirst({ where: { name: prod.name } });
-    if (!existing) {
-      const hasDiscount = Math.random() > 0.7;
-      const discount = hasDiscount ? Math.floor(Math.random() * 20) + 10 : null;
-      const originalPrice = hasDiscount ? Number(prod.price) : null;
-      const price = hasDiscount ? Number(prod.price) * (1 - discount! / 100) : Number(prod.price);
-      
-      await prisma.product.create({
-        data: {
-          ...prod,
-          price,
-          original_price: originalPrice,
-          discount,
-          image: productImages[imgIndex % productImages.length],
-          is_active: true,
-        },
-      });
-      console.log(`  ✅ Produit: ${prod.name}`);
-      imgIndex++;
-    } else {
-      console.log(`  ⏭️ Produit existe: ${prod.name}`);
+    const categoryId = categoryMap[prod.categorySlug];
+    if (!categoryId) {
+      console.log(`  ⚠️ Catégorie non trouvée: ${prod.categorySlug}`);
+      continue;
     }
+    
+    const hasDiscount = Math.random() > 0.7;
+    const discount = hasDiscount ? Math.floor(Math.random() * 20) + 10 : null;
+    const originalPrice = hasDiscount ? Number(prod.price) : null;
+    const price = hasDiscount ? Number(prod.price) * (1 - discount! / 100) : Number(prod.price);
+    const hasVariants = prod.colors || prod.sizes;
+    
+    await prisma.product.create({
+      data: {
+        name: prod.name,
+        description: prod.description,
+        price: price,
+        original_price: originalPrice,
+        discount: discount,
+        category_id: categoryId,
+        stock: prod.stock,
+        unit: prod.unit,
+        image: productImages[imgIndex % productImages.length],
+        is_active: true,
+        colors: prod.colors,
+        sizes: prod.sizes,
+        has_variants: hasVariants,
+      },
+    });
+    console.log(`  ✅ Produit: ${prod.name}${hasVariants ? ' (avec variantes)' : ''}`);
+    imgIndex++;
   }
 
   // Create promo codes
@@ -110,7 +220,7 @@ async function main() {
   }
 
   // Create admin user if not exists
-  console.log('\n👤 Création de l\'admin...');
+  console.log('\n👤 Vérification de l\'admin...');
   const adminPhone = '+221771234567';
   const existingAdmin = await prisma.user.findFirst({ where: { phone: adminPhone } });
   if (!existingAdmin) {

@@ -3,6 +3,8 @@
 
 set -e
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 echo "========================================="
 echo "   DEPLOIEMENT DOCKER - IKIGAI MARKET"
 echo "========================================="
@@ -34,9 +36,9 @@ npm run build
 echo -e "${YELLOW}2) Configuration des fichiers Docker...${NC}"
 
 # Copier les fichiers de config Docker
-cp /home/cherif/Bureau/Bakary/docker-compose.vps.yml /var/www/
-cp /home/cherif/Bureau/Bakary/nginx.vps.conf /var/www/
-cp /home/cherif/Bureau/Bakary/docker-compose.vps.env.example /var/www/.env
+cp "$SCRIPT_DIR/docker-compose.vps.yml" /var/www/
+cp "$SCRIPT_DIR/nginx.vps.conf" /var/www/
+cp "$SCRIPT_DIR/docker-compose.vps.env.example" /var/www/.env.example
 
 # Créer le dossier SSL
 mkdir -p /var/www/ssl

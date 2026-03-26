@@ -51,6 +51,9 @@
     "test": "jest --config jest.config.cjs --runInBand",
     "test:coverage": "jest --config jest.config.cjs --coverage --runInBand"
   },
+  "prisma": {
+    "seed": "ts-node scripts/seed-data.ts"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
