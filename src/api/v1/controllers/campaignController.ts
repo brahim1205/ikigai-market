@@ -2,6 +2,32 @@ import { Request, Response } from 'express';
 import { prisma } from '../../../core/prisma/client';
 import { successResponse } from '../../../core/utils/responseFormatter';
 
+interface HomePromoContent {
+  description?: string;
+  discount?: string;
+  oldPrice?: string;
+  newPrice?: string;
+  code?: string;
+  ctaLabel?: string;
+}
+
+function parseHomePromoContent(content?: string | null): HomePromoContent {
+  if (!content) {
+    return {};
+  }
+
+  try {
+    const parsed = JSON.parse(content);
+    if (parsed && typeof parsed === 'object') {
+      return parsed as HomePromoContent;
+    }
+  } catch {
+    return { description: content };
+  }
+
+  return {};
+}
+
 export class CampaignController {
   // GET /api/v1/campaigns/public/home - Campagnes publiques pour la page d'accueil
   getPublicHomeCampaigns = async (req: Request, res: Response) => {
@@ -12,6 +38,7 @@ export class CampaignController {
 
       let campaigns = await prisma.campaign.findMany({
         where: {
+          NOT: [{ target_audience: 'home_promo' }, { target_audience: '"home_promo"' }],
           OR: [
             { status: 'sent' },
             { status: 'scheduled', scheduled_at: { lte: now } },
@@ -40,6 +67,7 @@ export class CampaignController {
       if (campaigns.length === 0) {
         campaigns = await prisma.campaign.findMany({
           where: {
+            NOT: [{ target_audience: 'home_promo' }, { target_audience: '"home_promo"' }],
             status: { not: 'cancelled' },
           },
           orderBy: [{ created_at: 'desc' }],
@@ -62,6 +90,60 @@ export class CampaignController {
       }
 
       res.json(successResponse({ campaigns }));
+    } catch (error) {
+      this.handleError(error, res);
+    }
+  };
+
+  // GET /api/v1/campaigns/public/home-promo - Bande promo publique pour la page d'accueil
+  getPublicHomePromoCampaign = async (req: Request, res: Response) => {
+    try {
+      const now = new Date();
+
+      const campaign = await prisma.campaign.findFirst({
+        where: {
+          target_audience: { in: ['home_promo', '"home_promo"'] },
+          status: { in: ['draft', 'scheduled', 'sent'] },
+          OR: [{ scheduled_at: null }, { scheduled_at: { gte: now } }],
+        },
+        orderBy: [{ updated_at: 'desc' }, { created_at: 'desc' }],
+        select: {
+          id: true,
+          name: true,
+          subject: true,
+          content: true,
+          link_url: true,
+          scheduled_at: true,
+          status: true,
+          created_at: true,
+          updated_at: true,
+        },
+      });
+
+      if (!campaign) {
+        return res.json(successResponse({ campaign: null }));
+      }
+
+      const content = parseHomePromoContent(campaign.content);
+
+      return res.json(
+        successResponse({
+          campaign: {
+            id: campaign.id,
+            name: campaign.name,
+            title: campaign.subject || campaign.name,
+            description: content.description || 'Profitez d’une remise limitée sur une sélection du moment.',
+            discount: content.discount || '',
+            oldPrice: content.oldPrice || '',
+            newPrice: content.newPrice || '',
+            code: content.code || '',
+            ctaLabel: content.ctaLabel || 'Voir l’offre',
+            linkUrl: campaign.link_url || '/promotions',
+            endsAt: campaign.scheduled_at,
+            status: campaign.status,
+          },
+        })
+      );
     } catch (error) {
       this.handleError(error, res);
     }
@@ -169,17 +251,18 @@ export class CampaignController {
   // POST /api/v1/campaigns - Créer une campagne
   createCampaign = async (req: Request, res: Response) => {
     try {
-      const { name, type, subject, content, target_audience, scheduled_at } = req.body;
+      const { name, type, subject, content, target_audience, scheduled_at, link_url, status } = req.body;
 
       const campaign = await prisma.campaign.create({
         data: {
           name,
           type,
+          status: status || (scheduled_at ? 'scheduled' : 'draft'),
           subject,
           content,
-          target_audience: target_audience ? JSON.stringify(target_audience) : null,
+          link_url,
+          target_audience: target_audience || null,
           scheduled_at: scheduled_at ? new Date(scheduled_at) : null,
-          status: scheduled_at ? 'scheduled' : 'draft',
         },
       });
 
@@ -193,7 +276,7 @@ export class CampaignController {
   updateCampaign = async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
-      const { name, type, status, subject, content, target_audience, scheduled_at } = req.body;
+      const { name, type, status, subject, content, target_audience, scheduled_at, link_url } = req.body;
 
       const campaign = await prisma.campaign.update({
         where: { id },
@@ -203,7 +286,8 @@ export class CampaignController {
           status,
           subject,
           content,
-          target_audience: target_audience ? JSON.stringify(target_audience) : null,
+          link_url,
+          target_audience: target_audience || null,
           scheduled_at: scheduled_at ? new Date(scheduled_at) : null,
           updated_at: new Date(),
         },

@@ -185,8 +185,8 @@ export class ProductRepository {
       name: string;
       description: string;
       price: Decimal;
-      original_price: Decimal;
-      discount: Decimal;
+      original_price: Decimal | null;
+      discount: Decimal | null;
       image: string;
       category_id: number;
       unit: string;

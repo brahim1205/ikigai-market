@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { prisma } from '../../../core/prisma/client';
 import { ProductController } from '../controllers/productController';
 import { authenticate, authorize } from '../../../core/middlewares/auth';
 import {
@@ -92,6 +93,141 @@ const productController = new ProductController();
 // Routes publiques
 router.get('/public', productController.getPublicProducts);
 router.get('/public/popular', productController.getPopularProducts);
+router.get('/public/reviews', async (req, res, next) => {
+  try {
+    const rawLimit = Number(req.query.limit || 6);
+    const limit = Number.isFinite(rawLimit)
+      ? Math.min(Math.max(rawLimit, 1), 20)
+      : 6;
+
+    const reviews = await prisma.productReview.findMany({
+      take: limit,
+      orderBy: [
+        { is_verified: 'desc' },
+        { created_at: 'desc' },
+      ],
+      where: {
+        comment: {
+          not: null,
+        },
+        product: {
+          is_active: true,
+          deleted_at: null,
+        },
+        user: {
+          deleted_at: null,
+          is_active: true,
+        },
+      },
+      select: {
+        id: true,
+        rating: true,
+        title: true,
+        comment: true,
+        is_verified: true,
+        created_at: true,
+        user: {
+          select: {
+            full_name: true,
+          },
+        },
+        product: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            category: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    res.json({
+      success: true,
+      data: reviews.map((review) => ({
+        id: review.id,
+        rating: review.rating,
+        title: review.title,
+        comment: review.comment,
+        is_verified: review.is_verified,
+        created_at: review.created_at,
+        customer_name: review.user.full_name || 'Client IKIGAÏ',
+        product: {
+          id: review.product.id,
+          name: review.product.name,
+          image: review.product.image,
+          category: review.product.category?.name || null,
+        },
+      })),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+router.get('/public/:id/reviews', async (req, res, next) => {
+  try {
+    const productId = Number(req.params.id);
+    if (!Number.isInteger(productId) || productId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID produit invalide',
+      });
+    }
+
+    const reviews = await prisma.productReview.findMany({
+      where: {
+        product_id: productId,
+        comment: {
+          not: null,
+        },
+        product: {
+          is_active: true,
+          deleted_at: null,
+        },
+        user: {
+          deleted_at: null,
+          is_active: true,
+        },
+      },
+      orderBy: [
+        { is_verified: 'desc' },
+        { created_at: 'desc' },
+      ],
+      select: {
+        id: true,
+        rating: true,
+        title: true,
+        comment: true,
+        is_verified: true,
+        created_at: true,
+        user: {
+          select: {
+            full_name: true,
+          },
+        },
+      },
+    });
+
+    res.json({
+      success: true,
+      data: reviews.map((review) => ({
+        id: review.id,
+        rating: review.rating,
+        title: review.title,
+        comment: review.comment,
+        is_verified: review.is_verified,
+        created_at: review.created_at,
+        customer_name: review.user.full_name || 'Client IKIGAÏ',
+      })),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 router.get('/featured', productController.getFeaturedProducts);
 router.get('/one-per-category', productController.getOnePerCategory);
 router.get('/top', productController.getTopProducts);
@@ -115,6 +251,124 @@ router.get('/top', productController.getTopProducts);
  *         description: Produit non trouvé
  */
 router.get('/public/:id', productController.getPublicProductById);
+router.post('/:id/reviews', authenticate, async (req, res, next) => {
+  try {
+    const productId = Number(req.params.id);
+    if (!Number.isInteger(productId) || productId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID produit invalide',
+      });
+    }
+
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentification requise',
+      });
+    }
+
+    const rating = Number(req.body?.rating);
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+    const comment = typeof req.body?.comment === 'string' ? req.body.comment.trim() : '';
+
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return res.status(400).json({
+        success: false,
+        message: 'La note doit être comprise entre 1 et 5',
+      });
+    }
+
+    if (comment.length < 10) {
+      return res.status(400).json({
+        success: false,
+        message: "L'avis doit contenir au moins 10 caractères",
+      });
+    }
+
+    const product = await prisma.product.findFirst({
+      where: {
+        id: productId,
+        is_active: true,
+        deleted_at: null,
+      },
+      select: { id: true },
+    });
+
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: 'Produit introuvable',
+      });
+    }
+
+    const hasDeliveredOrder = await prisma.orderItem.findFirst({
+      where: {
+        product_id: productId,
+        order: {
+          user_id: req.user.id,
+          status: 'delivered',
+        },
+      },
+      select: { id: true },
+    });
+
+    const existingReview = await prisma.productReview.findFirst({
+      where: {
+        product_id: productId,
+        user_id: req.user.id,
+      },
+      select: { id: true },
+    });
+
+    const review = existingReview
+      ? await prisma.productReview.update({
+          where: { id: existingReview.id },
+          data: {
+            rating,
+            title: title || null,
+            comment,
+            is_verified: Boolean(hasDeliveredOrder),
+          },
+          select: {
+            id: true,
+            rating: true,
+            title: true,
+            comment: true,
+            is_verified: true,
+            created_at: true,
+            updated_at: true,
+          },
+        })
+      : await prisma.productReview.create({
+          data: {
+            user_id: req.user.id,
+            product_id: productId,
+            rating,
+            title: title || null,
+            comment,
+            is_verified: Boolean(hasDeliveredOrder),
+          },
+          select: {
+            id: true,
+            rating: true,
+            title: true,
+            comment: true,
+            is_verified: true,
+            created_at: true,
+            updated_at: true,
+          },
+        });
+
+    res.status(existingReview ? 200 : 201).json({
+      success: true,
+      message: existingReview ? 'Avis mis à jour avec succès' : 'Avis publié avec succès',
+      data: review,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 /**
  * @swagger

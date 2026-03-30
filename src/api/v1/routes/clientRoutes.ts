@@ -50,5 +50,7 @@ router.use(authenticate);
  *                       type: number
  */
 router.get('/profile', userController.getUserProfile);
+router.get('/reviews', userController.getMyReviews);
+router.delete('/reviews/:id', userController.deleteMyReview);
 
 export default router;

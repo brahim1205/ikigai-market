@@ -9,6 +9,7 @@ const campaignController = new CampaignController();
 
 // Route publique pour la home (pas d'auth)
 router.get('/public/home', campaignController.getPublicHomeCampaigns);
+router.get('/public/home-promo', campaignController.getPublicHomePromoCampaign);
 
 // Middleware d'authentification + autorisation admin requis pour toutes les routes
 router.use(authenticate);

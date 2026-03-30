@@ -418,6 +418,22 @@ model Campaign {
   @@map("campaigns")
 }
 
+model NewsletterSubscriber {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  source          String?   @default("home_popup")
+  is_active       Boolean   @default(true)
+  subscribed_at   DateTime  @default(now())
+  unsubscribed_at DateTime?
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+
+  @@index([email])
+  @@index([is_active])
+  @@index([subscribed_at])
+  @@map("newsletter_subscribers")
+}
+
 // Modèle pour les notifications persistées
 model AdminNotification {
   id          String   @id @default(cuid())

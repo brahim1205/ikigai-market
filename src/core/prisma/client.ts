@@ -27,6 +27,8 @@ export const prisma =
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
 
 // Gestion de la déconnexion propre
-process.on('beforeExit', async () => {
-  await prisma.$disconnect();
-});
+if (process.env.NODE_ENV !== 'test') {
+  process.on('beforeExit', async () => {
+    await prisma.$disconnect();
+  });
+}

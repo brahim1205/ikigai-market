@@ -64,6 +64,105 @@ export class UserController {
     }
   };
 
+  // GET /api/v1/client/reviews - Avis du client connecté
+  getMyReviews = async (req: Request, res: Response) => {
+    try {
+      const userId = req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'Utilisateur non authentifié',
+        });
+      }
+
+      const reviews = await prisma.productReview.findMany({
+        where: {
+          user_id: userId,
+        },
+        orderBy: {
+          created_at: 'desc',
+        },
+        select: {
+          id: true,
+          rating: true,
+          title: true,
+          comment: true,
+          is_verified: true,
+          created_at: true,
+          product: {
+            select: {
+              id: true,
+              name: true,
+              image: true,
+            },
+          },
+        },
+      });
+
+      res.json(
+        successResponse(
+          reviews.map((review) => ({
+            id: review.id,
+            rating: review.rating,
+            title: review.title,
+            comment: review.comment,
+            is_verified: review.is_verified,
+            created_at: review.created_at,
+            product: review.product,
+          }))
+        )
+      );
+    } catch (error) {
+      this.handleError(error, res);
+    }
+  };
+
+  // DELETE /api/v1/client/reviews/:id - Supprimer un avis du client connecté
+  deleteMyReview = async (req: Request, res: Response) => {
+    try {
+      const userId = req.user?.id;
+      const reviewId = req.params.id;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'Utilisateur non authentifié',
+        });
+      }
+
+      const review = await prisma.productReview.findFirst({
+        where: {
+          id: reviewId,
+          user_id: userId,
+        },
+        select: { id: true },
+      });
+
+      if (!review) {
+        return res.status(404).json({
+          success: false,
+          message: 'Avis introuvable',
+        });
+      }
+
+      await prisma.productReview.delete({
+        where: {
+          id: reviewId,
+        },
+      });
+
+      res.json(
+        successResponse({
+          deleted: true,
+          id: reviewId,
+        })
+      );
+    } catch (error) {
+      this.handleError(error, res);
+    }
+  };
+
   // GET /api/v1/users - Récupérer tous les utilisateurs avec statistiques
   getUsersWithStats = async (req: Request, res: Response) => {
     try {

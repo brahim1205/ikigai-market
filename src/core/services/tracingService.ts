@@ -111,9 +111,10 @@ export class TracingService {
         }
 
         // Nettoie la trace après un délai
-        setTimeout(() => {
+        const cleanupTimer = setTimeout(() => {
           TracingService.traces.delete(traceId);
         }, 300000); // 5 minutes
+        cleanupTimer.unref?.();
       };
 
       res.json = function (body: any) {

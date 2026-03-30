@@ -9,8 +9,11 @@ register.setDefaultLabels({
   app: 'ikigai-market-backend',
 });
 
-// Enable the collection of default metrics
-promClient.collectDefaultMetrics({ register });
+// Enable the collection of default metrics outside test runs to avoid
+// keeping Jest alive with the internal metrics interval.
+if (process.env.NODE_ENV !== 'test') {
+  promClient.collectDefaultMetrics({ register });
+}
 
 // Create custom metrics
  

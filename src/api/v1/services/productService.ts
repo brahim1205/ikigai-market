@@ -34,8 +34,8 @@ export interface UpdateProductData {
   name?: string;
   description?: string;
   price?: number;
-  original_price?: number;
-  discount?: number;
+  original_price?: number | null;
+  discount?: number | null;
   category_id?: number;
   unit?: string;
   stock?: number;
@@ -257,8 +257,18 @@ export class ProductService {
     const product = await this.productRepository.update(id, {
       ...data,
       price: data.price ? new Decimal(data.price) : undefined,
-      original_price: data.original_price ? new Decimal(data.original_price) : undefined,
-      discount: data.discount ? new Decimal(data.discount) : undefined,
+      original_price:
+        data.original_price === null
+          ? null
+          : data.original_price !== undefined
+            ? new Decimal(data.original_price)
+            : undefined,
+      discount:
+        data.discount === null
+          ? null
+          : data.discount !== undefined
+            ? new Decimal(data.discount)
+            : undefined,
     });
 
     // Invalider le cache du produit
@@ -458,7 +468,12 @@ export class ProductService {
 
    
   private async validateProductData(
-    data: Partial<CreateProductData & UpdateProductData>,
+    data: Partial<
+      Omit<CreateProductData, 'original_price' | 'discount'> & {
+        original_price?: number | null;
+        discount?: number | null;
+      }
+    >,
     _excludeId?: number
   ) {
     const errors: Record<string, string[]> = {};

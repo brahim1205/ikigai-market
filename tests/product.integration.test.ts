@@ -3,6 +3,7 @@
 import request from 'supertest';
 import app from '../src/app';
 import { prisma } from '../src/core/prisma/client';
+import redisService from '../src/core/services/redisService';
 import jwt from 'jsonwebtoken';
 import { config } from '../src/core/config';
 import { randomUUID } from 'crypto';
@@ -95,6 +96,9 @@ describe('Product API Integration Tests', () => {
     await prisma.user.deleteMany({
       where: { id: { startsWith: 'admin-' } },
     });
+
+    await redisService.disconnect();
+    await prisma.$disconnect();
   });
 
   describe('POST /api/v1/products', () => {
