@@ -54,10 +54,10 @@ export default function HomePage() {
             <PromotionBanner />
             <Categories />
             <HomeCampaigns />
+            <FeaturedProducts />
             <DailyDeals />
             <MarketingHighlights />
             <PromoCountdownSection />
-            <FeaturedProducts />
             <CustomerReviews />
           </div>
         </main>
