@@ -631,8 +631,8 @@ export default function AdminMarketingPage() {
 
       {/* Modal de création de campagne */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl p-6 w-full max-w-md mx-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black bg-opacity-50 px-4 py-6">
+          <div className="mx-auto w-full max-w-4xl rounded-xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-bold text-gray-900">Nouvelle campagne</h2>
               <button
@@ -646,7 +646,7 @@ export default function AdminMarketingPage() {
               </button>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Nom de la campagne *
@@ -713,7 +713,7 @@ export default function AdminMarketingPage() {
               </div>
 
               {newCampaign.target_audience === 'home_promo' ? (
-                <>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Titre visible
@@ -727,7 +727,7 @@ export default function AdminMarketingPage() {
                     />
                   </div>
 
-                  <div>
+                  <div className="md:col-span-2">
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Description
                     </label>
@@ -748,116 +748,111 @@ export default function AdminMarketingPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Prix initial</label>
-                      <input
-                        type="text"
-                        value={newCampaign.home_promo_config.oldPrice}
-                        onChange={(e) =>
-                          setNewCampaign(prev => ({
-                            ...prev,
-                            home_promo_config: {
-                              ...prev.home_promo_config,
-                              oldPrice: e.target.value,
-                            },
-                          }))
-                        }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                        placeholder="12 000 CFA"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Prix promo</label>
-                      <input
-                        type="text"
-                        value={newCampaign.home_promo_config.newPrice}
-                        onChange={(e) =>
-                          setNewCampaign(prev => ({
-                            ...prev,
-                            home_promo_config: {
-                              ...prev.home_promo_config,
-                              newPrice: e.target.value,
-                            },
-                          }))
-                        }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                        placeholder="9 000 CFA"
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Prix initial</label>
+                    <input
+                      type="text"
+                      value={newCampaign.home_promo_config.oldPrice}
+                      onChange={(e) =>
+                        setNewCampaign(prev => ({
+                          ...prev,
+                          home_promo_config: {
+                            ...prev.home_promo_config,
+                            oldPrice: e.target.value,
+                          },
+                        }))
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                      placeholder="12 000 CFA"
+                    />
                   </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Remise</label>
-                      <input
-                        type="text"
-                        value={newCampaign.home_promo_config.discount}
-                        onChange={(e) =>
-                          setNewCampaign(prev => ({
-                            ...prev,
-                            home_promo_config: {
-                              ...prev.home_promo_config,
-                              discount: e.target.value,
-                            },
-                          }))
-                        }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                        placeholder="-25%"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Code promo</label>
-                      <input
-                        type="text"
-                        value={newCampaign.home_promo_config.code}
-                        onChange={(e) =>
-                          setNewCampaign(prev => ({
-                            ...prev,
-                            home_promo_config: {
-                              ...prev.home_promo_config,
-                              code: e.target.value,
-                            },
-                          }))
-                        }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                        placeholder="IKIGAI25"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Texte du bouton</label>
-                      <input
-                        type="text"
-                        value={newCampaign.home_promo_config.ctaLabel}
-                        onChange={(e) =>
-                          setNewCampaign(prev => ({
-                            ...prev,
-                            home_promo_config: {
-                              ...prev.home_promo_config,
-                              ctaLabel: e.target.value,
-                            },
-                          }))
-                        }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                        placeholder="Voir l’offre"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Lien du bouton</label>
-                      <input
-                        type="text"
-                        value={newCampaign.link_url}
-                        onChange={(e) => setNewCampaign(prev => ({ ...prev, link_url: e.target.value }))}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                        placeholder="/promotions"
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Prix promo</label>
+                    <input
+                      type="text"
+                      value={newCampaign.home_promo_config.newPrice}
+                      onChange={(e) =>
+                        setNewCampaign(prev => ({
+                          ...prev,
+                          home_promo_config: {
+                            ...prev.home_promo_config,
+                            newPrice: e.target.value,
+                          },
+                        }))
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                      placeholder="9 000 CFA"
+                    />
                   </div>
 
                   <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Remise</label>
+                    <input
+                      type="text"
+                      value={newCampaign.home_promo_config.discount}
+                      onChange={(e) =>
+                        setNewCampaign(prev => ({
+                          ...prev,
+                          home_promo_config: {
+                            ...prev.home_promo_config,
+                            discount: e.target.value,
+                          },
+                        }))
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                      placeholder="-25%"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Code promo</label>
+                    <input
+                      type="text"
+                      value={newCampaign.home_promo_config.code}
+                      onChange={(e) =>
+                        setNewCampaign(prev => ({
+                          ...prev,
+                          home_promo_config: {
+                            ...prev.home_promo_config,
+                            code: e.target.value,
+                          },
+                        }))
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                      placeholder="IKIGAI25"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Texte du bouton</label>
+                    <input
+                      type="text"
+                      value={newCampaign.home_promo_config.ctaLabel}
+                      onChange={(e) =>
+                        setNewCampaign(prev => ({
+                          ...prev,
+                          home_promo_config: {
+                            ...prev.home_promo_config,
+                            ctaLabel: e.target.value,
+                          },
+                        }))
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                      placeholder="Voir l’offre"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Lien du bouton</label>
+                    <input
+                      type="text"
+                      value={newCampaign.link_url}
+                      onChange={(e) => setNewCampaign(prev => ({ ...prev, link_url: e.target.value }))}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                      placeholder="/promotions"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
                     <label className="block text-sm font-medium text-gray-700 mb-1">Fin de l’offre</label>
                     <input
                       type="datetime-local"
@@ -866,7 +861,7 @@ export default function AdminMarketingPage() {
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                     />
                   </div>
-                </>
+                </div>
               ) : (newCampaign.type === 'email' || newCampaign.type === 'sms') ? (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -921,8 +916,8 @@ export default function AdminMarketingPage() {
 
       {/* Modal d'édition de campagne */}
       {showEditModal && editingCampaign && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl p-6 w-full max-w-md mx-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black bg-opacity-50 px-4 py-6">
+          <div className="mx-auto w-full max-w-4xl rounded-xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-bold text-gray-900">Modifier la campagne</h2>
               <button
@@ -936,7 +931,7 @@ export default function AdminMarketingPage() {
               </button>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Nom de la campagne *
@@ -950,42 +945,43 @@ export default function AdminMarketingPage() {
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Type *
-                </label>
-                <select
-                  value={editingCampaign.type}
-                  onChange={(e) => setEditingCampaign(prev => prev ? { ...prev, type: e.target.value as Campaign['type'] } : null)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  <option value="email">Email</option>
-                  <option value="sms">SMS</option>
-                  <option value="push">Notification push</option>
-                  <option value="social">Réseaux sociaux</option>
-                </select>
-              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Type *
+                  </label>
+                  <select
+                    value={editingCampaign.type}
+                    onChange={(e) => setEditingCampaign(prev => prev ? { ...prev, type: e.target.value as Campaign['type'] } : null)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="email">Email</option>
+                    <option value="sms">SMS</option>
+                    <option value="push">Notification push</option>
+                    <option value="social">Réseaux sociaux</option>
+                  </select>
+                </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Statut *
-                </label>
-                <select
-                  value={editingCampaign.status}
-                  onChange={(e) => setEditingCampaign(prev => prev ? { ...prev, status: e.target.value as Campaign['status'] } : null)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  <option value="draft">Brouillon</option>
-                  <option value="scheduled">Programmée</option>
-                  <option value="sent">Envoyée</option>
-                  <option value="cancelled">Annulée</option>
-                </select>
-              </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Statut *
+                  </label>
+                  <select
+                    value={editingCampaign.status}
+                    onChange={(e) => setEditingCampaign(prev => prev ? { ...prev, status: e.target.value as Campaign['status'] } : null)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="draft">Brouillon</option>
+                    <option value="scheduled">Programmée</option>
+                    <option value="sent">Envoyée</option>
+                    <option value="cancelled">Annulée</option>
+                  </select>
+                </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Audience cible *
-                </label>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Audience cible *
+                  </label>
                   <select
                     value={editingCampaign.target_audience}
                     onChange={(e) => setEditingCampaign(prev => prev ? { ...prev, target_audience: e.target.value as Campaign['target_audience'] } : null)}
@@ -998,10 +994,11 @@ export default function AdminMarketingPage() {
                     <option value="loyal">Utilisateurs fidèles</option>
                     <option value="home_promo">Bande promo accueil</option>
                   </select>
+                </div>
               </div>
 
               {editingCampaign.target_audience === 'home_promo' ? (
-                <>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Titre visible *
@@ -1014,7 +1011,7 @@ export default function AdminMarketingPage() {
                     />
                   </div>
 
-                  <div>
+                  <div className="md:col-span-2">
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Description
                     </label>
@@ -1039,135 +1036,130 @@ export default function AdminMarketingPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Prix initial</label>
-                      <input
-                        type="text"
-                        value={editingCampaign.home_promo_config?.oldPrice || ''}
-                        onChange={(e) =>
-                          setEditingCampaign(prev =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  home_promo_config: {
-                                    ...defaultHomePromoConfig,
-                                    ...prev.home_promo_config,
-                                    oldPrice: e.target.value,
-                                  },
-                                }
-                              : null
-                          )
-                        }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Prix promo</label>
-                      <input
-                        type="text"
-                        value={editingCampaign.home_promo_config?.newPrice || ''}
-                        onChange={(e) =>
-                          setEditingCampaign(prev =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  home_promo_config: {
-                                    ...defaultHomePromoConfig,
-                                    ...prev.home_promo_config,
-                                    newPrice: e.target.value,
-                                  },
-                                }
-                              : null
-                          )
-                        }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Prix initial</label>
+                    <input
+                      type="text"
+                      value={editingCampaign.home_promo_config?.oldPrice || ''}
+                      onChange={(e) =>
+                        setEditingCampaign(prev =>
+                          prev
+                            ? {
+                                ...prev,
+                                home_promo_config: {
+                                  ...defaultHomePromoConfig,
+                                  ...prev.home_promo_config,
+                                  oldPrice: e.target.value,
+                                },
+                              }
+                            : null
+                        )
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    />
                   </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Remise</label>
-                      <input
-                        type="text"
-                        value={editingCampaign.home_promo_config?.discount || ''}
-                        onChange={(e) =>
-                          setEditingCampaign(prev =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  home_promo_config: {
-                                    ...defaultHomePromoConfig,
-                                    ...prev.home_promo_config,
-                                    discount: e.target.value,
-                                  },
-                                }
-                              : null
-                          )
-                        }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Code promo</label>
-                      <input
-                        type="text"
-                        value={editingCampaign.home_promo_config?.code || ''}
-                        onChange={(e) =>
-                          setEditingCampaign(prev =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  home_promo_config: {
-                                    ...defaultHomePromoConfig,
-                                    ...prev.home_promo_config,
-                                    code: e.target.value,
-                                  },
-                                }
-                              : null
-                          )
-                        }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Texte du bouton</label>
-                      <input
-                        type="text"
-                        value={editingCampaign.home_promo_config?.ctaLabel || ''}
-                        onChange={(e) =>
-                          setEditingCampaign(prev =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  home_promo_config: {
-                                    ...defaultHomePromoConfig,
-                                    ...prev.home_promo_config,
-                                    ctaLabel: e.target.value,
-                                  },
-                                }
-                              : null
-                          )
-                        }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Lien du bouton</label>
-                      <input
-                        type="text"
-                        value={editingCampaign.link_url || ''}
-                        onChange={(e) => setEditingCampaign(prev => prev ? { ...prev, link_url: e.target.value } : null)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Prix promo</label>
+                    <input
+                      type="text"
+                      value={editingCampaign.home_promo_config?.newPrice || ''}
+                      onChange={(e) =>
+                        setEditingCampaign(prev =>
+                          prev
+                            ? {
+                                ...prev,
+                                home_promo_config: {
+                                  ...defaultHomePromoConfig,
+                                  ...prev.home_promo_config,
+                                  newPrice: e.target.value,
+                                },
+                              }
+                            : null
+                        )
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    />
                   </div>
 
                   <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Remise</label>
+                    <input
+                      type="text"
+                      value={editingCampaign.home_promo_config?.discount || ''}
+                      onChange={(e) =>
+                        setEditingCampaign(prev =>
+                          prev
+                            ? {
+                                ...prev,
+                                home_promo_config: {
+                                  ...defaultHomePromoConfig,
+                                  ...prev.home_promo_config,
+                                  discount: e.target.value,
+                                },
+                              }
+                            : null
+                        )
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Code promo</label>
+                    <input
+                      type="text"
+                      value={editingCampaign.home_promo_config?.code || ''}
+                      onChange={(e) =>
+                        setEditingCampaign(prev =>
+                          prev
+                            ? {
+                                ...prev,
+                                home_promo_config: {
+                                  ...defaultHomePromoConfig,
+                                  ...prev.home_promo_config,
+                                  code: e.target.value,
+                                },
+                              }
+                            : null
+                        )
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Texte du bouton</label>
+                    <input
+                      type="text"
+                      value={editingCampaign.home_promo_config?.ctaLabel || ''}
+                      onChange={(e) =>
+                        setEditingCampaign(prev =>
+                          prev
+                            ? {
+                                ...prev,
+                                home_promo_config: {
+                                  ...defaultHomePromoConfig,
+                                  ...prev.home_promo_config,
+                                  ctaLabel: e.target.value,
+                                },
+                              }
+                            : null
+                        )
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Lien du bouton</label>
+                    <input
+                      type="text"
+                      value={editingCampaign.link_url || ''}
+                      onChange={(e) => setEditingCampaign(prev => prev ? { ...prev, link_url: e.target.value } : null)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
                     <label className="block text-sm font-medium text-gray-700 mb-1">Fin de l’offre</label>
                     <input
                       type="datetime-local"
@@ -1176,7 +1168,7 @@ export default function AdminMarketingPage() {
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                     />
                   </div>
-                </>
+                </div>
               ) : (editingCampaign.type === 'email' || editingCampaign.type === 'sms') ? (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
