@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Modal } from '../../../components/ui/Modal';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { usePopup } from '../../../hooks/usePopup';
-import { apiRequest } from '../../../lib/apiClient';
+import { ApiError, apiRequest } from '../../../lib/apiClient';
 import image1 from '../../../assets/images/image1.png';
 
 const SUBSCRIBED_KEY = 'ikigai-newsletter-popup-subscribed-email';
@@ -119,10 +119,15 @@ export default function NewsletterPopup() {
         'Inscription enregistrée',
         'Vous recevrez désormais nos offres, promotions et nouveautés par email.'
       );
-    } catch {
+    } catch (error) {
+      const message =
+        error instanceof ApiError && error.message
+          ? error.message
+          : "L'abonnement à la newsletter n'a pas pu être enregistré. Veuillez réessayer.";
+
       showError(
         'Inscription impossible',
-        "L'abonnement à la newsletter n'a pas pu être enregistré. Veuillez réessayer."
+        message
       );
     } finally {
       setSubmitting(false);
