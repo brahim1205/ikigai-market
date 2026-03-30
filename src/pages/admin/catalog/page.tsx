@@ -448,8 +448,14 @@ export default function AdminCatalogPage() {
           name: productFormData.name,
           description: productFormData.description || undefined,
           price: parseFrenchNumber(productFormData.price),
-          original_price: parseFrenchNumber(productFormData.original_price),
-          discount: parseFrenchNumber(productFormData.discount),
+          original_price:
+            productFormData.original_price === ''
+              ? null
+              : parseFrenchNumber(productFormData.original_price),
+          discount:
+            productFormData.discount === ''
+              ? null
+              : parseFrenchNumber(productFormData.discount),
           category_id: productFormData.category_id ? Number.parseInt(productFormData.category_id) : undefined,
           unit: productFormData.unit,
           stock: Number.parseInt(productFormData.stock),

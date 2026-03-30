@@ -4,7 +4,11 @@ import PromotionCarousel from './components/PromotionCarousel';
 import Categories from './components/Categories';
 import DailyDeals from './components/DailyDeals';
 import FeaturedProducts from './components/FeaturedProducts';
+import CustomerReviews from './components/CustomerReviews';
 import HomeCampaigns from './components/HomeCampaigns';
+import MarketingHighlights from './components/MarketingHighlights';
+import PromoCountdownSection from './components/PromoCountdownSection';
+import NewsletterPopup from './components/NewsletterPopup';
 import Footer from './components/Footer';
 import SEOHead from '../../components/SEOHead';
 import { useCartStore } from '../../store/useCartStore';
@@ -41,6 +45,7 @@ export default function HomePage() {
       />
       
       <div className="min-h-screen bg-gray-50">
+        <NewsletterPopup />
         <CommonNavbar cartItemsCount={getTotalItems()} />
 
         <main className="pt-16 sm:pt-20 lg:pt-24">
@@ -48,9 +53,12 @@ export default function HomePage() {
             <PromotionCarousel />
             <PromotionBanner />
             <Categories />
-            <FeaturedProducts />
             <HomeCampaigns />
             <DailyDeals />
+            <MarketingHighlights />
+            <PromoCountdownSection />
+            <FeaturedProducts />
+            <CustomerReviews />
           </div>
         </main>
 

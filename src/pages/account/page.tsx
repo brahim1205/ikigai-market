@@ -15,6 +15,9 @@ export default function AccountPage() {
   const [activeTab, setActiveTab] = useState('profile');
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
 
   const [profileData, setProfileData] = useState({
     firstName: '',
@@ -125,6 +128,70 @@ export default function AccountPage() {
       loadOrders();
     }
   }, [activeTab, user, loadOrders]);
+
+  const loadReviews = useCallback(async () => {
+    if (!user) return;
+
+    setReviewsLoading(true);
+    try {
+      const token = useAuthStore.getState().accessToken;
+      if (!token) return;
+
+      const response = await fetch(`${API_BASE}/client/reviews`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Erreur lors du chargement des avis');
+      }
+
+      const data = await response.json();
+      setReviews(data.data || []);
+    } catch (error) {
+      setReviews([]);
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, [user, API_BASE]);
+
+  useEffect(() => {
+    if (activeTab === 'reviews' && user) {
+      loadReviews();
+    }
+  }, [activeTab, user, loadReviews]);
+
+  const handleDeleteReview = async (reviewId: string) => {
+    const confirmed = window.confirm('Voulez-vous vraiment supprimer cet avis ?');
+    if (!confirmed) return;
+
+    try {
+      setDeletingReviewId(reviewId);
+      const token = useAuthStore.getState().accessToken;
+      if (!token) return;
+
+      const response = await fetch(`${API_BASE}/client/reviews/${reviewId}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Erreur lors de la suppression de l'avis");
+      }
+
+      setReviews((prev) => prev.filter((review) => review.id !== reviewId));
+      showInfo('Succès', 'Votre avis a été supprimé.');
+    } catch (error) {
+      showError('Erreur', "Impossible de supprimer l'avis.");
+    } finally {
+      setDeletingReviewId(null);
+    }
+  };
 
   const [orders, setOrders] = useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
@@ -261,6 +328,15 @@ export default function AccountPage() {
                     >
                       <i className="ri-heart-line text-xl"></i>
                       <span className="font-medium">Favoris</span>
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('reviews')}
+                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors cursor-pointer ${
+                        activeTab === 'reviews' ? 'bg-[#FEF1E1] text-[#FE7C04]' : 'text-gray-700 hover:bg-gray-50'
+                      }`}
+                    >
+                      <i className="ri-chat-quote-line text-xl"></i>
+                      <span className="font-medium">Mes avis</span>
                     </button>
                     <button
                       onClick={() => setActiveTab('security')}
@@ -464,6 +540,100 @@ export default function AccountPage() {
                             </div>
                           );
                         })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {activeTab === 'reviews' && (
+                  <div className="bg-white rounded-xl shadow-md p-6">
+                    <h2 className="text-2xl font-bold text-gray-800 mb-6">Mes avis</h2>
+
+                    {reviewsLoading ? (
+                      <div className="flex items-center justify-center py-12">
+                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#FE7C04]"></div>
+                      </div>
+                    ) : reviews.length === 0 ? (
+                      <div className="text-center py-12">
+                        <i className="ri-chat-quote-line text-6xl text-gray-300 mb-4"></i>
+                        <h3 className="text-lg font-medium text-gray-600 mb-2">Aucun avis publié</h3>
+                        <p className="text-gray-500 mb-6">Vos avis sur les produits apparaîtront ici.</p>
+                        <button
+                          onClick={() => navigate('/catalog')}
+                          className="px-6 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-medium cursor-pointer"
+                        >
+                          Voir les produits
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {reviews.map((review) => (
+                          <article key={review.id} className="border border-gray-100 rounded-2xl p-5 bg-gray-50">
+                            <div className="flex items-start justify-between gap-4 mb-3">
+                              <div className="flex items-center gap-3">
+                                {review.product?.image ? (
+                                  <img
+                                    src={review.product.image}
+                                    alt={review.product.name}
+                                    className="w-14 h-14 rounded-xl object-cover"
+                                  />
+                                ) : (
+                                  <div className="w-14 h-14 rounded-xl bg-gray-200 flex items-center justify-center text-gray-400">
+                                    <i className="ri-image-line text-xl"></i>
+                                  </div>
+                                )}
+                                <div>
+                                  <a
+                                    href={`/product/${review.product?.id}`}
+                                    className="font-semibold text-gray-800 hover:text-[#FE7C04]"
+                                  >
+                                    {review.product?.name || 'Produit'}
+                                  </a>
+                                  <p className="text-xs text-gray-500">
+                                    {review.created_at
+                                      ? new Date(review.created_at).toLocaleDateString('fr-FR')
+                                      : 'Avis récent'}
+                                    {review.is_verified ? ' • Achat vérifié' : ''}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1">
+                                {Array.from({ length: 5 }).map((_, index) => (
+                                  <i
+                                    key={index}
+                                    className={`${index < review.rating ? 'ri-star-fill text-yellow-400' : 'ri-star-line text-gray-300'} text-base`}
+                                  ></i>
+                                ))}
+                              </div>
+                            </div>
+
+                            {review.title ? (
+                              <h3 className="text-sm font-semibold text-[#FE7C04] mb-2">
+                                {review.title}
+                              </h3>
+                            ) : null}
+                            <p className="text-gray-700 leading-relaxed text-sm sm:text-base">
+                              {review.comment || 'Aucun commentaire.'}
+                            </p>
+
+                            <div className="mt-4 flex items-center justify-end gap-3">
+                              <a
+                                href={`/product/${review.product?.id}`}
+                                className="px-4 py-2 border border-[#FE7C04] text-[#FE7C04] rounded-lg hover:bg-[#FEF1E1] transition-colors text-sm font-medium"
+                              >
+                                Voir le produit
+                              </a>
+                              <button
+                                onClick={() => handleDeleteReview(review.id)}
+                                disabled={deletingReviewId === review.id}
+                                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+                              >
+                                {deletingReviewId === review.id ? 'Suppression...' : 'Supprimer'}
+                              </button>
+                            </div>
+                          </article>
+                        ))}
                       </div>
                     )}
                   </div>

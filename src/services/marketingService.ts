@@ -1,5 +1,14 @@
 // Types pour les réponses API backend du marketing
 import { API_CONFIG } from '../lib/apiConfig';
+export interface HomePromoConfig {
+  description: string;
+  discount: string;
+  oldPrice: string;
+  newPrice: string;
+  code: string;
+  ctaLabel: string;
+}
+
 export interface Campaign {
   id: string;
   name: string;
@@ -7,7 +16,8 @@ export interface Campaign {
   status: 'draft' | 'scheduled' | 'sending' | 'sent' | 'cancelled';
   subject?: string;
   content?: string;
-  target_audience: 'all' | 'active' | 'inactive' | 'new' | 'loyal';
+  link_url?: string;
+  target_audience: 'all' | 'active' | 'inactive' | 'new' | 'loyal' | 'home_promo';
   scheduled_at?: string;
   sent_at?: string;
   sent_count: number;
@@ -18,6 +28,7 @@ export interface Campaign {
   created_at: string;
   updated_at: string;
   created_by?: string;
+  home_promo_config?: HomePromoConfig;
 }
 
 export interface CampaignStats {
@@ -68,6 +79,7 @@ export interface CreateCampaignRequest {
   content?: string;
   target_audience: Campaign['target_audience'];
   scheduled_at?: string;
+  link_url?: string;
 }
 
 export interface UpdateCampaignRequest {
@@ -78,6 +90,7 @@ export interface UpdateCampaignRequest {
   target_audience?: Campaign['target_audience'];
   scheduled_at?: string;
   status?: Campaign['status'];
+  link_url?: string;
 }
 
 export interface EmailTemplate {

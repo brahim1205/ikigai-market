@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useCartStore } from '../../store/useCartStore';
 import { useWishlistStore } from '../../store/useWishlistStore';
+import { useAuthStore } from '../../store/useAuthStore';
 import SEOHead from '../../components/SEOHead';
 import CommonNavbar from '../../components/CommonNavbar';
 import Footer from '../home/components/Footer';
+import { reviewSchema } from '../../lib/validations';
 
 // API utility functions
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
@@ -66,17 +68,37 @@ interface Product {
   weights?: string[];
 }
 
+interface ProductReview {
+  id: string;
+  rating: number;
+  title?: string | null;
+  comment?: string | null;
+  is_verified?: boolean;
+  created_at?: string;
+  customer_name?: string | null;
+}
 
 export default function ProductPage() {
   const { id } = useParams();
   const { addItem } = useCartStore();
   const { isInWishlist, toggleItem } = useWishlistStore();
+  const { user, accessToken } = useAuthStore();
   const [product, setProduct] = useState<Product | null>(null);
+  const [reviews, setReviews] = useState<ProductReview[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
   const [notification, setNotification] = useState<string | null>(null);
   const [stockError, setStockError] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewSuccess, setReviewSuccess] = useState<string | null>(null);
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewForm, setReviewForm] = useState({
+    rating: 5,
+    title: '',
+    comment: '',
+  });
   
   // Variant selection state
   const [selectedColor, setSelectedColor] = useState<string>('');
@@ -94,9 +116,21 @@ export default function ProductPage() {
   // Get current price based on variant selection
   const currentPrice = product?.price || 0;
   const currentStock = product?.stock || 0;
+  const averageRating = reviews.length
+    ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
+    : 0;
+  const ratingDistribution = [5, 4, 3, 2, 1].map((rating) => {
+    const count = reviews.filter((review) => review.rating === rating).length;
+    const percentage = reviews.length > 0 ? (count / reviews.length) * 100 : 0;
+    return { rating, count, percentage };
+  });
 
   useEffect(() => {
     loadProduct();
+  }, [id]);
+
+  useEffect(() => {
+    loadReviews();
   }, [id]);
 
   const loadProduct = async () => {
@@ -120,6 +154,20 @@ export default function ProductPage() {
       // Could show error state here
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadReviews = async () => {
+    if (!id) return;
+
+    try {
+      setReviewsLoading(true);
+      const response = await apiRequest(`/products/public/${id}/reviews`);
+      setReviews(Array.isArray(response.data) ? response.data : []);
+    } catch (error) {
+      setReviews([]);
+    } finally {
+      setReviewsLoading(false);
     }
   };
 
@@ -235,6 +283,57 @@ export default function ProductPage() {
     const currentlyInWishlist = isInWishlist(product.id);
     setNotification(currentlyInWishlist ? 'Retiré des favoris' : 'Ajouté aux favoris !');
     setTimeout(() => setNotification(null), 3000);
+  };
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!id) return;
+
+    if (!user || !accessToken) {
+      window.location.href = `/login?redirect=/product/${id}`;
+      return;
+    }
+
+    setReviewError(null);
+    setReviewSuccess(null);
+
+    const validation = reviewSchema.safeParse({
+      rating: reviewForm.rating,
+      comment: reviewForm.comment,
+    });
+
+    if (!validation.success) {
+      setReviewError(validation.error.issues[0]?.message || 'Avis invalide');
+      return;
+    }
+
+    try {
+      setReviewSubmitting(true);
+      const response = await apiRequest(`/products/${id}/reviews`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          rating: reviewForm.rating,
+          title: reviewForm.title.trim() || undefined,
+          comment: reviewForm.comment.trim(),
+        }),
+      });
+
+      setReviewSuccess(response.message || 'Avis publié avec succès');
+      setReviewForm({
+        rating: 5,
+        title: '',
+        comment: '',
+      });
+      await loadReviews();
+    } catch (error: any) {
+      setReviewError(error instanceof Error ? error.message : "Impossible d'enregistrer l'avis");
+    } finally {
+      setReviewSubmitting(false);
+    }
   };
 
 
@@ -390,6 +489,55 @@ export default function ProductPage() {
                     )}
                   </div>
                   <p className="text-xs sm:text-sm text-gray-600">Prix au {product.unit}</p>
+                </div>
+
+                <div className="mb-4 sm:mb-6 bg-amber-50 border border-amber-100 rounded-xl p-3 sm:p-4">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1">
+                        {Array.from({ length: 5 }).map((_, index) => (
+                          <i
+                            key={index}
+                            className={`${
+                              index < Math.round(averageRating)
+                                ? 'ri-star-fill text-yellow-400'
+                                : 'ri-star-line text-gray-300'
+                            } text-lg`}
+                          ></i>
+                        ))}
+                      </div>
+                      <span className="font-semibold text-gray-800">
+                        {reviews.length > 0 ? averageRating.toFixed(1) : 'N/A'}
+                      </span>
+                    </div>
+                    <span className="text-sm text-gray-600">
+                      {reviews.length > 0
+                        ? `${reviews.length} avis client${reviews.length > 1 ? 's' : ''}`
+                        : 'Pas encore d’avis'}
+                    </span>
+                  </div>
+
+                  {reviews.length > 0 ? (
+                    <div className="mt-4 space-y-2">
+                      {ratingDistribution.map((item) => (
+                        <div key={item.rating} className="flex items-center gap-3">
+                          <div className="flex items-center gap-1 w-16 text-sm text-gray-700">
+                            <span>{item.rating}</span>
+                            <i className="ri-star-fill text-yellow-400 text-sm"></i>
+                          </div>
+                          <div className="flex-1 h-2.5 bg-white/80 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-[#FF6B35] rounded-full transition-all duration-500"
+                              style={{ width: `${item.percentage}%` }}
+                            />
+                          </div>
+                          <span className="w-8 text-right text-xs text-gray-600">
+                            {item.count}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="mb-4 sm:mb-6">
@@ -675,6 +823,158 @@ export default function ProductPage() {
               </div>
             </div>
 
+          </div>
+        </div>
+
+        <div className="bg-white py-12 sm:py-16 border-t border-gray-100">
+          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-10">
+              <div>
+                <div className="mb-6">
+                  <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-2">
+                    Avis clients
+                  </h2>
+                  <p className="text-gray-600 text-sm sm:text-base">
+                    Consultez les retours d'expérience sur ce produit.
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  {reviewsLoading ? (
+                    Array.from({ length: 3 }).map((_, index) => (
+                      <div key={index} className="bg-gray-50 border border-gray-100 rounded-2xl p-5 animate-pulse">
+                        <div className="flex gap-1 mb-3">
+                          {Array.from({ length: 5 }).map((__, starIndex) => (
+                            <div key={starIndex} className="w-4 h-4 bg-gray-200 rounded-full" />
+                          ))}
+                        </div>
+                        <div className="space-y-2">
+                          <div className="h-4 bg-gray-200 rounded w-2/3" />
+                          <div className="h-4 bg-gray-200 rounded w-full" />
+                          <div className="h-4 bg-gray-200 rounded w-5/6" />
+                        </div>
+                      </div>
+                    ))
+                  ) : reviews.length === 0 ? (
+                    <div className="bg-gray-50 border border-dashed border-gray-200 rounded-2xl p-6 text-center">
+                      <i className="ri-chat-1-line text-3xl text-gray-300 mb-3"></i>
+                      <p className="text-gray-600">Aucun avis pour le moment. Soyez le premier à donner votre avis.</p>
+                    </div>
+                  ) : (
+                    reviews.map((review) => (
+                      <article key={review.id} className="bg-gray-50 border border-gray-100 rounded-2xl p-5">
+                        <div className="flex items-center justify-between gap-4 mb-3">
+                          <div>
+                            <p className="font-semibold text-gray-800">{review.customer_name || 'Client IKIGAÏ'}</p>
+                            <p className="text-xs text-gray-500">
+                              {review.created_at
+                                ? new Date(review.created_at).toLocaleDateString('fr-FR')
+                                : 'Avis récent'}
+                              {review.is_verified ? ' • Achat vérifié' : ''}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            {Array.from({ length: 5 }).map((_, index) => (
+                              <i
+                                key={index}
+                                className={`${index < review.rating ? 'ri-star-fill text-yellow-400' : 'ri-star-line text-gray-300'} text-base`}
+                              ></i>
+                            ))}
+                          </div>
+                        </div>
+
+                        {review.title ? (
+                          <h3 className="font-medium text-[#FF6B35] mb-2">{review.title}</h3>
+                        ) : null}
+                        <p className="text-gray-700 leading-relaxed">{review.comment}</p>
+                      </article>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-6">
+                  <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-2">
+                    Donnez votre avis
+                  </h2>
+                  <p className="text-gray-600 text-sm sm:text-base">
+                    Partagez votre expérience après votre achat.
+                  </p>
+                </div>
+
+                <form onSubmit={handleSubmitReview} className="bg-gray-50 border border-gray-100 rounded-2xl p-5 sm:p-6 space-y-5">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Votre note</label>
+                    <div className="flex items-center gap-2">
+                      {Array.from({ length: 5 }).map((_, index) => {
+                        const value = index + 1;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => setReviewForm((prev) => ({ ...prev, rating: value }))}
+                            className="cursor-pointer"
+                          >
+                            <i
+                              className={`${value <= reviewForm.rating ? 'ri-star-fill text-yellow-400' : 'ri-star-line text-gray-300'} text-2xl`}
+                            ></i>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Titre</label>
+                    <input
+                      type="text"
+                      value={reviewForm.title}
+                      onChange={(e) => setReviewForm((prev) => ({ ...prev, title: e.target.value }))}
+                      placeholder="Résumé de votre avis"
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/20 focus:border-[#FF6B35]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Commentaire</label>
+                    <textarea
+                      value={reviewForm.comment}
+                      onChange={(e) => setReviewForm((prev) => ({ ...prev, comment: e.target.value }))}
+                      placeholder="Décrivez votre expérience avec ce produit"
+                      rows={5}
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/20 focus:border-[#FF6B35] resize-none"
+                    />
+                  </div>
+
+                  {reviewError ? (
+                    <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                      {reviewError}
+                    </div>
+                  ) : null}
+
+                  {reviewSuccess ? (
+                    <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+                      {reviewSuccess}
+                    </div>
+                  ) : null}
+
+                  {!user ? (
+                    <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-700">
+                      Connectez-vous pour laisser un avis sur ce produit.
+                    </div>
+                  ) : null}
+
+                  <button
+                    type="submit"
+                    disabled={reviewSubmitting}
+                    className="w-full bg-[#FF6B35] text-white py-3 rounded-xl hover:bg-[#E56F03] transition-colors font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    {reviewSubmitting ? "Publication en cours..." : "Publier mon avis"}
+                  </button>
+                </form>
+              </div>
+            </div>
           </div>
         </div>
 
