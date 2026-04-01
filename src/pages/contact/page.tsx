@@ -82,11 +82,10 @@ export default function ContactPage() {
       <div className="min-h-screen bg-gray-50">
         <CommonNavbar cartItemsCount={cartCount} />
 
-        <main className="pt-16 pb-44 sm:pt-20 sm:pb-44 lg:pt-24 lg:pb-20">
+        <main className="pt-32 pb-44 sm:pt-36 sm:pb-44 lg:pt-28 lg:pb-12">
           <div className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
             <div className="text-center mb-12 mt-8 sm:mt-12">
               <h1 className="text-xl sm:text-3xl lg:text-4xl font-bold text-gray-800 mb-4">Contactez-nous</h1>
-              <div className="h-12"></div>
               <p className="text-lg text-gray-600 max-w-2xl mx-auto">
                 Notre équipe est à votre disposition pour répondre à toutes vos questions
               </p>
