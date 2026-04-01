@@ -48,7 +48,7 @@ export default function HomePage() {
         <NewsletterPopup />
         <CommonNavbar cartItemsCount={getTotalItems()} />
 
-        <main className="pt-16 sm:pt-20 lg:pt-24">
+        <main className="pt-32 pb-44 sm:pt-36 sm:pb-44 lg:pt-28 lg:pb-12">
           <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6">
             <PromotionCarousel />
             <PromotionBanner />
