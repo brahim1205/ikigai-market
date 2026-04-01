@@ -41,7 +41,7 @@ export default function FeaturedProducts() {
       const response = await apiRequest('/products/public');
       const featuredProducts = (response.data || [])
         .filter((product: Product) => product.is_active && product.is_featured)
-        .slice(0, 6);
+        .slice(0, 10);
       setProducts(featuredProducts);
     } catch (err) {
       setProducts([]);

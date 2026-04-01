@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import CommonNavbar from '../../components/CommonNavbar';
 import Footer from '../home/components/Footer';
 import SEOHead from '../../components/SEOHead';
-import { AdminPagination } from '../../components/admin';
+
 import { useCartStore } from '../../store/useCartStore';
 import { useWishlistStore } from '../../store/useWishlistStore';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -43,7 +43,6 @@ export default function CatalogPage() {
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [stockErrors, setStockErrors] = useState<Record<number, string>>({});
-  const [selectedProducts, setSelectedProducts] = useState<number[]>([]);
 
   // Filters
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -52,9 +51,7 @@ export default function CatalogPage() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [showFilters, setShowFilters] = useState(false);
 
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const productsPerPage = 20;
+
 
   useEffect(() => {
     loadProducts();
@@ -145,7 +142,6 @@ export default function CatalogPage() {
     }
 
     setFilteredProducts(filtered);
-    setCurrentPage(1); // Reset to first page when filters change
   };
 
   const handleToggleFavorite = async (productId: number) => {
@@ -196,10 +192,7 @@ export default function CatalogPage() {
     }
   };
 
-  // Pagination
-  const totalPages = Math.ceil(filteredProducts.length / productsPerPage);
-  const startIndex = (currentPage - 1) * productsPerPage;
-  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + productsPerPage);
+
 
   const siteUrl = import.meta.env.VITE_SITE_URL || 'https://example.com';
 
@@ -292,20 +285,6 @@ export default function CatalogPage() {
                   <span className="text-sm text-gray-600">
                     {filteredProducts.length} produit(s)
                   </span>
-                  {filteredProducts.length > 0 && (
-                    <button
-                      onClick={() => {
-                        if (selectedProducts.length === filteredProducts.length) {
-                          setSelectedProducts([]);
-                        } else {
-                          setSelectedProducts(filteredProducts.map(p => p.id));
-                        }
-                      }}
-                      className="text-sm text-orange-600 hover:text-orange-700 underline"
-                    >
-                      {selectedProducts.length === filteredProducts.length ? 'Tout désélectionner' : 'Tout sélectionner'}
-                    </button>
-                  )}
                 </div>
               </div>
 
@@ -400,7 +379,7 @@ export default function CatalogPage() {
             </div>
 
             {/* Products Grid */}
-            {paginatedProducts.length === 0 ? (
+{filteredProducts.length === 0 ? (
               <div className="text-center py-12 bg-white rounded-xl">
                 <i className="ri-shopping-bag-3-line text-6xl text-gray-300 mb-4"></i>
                 <h3 className="text-xl font-bold text-gray-800 mb-2">Aucun produit trouvé</h3>
@@ -413,27 +392,12 @@ export default function CatalogPage() {
                     ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
                     : 'grid-cols-1'
                 }`}>
-                  {paginatedProducts.map((product) => (
+                  {filteredProducts.map((product) => (
                     <div
                       key={product.id}
-                      className={`bg-white rounded-lg sm:rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group relative ${selectedProducts.includes(product.id) ? 'ring-2 ring-orange-500' : ''}`}
+                      className="bg-white rounded-lg sm:rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group relative"
                     >
-                      {/* Checkbox */}
-                      <div className="absolute top-2 left-2 z-20">
-                        <input
-                          type="checkbox"
-                          checked={selectedProducts.includes(product.id)}
-                          onChange={(e) => {
-                            e.preventDefault();
-                            if (selectedProducts.includes(product.id)) {
-                              setSelectedProducts(selectedProducts.filter(id => id !== product.id));
-                            } else {
-                              setSelectedProducts([...selectedProducts, product.id]);
-                            }
-                          }}
-                          className="w-5 h-5 rounded border-gray-300 text-orange-500 focus:ring-orange-500 cursor-pointer"
-                        />
-                      </div>
+
                       <a href={`/product/${product.id}`} className="block">
                         {/* Image */}
                         <div className="relative">
@@ -533,60 +497,7 @@ export default function CatalogPage() {
                   ))}
                 </div>
 
-                {/* Bulk Add to Cart */}
-                {selectedProducts.length > 0 && (
-                  <div className="fixed bottom-4 left-4 right-4 z-50 sm:left-auto sm:right-4 sm:w-auto">
-                    <div className="bg-white rounded-lg shadow-xl border border-gray-200 p-4 flex items-center justify-between gap-4 sm:flex-col sm:gap-2">
-                      <span className="text-sm text-gray-700">
-                        {selectedProducts.length} produit(s) sélectionné(s)
-                      </span>
-                      <button
-                        onClick={async () => {
-                          for (const productId of selectedProducts) {
-                            const product = products.find(p => p.id === productId);
-                            if (product && product.stock > 0) {
-                              try {
-                                await addItem({
-                                  product_id: product.id,
-                                  product_name: product.name,
-                                  product_price: product.price,
-                                  product_image: product.image,
-                                  product_category: (product.category as any)?.name || (product.category as string) || '',
-                                  product_unit: product.unit,
-                                });
-                              } catch (err) {
-                                console.error('Error adding to cart:', err);
-                              }
-                            }
-                          }
-                          setSelectedProducts([]);
-                        }}
-                        className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 font-medium text-sm flex items-center gap-2"
-                      >
-                        <ShoppingCart className="w-4 h-4" />
-                        Ajouter au panier
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Pagination */}
-                {filteredProducts.length > 0 && (
-                  <div className={`mt-8 ${selectedProducts.length > 0 ? 'mb-20' : ''}`}>
-                    <AdminPagination
-                      currentPage={currentPage}
-                      totalPages={totalPages}
-                      totalItems={filteredProducts.length}
-                      itemsPerPage={productsPerPage}
-                      onPageChange={(page) => {
-                        setCurrentPage(page);
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                    />
-                  </div>
-                )}
-              </>
-            )}
+              </> )}
           </div>
         </main>
 

@@ -15,22 +15,22 @@ interface Slide {
 const promotions: Slide[] = [
   {
     id: 'fallback-1',
-    title: 'Ndougou Mou Tarrou',
-    subtitle: 'Ngui sa Thiép Nékh',
+    title: 'Donnez du sens à votre quotidien',
+    subtitle: 'à travers une alimentation saine, simple et essentielle ',
     image: image1,
     bgColor: 'bg-teal-600',
   },
   {
     id: 'fallback-2',
-    title: 'Légume Yu Bees',
-    subtitle: 'Jëndal bu yomb, lekk bu rafet',
+    title: 'IKIGAÏ Market, bien plus qu’un achat ',
+    subtitle: 'une expérience qui nourrit votre corps et votre équilibre',
     image: image2,
     bgColor: 'bg-green-600',
   },
   {
     id: 'fallback-3',
-    title: 'Sunu Jardin',
-    subtitle: 'Bees, sell, te neex',
+    title: 'Le meilleur du frais',
+    subtitle: 'choisi avec intention, livré avec passion.',
     image: image3,
     bgColor: 'bg-orange-500',
   },

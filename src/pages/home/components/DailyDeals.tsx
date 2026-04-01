@@ -52,12 +52,12 @@ export default function DailyDeals() {
           return product.is_active && discount > 0;
         })
         .sort((a: Product, b: Product) => (parseFloat((b.discount as any)?.toString() || '0')) - (parseFloat((a.discount as any)?.toString() || '0')))
-        .slice(0, 32);
+        .slice(0, 10);
 
       const recentData = allProducts
         .filter((product: Product) => product.is_active)
         .sort((a: Product, b: Product) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-        .slice(0, 32);
+        .slice(0, 10);
       setRecentProducts(recentData);
 
       setDeals(dealsData);
@@ -133,7 +133,7 @@ export default function DailyDeals() {
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-          {Array.from({ length: 8 }).map((_, index) => (
+          {Array.from({ length: 10 }).map((_, index) => (
             <SkeletonProductCard key={index} />
           ))}
         </div>
