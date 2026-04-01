@@ -74,7 +74,7 @@ export default function CatalogPage() {
 
   const loadProducts = async () => {
     try {
-      const response = await apiRequest('/products/public');
+      const response = await apiRequest('/products/public?limit=100');
       setProducts(response.data || []);
     } catch (err) {
       // Error silently ignored;
