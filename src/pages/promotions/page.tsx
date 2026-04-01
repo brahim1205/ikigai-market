@@ -235,13 +235,11 @@ export default function Promotions() {
       <div className="min-h-screen bg-gray-50">
         <CommonNavbar cartItemsCount={getTotalItems()} />
 
-        <main className="pt-16 sm:pt-20 lg:pt-24">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-3 sm:py-5">
+        <main className="pt-16 pb-36 sm:pt-20 sm:pb-44 lg:pt-24 lg:pb-12">
+          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6">
             {/* Header */}
-            <div className="mb-6 sm:mb-8">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-800 mb-2">
-                🏷️ Promotions et offres spéciales
-              </h1>
+            <div className="mb-8 sm:mb-12 mt-4">
+              <h1 className="text-xl sm:text-3xl lg:text-4xl font-bold text-gray-800 mb-3 sm:mb-4 mt-2">🏷️ Promotions et offres spéciales</h1>
               <p className="text-gray-600 text-sm sm:text-base">
                 Découvrez nos meilleures promotions et économisez sur vos courses
               </p>

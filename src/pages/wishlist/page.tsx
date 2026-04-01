@@ -37,8 +37,8 @@ export default function WishlistPage() {
       <div className="min-h-screen bg-gray-50">
         <CommonNavbar />
 
-        <main className="max-w-7xl mx-auto px-3 sm:px-4 pt-14 sm:pt-18 pb-6">
-          <div className="mb-4 sm:mb-6">
+        <main className="pt-16 sm:pt-20 lg:pt-24 pb-20 sm:pb-24 lg:pb-12 max-w-7xl mx-auto px-3 sm:px-4">
+          <div className="mb-8 sm:mb-12 mt-8">
             <button
               onClick={() => navigate(-1)}
               className="flex items-center gap-2 text-gray-600 hover:text-orange-600 transition-colors mb-4 cursor-pointer whitespace-nowrap"
