@@ -54,7 +54,7 @@ export default function DailyDeals() {
         .sort((a: Product, b: Product) => (parseFloat((b.discount as any)?.toString() || '0')) - (parseFloat((a.discount as any)?.toString() || '0')))
         .slice(0, 10);
 
-      const recentData = allProducts
+        const recentData = allProducts
         .filter((product: Product) => product.is_active)
         .sort((a: Product, b: Product) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
         .slice(0, 10);
