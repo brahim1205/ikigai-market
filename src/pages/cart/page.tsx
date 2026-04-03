@@ -120,7 +120,8 @@ export default function Cart() {
       <CommonNavbar cartItemsCount={getTotalItems()} />
       <SideMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
 
-      <main className="pt-16 sm:pt-20 lg:pt-24 pb-24 sm:pb-28 lg:pb-12">
+
+<main className="pt-32 pb-44 sm:pt-36 sm:pb-44 lg:pt-28 lg:pb-12">
         <div className="px-3 sm:px-4 lg:px-8 max-w-7xl mx-auto">
           <h1 className="text-2xl sm:text-4xl font-bold text-gray-800 mb-10 sm:mb-14 mt-8">Mon Panier</h1>
 

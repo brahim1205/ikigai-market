@@ -40,7 +40,7 @@ interface CategorySEOData extends SEOData {
 
 export function useSEO(seoData: SEOData) {
   const location = useLocation();
-  const siteUrl = import.meta.env.VITE_SITE_URL || 'https://ikigai-market.vercel.app';
+  const siteUrl = import.meta.env.VITE_SITE_URL || 'https://ikigaimarketsn.com';
   const fullUrl = seoData.canonical || `${siteUrl}${location.pathname}`;
 
   useEffect(() => {
@@ -124,7 +124,7 @@ export function useSEO(seoData: SEOData) {
 
 export function useProductSEO(productData: ProductSEOData) {
   const { product, ...seoData } = productData;
-  const siteUrl = import.meta.env.VITE_SITE_URL || 'https://ikigai-market.vercel.app';
+  const siteUrl = import.meta.env.VITE_SITE_URL || 'https://ikigaimarketsn.com';
 
   // Generate product schema
   const productSchema = {
@@ -185,7 +185,7 @@ export function useCategorySEO(categoryData: CategorySEOData) {
     '@type': 'CollectionPage',
     name: category.name,
     description: category.description || `Découvrez notre sélection de ${category.name.toLowerCase()} frais et bio`,
-    url: `${import.meta.env.VITE_SITE_URL || 'https://ikigai-market.vercel.app'}/catalog?category=${category.slug}`,
+    url: `${import.meta.env.VITE_SITE_URL || 'https://ikigaimarketsn.com'}/catalog?category=${category.slug}`,
     mainEntity: {
       '@type': 'ItemList',
       name: category.name,

@@ -17,11 +17,11 @@ export default function SEOHead({
   keywords,
   canonical,
   ogType = 'website',
-  ogImage = 'https://example.com/og-image.jpg',
+  ogImage = 'https://ikigaimarketsn.com/og-image.jpg',
   schema
 }: SEOHeadProps) {
   const location = useLocation();
-  const siteUrl = import.meta.env.VITE_SITE_URL || 'https://example.com';
+  const siteUrl = import.meta.env.VITE_SITE_URL || 'https://ikigaimarketsn.com';
   const fullUrl = canonical || `${siteUrl}${location.pathname}`;
 
   // Schémas par défaut

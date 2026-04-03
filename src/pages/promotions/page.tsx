@@ -50,7 +50,7 @@ export default function Promotions() {
   const [currentPage, setCurrentPage] = useState(1);
   const productsPerPage = 20;
 
-  const siteUrl = import.meta.env.VITE_SITE_URL || 'https://example.com';
+  const siteUrl = import.meta.env.VITE_SITE_URL || 'https://ikigaimarketsn.com';
 
   const promotionsSchema = {
     '@context': 'https://schema.org',

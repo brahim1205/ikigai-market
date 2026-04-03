@@ -60,7 +60,7 @@ const staticUrls: SitemapUrl[] = [
 ];
 
 async function generateSitemap() {
-  const siteUrl = process.env.VITE_SITE_URL || 'https://ikigai-market.vercel.app';
+  const siteUrl = process.env.VITE_SITE_URL || 'https://ikigaimarketsn.com';
   const sitemapUrls: SitemapUrl[] = [...staticUrls];
 
   try {

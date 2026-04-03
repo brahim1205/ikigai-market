@@ -171,7 +171,7 @@ export default function ProductPage() {
     }
   };
 
-  const siteUrl = import.meta.env.VITE_SITE_URL || 'https://example.com';
+  const siteUrl = import.meta.env.VITE_SITE_URL || 'https://ikigaimarketsn.com';
 
   const productSchema = product ? {
     '@context': 'https://schema.org',

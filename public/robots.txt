@@ -1,5 +1,5 @@
 # Robots.txt for IKIGAÏ Market
-# https://ikigai-market.vercel.app/robots.txt
+# https://ikigaimarketsn.com/robots.txt
 
 User-agent: *
 Allow: /
@@ -22,7 +22,7 @@ Disallow: /order/
 Disallow: /api/
 
 # Sitemap
-Sitemap: https://ikigai-market.vercel.app/sitemap.xml
+Sitemap: https://ikigaimarketsn.com/sitemap.xml
 
 # Crawl delay (optional)
 Crawl-delay: 1

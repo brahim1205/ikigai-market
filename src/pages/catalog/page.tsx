@@ -194,7 +194,7 @@ export default function CatalogPage() {
 
 
 
-  const siteUrl = import.meta.env.VITE_SITE_URL || 'https://example.com';
+  const siteUrl = import.meta.env.VITE_SITE_URL || 'https://ikigaimarketsn.com';
 
   const catalogSchema = {
     '@context': 'https://schema.org',
