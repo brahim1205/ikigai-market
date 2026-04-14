@@ -257,7 +257,7 @@ export default function Categories() {
               )}
 
               {/* Nom de la catégorie */}
-              <span className="text-[10px] sm:text-sm font-medium text-gray-700 group-hover:text-[#FF6B35] transition-colors text-center leading-tight">
+              <span className="text-[10px] sm:text-sm font-medium text-gray-700 group-hover:text-[#FF6B35] transition-colors text-center leading-tight line-clamp-2">
                 {category.name}
               </span>
             </div>
