@@ -279,8 +279,7 @@ export default function Categories() {
             </div>
           </button>
         )}
-        </div>
-      </section>
+      </div>
     </section>
   );
 }
