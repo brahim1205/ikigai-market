@@ -109,13 +109,13 @@ export default function FeaturedProducts() {
             </h2>
             <p className="text-xs sm:text-sm text-gray-600">Découvrez nos meilleures sélection</p>
           </div>
-</div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-4 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-              {[...Array(6)].map((_, i) => (
-                <SkeletonProductCard key={i} />
-              ))}
-          </div>
-        </section>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-4 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
+          {[...Array(6)].map((_, i) => (
+            <SkeletonProductCard key={i} />
+          ))}
+        </div>
+      </section>
     );
   }
 
@@ -133,11 +133,11 @@ export default function FeaturedProducts() {
           </h2>
           <p className="text-xs sm:text-sm text-gray-600">Découvrez nos meilleures sélection</p>
         </div>
-</div>
+      </div>
 
-      <div className={`grid gap-2 sm:gap-3 lg:gap-4 ${products.length <= 4 ? 'max-w-fit mx-auto' : ''} ${products.length <= 4 ? 'grid-cols-2 sm:grid-cols-4 justify-items-center' : 'grid-cols-2 sm:grid-cols-4 md:grid-cols-4 lg:grid-cols-4'}>
+      <div className={`grid gap-2 sm:gap-3 lg:gap-4 ${products.length <= 4 ? 'max-w-fit mx-auto' : ''} ${products.length <= 4 ? 'grid-cols-2 sm:grid-cols-4 justify-items-center' : 'grid-cols-2 sm:grid-cols-4 md:grid-cols-4 lg:grid-cols-4'}`}>
         {products.map((product) => (
-            <div
+          <div
             key={product.id}
             className="bg-white rounded-lg sm:rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group"
           >
@@ -209,8 +209,8 @@ export default function FeaturedProducts() {
               </button>
             </div>
           </div>
-          ))
-          </div>
-        </section>
+        ))}
+      </div>
+    </section>
   );
 }
