@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import CommonNavbar from '../../components/CommonNavbar';
 import Footer from '../home/components/Footer';
 import SEOHead from '../../components/SEOHead';
@@ -34,8 +35,12 @@ export default function Promotions() {
   const { getTotalItems } = useCartStore();
   const { toggleItem, isInWishlist } = useWishlistStore();
   const { user } = useAuthStore();
+  const [searchParams] = useSearchParams();
+  const searchQuery = searchParams.get('search') || '';
 
   const [products, setProducts] = useState<Product[]>([]);
+  const [searchResults, setSearchResults] = useState<Product[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
   const [categories, setCategories] = useState<any[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,6 +79,28 @@ export default function Promotions() {
   useEffect(() => {
     applyFilters();
   }, [products, selectedCategory, priceRange, sortBy]);
+
+  useEffect(() => {
+    if (searchQuery) {
+      performSearch(searchQuery);
+    } else {
+      setSearchResults([]);
+      setIsSearching(false);
+    }
+  }, [searchQuery]);
+
+  const performSearch = async (query: string) => {
+    setIsSearching(true);
+    try {
+      const response = await apiRequest(`/products/public?search=${encodeURIComponent(query)}`);
+      setSearchResults(response.data || []);
+    } catch (err) {
+      const filtered = mockProducts.filter(p => 
+        p.name.toLowerCase().includes(query.toLowerCase())
+      );
+      setSearchResults(filtered);
+    }
+  };
 
   const loadPromotions = async () => {
     try {
@@ -241,13 +268,112 @@ export default function Promotions() {
           <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6">
             {/* Header */}
             <div className="mb-8 sm:mb-12 mt-4">
-              <h1 className="text-xl sm:text-3xl lg:text-4xl font-bold text-gray-800 mb-3 sm:mb-4 mt-2">🏷️ Promotions et offres spéciales</h1>
-              <p className="text-gray-600 text-sm sm:text-base">
-                Découvrez nos meilleures promotions et économisez sur vos courses
-              </p>
+              {searchQuery ? (
+                <>
+                  <h1 className="text-xl sm:text-3xl lg:text-4xl font-bold text-gray-800 mb-3 sm:mb-4 mt-2">🔍 Résultats de recherche</h1>
+                  <p className="text-gray-600 text-sm sm:text-base">
+                    {isSearching ? 'Recherche en cours...' : `${searchResults.length} résultat(s) pour "${searchQuery}"`}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h1 className="text-xl sm:text-3xl lg:text-4xl font-bold text-gray-800 mb-3 sm:mb-4 mt-2">🏷️ Promotions et offres spéciales</h1>
+                  <p className="text-gray-600 text-sm sm:text-base">
+                    Découvrez nos meilleures promotions et économisez sur vos courses
+                  </p>
+                </>
+              )}
             </div>
 
-            {/* Filters and Controls */}
+            {searchQuery ? (
+              /* Search Results */
+              <div>
+                {isSearching ? (
+                  <div className="text-center py-12">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#FE7C04] mx-auto"></div>
+                    <p className="mt-4 text-gray-600">Recherche en cours...</p>
+                  </div>
+                ) : searchResults.length === 0 ? (
+                  <div className="text-center py-12 bg-white rounded-xl">
+                    <i className="ri-search-line text-6xl text-gray-300 mb-4"></i>
+                    <h3 className="text-xl font-bold text-gray-800 mb-2">Aucun résultat trouvé</h3>
+                    <p className="text-gray-600 mb-4">Aucun produit ne correspond à "${searchQuery}"</p>
+                    <a href="/promotions" className="inline-block px-6 py-2 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56F03] transition-colors">
+                      Voir toutes les promotions
+                    </a>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                    {searchResults.map((product) => (
+                      <div
+                        key={product.id}
+                        className="bg-white rounded-lg sm:rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group"
+                      >
+                        <a href={`/product/${product.id}`} className="block">
+                          <div className="relative">
+                            {product.discount && (
+                              <div className="absolute top-2 left-2 bg-red-500 text-white px-2 py-1 rounded-full text-xs sm:text-sm font-bold z-10 whitespace-nowrap">
+                                -{parseFloat(product.discount.toString())}%
+                              </div>
+                            )}
+                            <button
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleToggleFavorite(product.id);
+                              }}
+                              className="absolute top-2 right-2 w-8 h-8 sm:w-10 sm:h-10 bg-white rounded-full shadow-lg flex items-center justify-center hover:bg-red-50 transition-colors z-10 cursor-pointer"
+                            >
+                              <Heart className={`${isInWishlist(product.id) ? 'fill-red-500 text-red-500' : 'text-gray-700'} text-base sm:text-xl`} />
+                            </button>
+                            <div className="relative w-full h-36 sm:h-48 lg:h-64">
+                              <img
+                                src={product.image}
+                                alt={product.name}
+                                loading="lazy"
+                                className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                              />
+                            </div>
+                          </div>
+                          <div className="p-2 sm:p-3 lg:p-4">
+                            <span className="text-[10px] sm:text-xs text-gray-500 mb-1 block">{(product.category as any)?.name || (product.category as string)}</span>
+                            <h3 className="text-xs sm:text-sm lg:text-base font-semibold text-gray-800 mb-1 sm:mb-2 line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem]">
+                              {product.name}
+                            </h3>
+                            <div className="flex flex-col mb-2 sm:mb-3">
+                              <span className="text-base sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
+                                {formatUnit(product.price, product.unit)}
+                              </span>
+                              {product.original_price && (
+                                <span className="text-[10px] sm:text-xs text-gray-400 line-through">
+                                  {formatUnit(product.original_price, product.unit)}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </a>
+                        <div className="px-2 sm:px-3 lg:px-4 pb-2 sm:pb-3 lg:pb-4">
+                          <button
+                            onClick={(e) => {
+                              e.preventDefault();
+                              handleAddToCart(product);
+                            }}
+                            disabled={product.stock <= 0}
+                            className="w-full bg-[#FE7C04] text-white py-1.5 sm:py-2 lg:py-3 rounded-lg hover:bg-[#E56F03] disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer whitespace-nowrap text-xs sm:text-sm lg:text-base flex items-center justify-center gap-1 sm:gap-2"
+                          >
+                            <ShoppingCart className="text-sm sm:text-base lg:text-lg" />
+                            <span className="hidden sm:inline">{product.stock <= 0 ? 'Rupture de stock' : 'Ajouter'}</span>
+                            <span className="sm:hidden">{product.stock <= 0 ? '✗' : '+'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+
+            /* Filters and Controls */
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6 mb-6">
               <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
                 {/* Filters Toggle */}
