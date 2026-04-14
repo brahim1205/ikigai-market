@@ -135,11 +135,11 @@ export default function FeaturedProducts() {
         </div>
       </div>
 
-      <div className="flex flex-wrap justify-center gap-2 sm:gap-3 lg:gap-4 max-w-4xl mx-auto">
+      <div className={`grid gap-2 sm:gap-3 lg:gap-4 ${products.length <= 4 ? 'justify-items-center' : ''} grid-cols-2 sm:grid-cols-4 lg:grid-cols-4`}>
         {products.map((product) => (
           <div
             key={product.id}
-            className="bg-white rounded-lg sm:rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group w-full"
+            className="bg-white rounded-lg sm:rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group"
           >
             <a href={`/product/${product.id}`} className="block">
               <div className="relative">
