@@ -30,6 +30,8 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   useEffect(() => {
     const updateWishlistCount = () => {
@@ -50,6 +52,32 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
     };
   }, []);
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+
+  useEffect(() => {
+    const fetchSuggestions = async () => {
+      if (searchQuery.trim().length < 2) {
+        setSuggestions([]);
+        return;
+      }
+
+      try {
+        const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3000/api/v1';
+        const response = await fetch(`${API_BASE}/products/public?search=${encodeURIComponent(searchQuery.trim())}&limit=5`);
+        const data = await response.json();
+        setSuggestions(data.data || []);
+        setShowSuggestions(true);
+      } catch (error) {
+        console.error('Error fetching suggestions:', error);
+      }
+    };
+
+    const debounce = setTimeout(fetchSuggestions, 300);
+    return () => clearTimeout(debounce);
+  }, [searchQuery]);
+
   const navigate = useNavigate();
 
   const handleSearch = (e: React.FormEvent) => {
@@ -57,7 +85,19 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
     if (searchQuery.trim()) {
       navigate(`/promotions?search=${encodeURIComponent(searchQuery.trim())}`);
       setSearchQuery('');
+      setSuggestions([]);
+      setShowSuggestions(false);
     }
+  };
+
+  const handleSuggestionClick = (productId: number) => {
+    setShowSuggestions(false);
+    setSearchQuery('');
+    window.location.href = `/product/${productId}`;
+  };
+
+  const handleSearchBlur = () => {
+    setTimeout(() => setShowSuggestions(false), 200);
   };
 
   return (
@@ -84,16 +124,37 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
             </a>
 
             {/* Barre de recherche centrée */}
-            <div className="hidden lg:flex flex-1 justify-center px-4">
+            <div className="hidden lg:flex flex-1 justify-center px-4 relative">
               <form onSubmit={handleSearch} className="relative w-full max-w-2xl">
-                <Search size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                <Search size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 z-10" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onFocus={() => setShowSuggestions(true)}
+                  onBlur={handleSearchBlur}
                   placeholder={t('search.searchPlaceholder')}
                   className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FF6B35] focus:border-transparent"
                 />
+                {showSuggestions && suggestions.length > 0 && (
+                  <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-64 overflow-y-auto">
+                    {suggestions.map((product) => (
+                      <div
+                        key={product.id}
+                        className="flex items-center gap-3 p-2 hover:bg-gray-50 cursor-pointer"
+                        onClick={() => handleSuggestionClick(product.id)}
+                      >
+                        {product.image && (
+                          <img src={product.image} alt={product.name} className="w-10 h-10 object-cover rounded" />
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-gray-800 truncate">{product.name}</p>
+                          <p className="text-xs text-gray-500">{product.category?.name || product.category}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </form>
             </div>
 
@@ -177,16 +238,36 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
         </div>
 
         {/* Barre de recherche mobile */}
-        <div className="sm:hidden border-t border-gray-200 px-3 py-2">
+        <div className="sm:hidden border-t border-gray-200 px-3 py-2 relative">
           <form onSubmit={handleSearch} className="relative">
-            <Search size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+            <Search size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 z-10" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onFocus={() => setShowSuggestions(true)}
+              onBlur={handleSearchBlur}
               placeholder={t('search.searchPlaceholder')}
               className="w-full pl-10 pr-4 py-2 bg-gray-100 rounded-lg text-gray-500 text-sm border-none focus:outline-none focus:ring-2 focus:ring-[#FF6B35]"
             />
+            {showSuggestions && suggestions.length > 0 && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
+                {suggestions.map((product) => (
+                  <div
+                    key={product.id}
+                    className="flex items-center gap-2 p-2 hover:bg-gray-50 cursor-pointer"
+                    onClick={() => handleSuggestionClick(product.id)}
+                  >
+                    {product.image && (
+                      <img src={product.image} alt={product.name} className="w-8 h-8 object-cover rounded" />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-800 truncate">{product.name}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </form>
         </div>
       </nav>
