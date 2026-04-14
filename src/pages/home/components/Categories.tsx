@@ -232,7 +232,7 @@ export default function Categories() {
           <p className="text-xs sm:text-sm text-gray-600">Découvrez notre sélection de produits frais et bio</p>
         </div>
       </div>
-      <div className="grid grid-cols-4 sm:grid-cols-4 lg:grid-cols-8 gap-2 sm:gap-4 lg:gap-6">
+      <div className={`grid gap-2 sm:gap-4 lg:gap-6 ${categories.length <= 8 ? 'max-w-fit mx-auto' : ''} ${categories.length <= 4 ? 'grid-cols-4 justify-items-center' : categories.length <= 8 ? 'grid-cols-4 sm:grid-cols-8' : 'grid-cols-4 sm:grid-cols-4 lg:grid-cols-8'}`}>
         {categories.map((category, index) => (
           <a
             key={category.id}
