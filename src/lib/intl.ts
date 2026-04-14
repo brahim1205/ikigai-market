@@ -71,6 +71,5 @@ export const getCurrentLocale = (): string => {
 
 // Formatage des unités (poids, volume, etc.)
 export const formatUnit = (value: number, unit: string, locale: string = 'fr-FR'): string => {
-  // Pour les unités simples, on utilise juste le formatage numérique
-  return `${formatNumber(value, locale)} ${unit}`;
+  return `${formatNumber(value, locale)} CFA/${unit}`;
 };

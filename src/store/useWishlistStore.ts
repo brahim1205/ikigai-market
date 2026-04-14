@@ -16,6 +16,8 @@ interface WishlistItem {
   product_image: string;
   /** Catégorie du produit */
   product_category: string;
+  /** Unité du produit (kg, litre, etc.) */
+  product_unit: string;
   /** Date d'ajout à la liste (ISO string) */
   added_at: string;
 }

@@ -4,6 +4,7 @@ import { useWishlistStore } from '../../../store/useWishlistStore';
 import { useCartStore } from '../../../store/useCartStore';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { SkeletonProductCard } from '../../../components/ui/Skeleton';
+import { formatUnit } from '../../../lib/intl';
 import { Clock, Tag, Heart, ShoppingCart } from 'lucide-react';
 
 // API utility functions
@@ -79,7 +80,8 @@ export default function DailyDeals() {
       product_name: product.name,
       product_price: product.price,
       product_image: product.image,
-      product_category: product.category,
+      product_category: (product.category as any)?.name || (product.category as string) || '',
+      product_unit: product.unit,
     });
   };
 
@@ -212,7 +214,7 @@ export default function DailyDeals() {
   
                       <div className="flex items-center gap-1 sm:gap-2 mb-1 sm:mb-3">
                         <span className="text-sm sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
-                          {product.price.toLocaleString()} CFA
+                          {formatUnit(product.price, product.unit)}
                         </span>
                       </div>
   
@@ -340,10 +342,10 @@ export default function DailyDeals() {
                     {/* Prix */}
                     <div className="flex items-center gap-1 sm:gap-2 mb-2 sm:mb-3">
                       <span className="text-base sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
-                        {product.price.toLocaleString()} CFA
+                        {formatUnit(product.price, product.unit)}
                       </span>
                       <span className="text-[10px] sm:text-xs text-gray-400 line-through">
-                        {product.original_price?.toLocaleString()} CFA
+                        {formatUnit(product.original_price, product.unit)}
                       </span>
                     </div>
 
@@ -465,7 +467,7 @@ export default function DailyDeals() {
 
                     <div className="flex items-center gap-1 sm:gap-2 mb-1 sm:mb-3">
                       <span className="text-sm sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
-                        {product.price.toLocaleString()} CFA
+                        {formatUnit(product.price, product.unit)}
                       </span>
                     </div>
 

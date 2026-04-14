@@ -233,7 +233,7 @@ export default function Categories() {
         </div>
       </div>
 
-      <div className="grid grid-cols-4 sm:grid-cols-4 lg:grid-cols-8 gap-2 sm:gap-4 lg:gap-6">
+      <div className="grid grid-cols-4 sm:grid-cols-4 lg:grid-cols-8 gap-2 sm:gap-4 lg:gap-6 justify-items-center">
         {categories.map((category, index) => (
           <a
             key={category.id}

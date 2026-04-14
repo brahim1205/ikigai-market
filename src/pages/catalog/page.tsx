@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import CommonNavbar from '../../components/CommonNavbar';
 import Footer from '../home/components/Footer';
 import SEOHead from '../../components/SEOHead';
+import { formatUnit } from '../../lib/intl';
 
 import { useCartStore } from '../../store/useCartStore';
 import { useWishlistStore } from '../../store/useWishlistStore';
@@ -446,11 +447,11 @@ export default function CatalogPage() {
                             <span className={`font-bold text-[#FE7C04] ${
                               viewMode === 'grid' ? 'text-base sm:text-lg lg:text-2xl' : 'text-xl sm:text-2xl'
                             }`}>
-                              {product.price.toLocaleString()} CFA
+                              {formatUnit(product.price, product.unit)}
                             </span>
                             {product.original_price && (
                               <span className="text-[10px] sm:text-xs text-gray-400 line-through">
-                                {product.original_price.toLocaleString()} CFA
+                                {formatUnit(product.original_price, product.unit)}
                               </span>
                             )}
                           </div>

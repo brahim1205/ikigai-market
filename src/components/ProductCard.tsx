@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatCurrency } from '../lib/intl';
+import { formatUnit } from '../lib/intl';
 
 // Image par défaut si l'image du produit est manquante
 const DEFAULT_PRODUCT_IMAGE = 'https://res.cloudinary.com/dcvj1awcb/image/upload/v1738160000/placeholder-product_mbk5jx.png';
@@ -101,11 +101,11 @@ export default function ProductCard({ product, onAddToCart, onToggleFavorite, is
 
           <div className="flex items-center gap-2 mb-4">
             <span className="text-2xl font-bold text-[#FE7C04]">
-              {formatCurrency(product.price)}
+              {formatUnit(product.price, product.unit)}
             </span>
             {product.oldPrice && (
               <span className="text-sm text-gray-400 line-through">
-                {formatCurrency(product.oldPrice)}
+                {formatUnit(product.oldPrice, product.unit)}
               </span>
             )}
           </div>

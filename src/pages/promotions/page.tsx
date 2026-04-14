@@ -3,6 +3,7 @@ import CommonNavbar from '../../components/CommonNavbar';
 import Footer from '../home/components/Footer';
 import SEOHead from '../../components/SEOHead';
 import { AdminPagination } from '../../components/admin';
+import { formatUnit } from '../../lib/intl';
 import { useCartStore } from '../../store/useCartStore';
 import { useWishlistStore } from '../../store/useWishlistStore';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -398,11 +399,11 @@ export default function Promotions() {
                           {/* Prix */}
                           <div className="flex items-center gap-1 sm:gap-2 mb-2 sm:mb-3">
                             <span className="text-base sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
-                              {product.price.toLocaleString()} CFA
+                              {formatUnit(product.price, product.unit)}
                             </span>
                             {product.original_price && (
                               <span className="text-[10px] sm:text-xs text-gray-400 line-through">
-                                {product.original_price.toLocaleString()} CFA
+                                {formatUnit(product.original_price, product.unit)}
                               </span>
                             )}
                           </div>

@@ -4,6 +4,7 @@ import { useWishlistStore } from '../../../store/useWishlistStore';
 import { useCartStore } from '../../../store/useCartStore';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { SkeletonProductCard } from '../../../components/ui/Skeleton';
+import { formatUnit } from '../../../lib/intl';
 import { Star, Heart, ShoppingCart } from 'lucide-react';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3000/api/v1';
@@ -66,6 +67,7 @@ export default function FeaturedProducts() {
         product_price: parseFloat(product.price?.toString() || '0'),
         product_image: product.image || '',
         product_category: (product.category as any)?.name || (product.category as string) || '',
+        product_unit: product.unit,
       });
     } catch (error) {
       console.error('Error toggling favorite:', error);
@@ -108,7 +110,7 @@ export default function FeaturedProducts() {
             <p className="text-xs sm:text-sm text-gray-600">Découvrez nos meilleures sélection</p>
           </div>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 lg:gap-4">
+<div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 lg:gap-4 justify-items-center">
           {[...Array(6)].map((_, i) => (
             <SkeletonProductCard key={i} />
           ))}
@@ -182,11 +184,11 @@ export default function FeaturedProducts() {
                 </h3>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-orange-600 text-sm sm:text-base">
-                    {parseFloat(product.price?.toString() || '0').toLocaleString('fr-FR')} CFA
+                    {formatUnit(parseFloat(product.price?.toString() || '0'), product.unit)}
                   </span>
                   {product.original_price && (
                     <span className="text-xs text-gray-400 line-through">
-                      {parseFloat(product.original_price.toString()).toLocaleString('fr-FR')} CFA
+                      {formatUnit(parseFloat(product.original_price.toString()), product.unit)}
                     </span>
                   )}
                 </div>
