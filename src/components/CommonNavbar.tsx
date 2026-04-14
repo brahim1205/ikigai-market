@@ -121,7 +121,7 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
 
             {/* Barre de recherche centrée */}
             <div className="hidden lg:flex flex-1 justify-center px-4 relative">
-              <form onSubmit={handleSearch} className="relative w-full max-w-2xl">
+              <form onSubmit={handleSearch} className="relative w-full max-w-md">
                 <Search size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 z-10" />
                 <input
                   type="text"
@@ -154,28 +154,25 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
               </form>
             </div>
 
-            {/* Navigation desktop avec icônes */}
-            <div className="hidden lg:flex items-center gap-2">
+            {/* Navigation desktop avec textes */}
+            <div className="hidden lg:flex items-center gap-1">
               <a
                 href="/"
-                className="w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                title={t('navigation.home')}
+                className="px-3 py-2 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer text-sm font-medium text-gray-700"
               >
-                <Home size={20} className="text-gray-700" />
+                Accueil
               </a>
               <a
                 href="/catalog"
-                className="w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                title="Catalogue"
+                className="px-3 py-2 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer text-sm font-medium text-gray-700"
               >
-                <ShoppingBag size={20} className="text-gray-700" />
+                Catalogue
               </a>
               <a
                 href="/promotions"
-                className="w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                title={t('navigation.promotions')}
+                className="px-3 py-2 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer text-sm font-medium text-gray-700"
               >
-                <Tag size={20} className="text-gray-700" />
+                Promotions
               </a>
             </div>
 
