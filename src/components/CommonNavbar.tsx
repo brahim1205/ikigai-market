@@ -52,10 +52,6 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
     };
   }, []);
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [suggestions, setSuggestions] = useState<any[]>([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-
   useEffect(() => {
     const fetchSuggestions = async () => {
       if (searchQuery.trim().length < 2) {
