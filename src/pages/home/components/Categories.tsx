@@ -181,7 +181,7 @@ export default function Categories() {
             <p className="text-xs sm:text-sm text-gray-600">Découvrez notre sélection de produits frais et bio</p>
           </div>
         </div>
-        <div className="grid grid-cols-4 sm:grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-4 lg:gap-6">
+        <div className="flex flex-wrap justify-center gap-3 sm:gap-4 lg:gap-6">
           {Array.from({ length: 8 }).map((_, index) => (
             <div key={index} className="group cursor-pointer">
               <div className="rounded-2xl sm:rounded-3xl bg-gray-200 animate-pulse aspect-square flex items-center justify-center">
@@ -233,7 +233,7 @@ export default function Categories() {
         </div>
       </div>
 
-      <div className="grid grid-cols-4 sm:grid-cols-4 lg:grid-cols-8 gap-2 sm:gap-4 lg:gap-6 justify-items-center">
+      <div className="flex flex-wrap justify-center gap-2 sm:gap-4 lg:gap-6">
         {categories.map((category, index) => (
           <a
             key={category.id}

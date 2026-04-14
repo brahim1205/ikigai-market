@@ -110,7 +110,7 @@ export default function FeaturedProducts() {
             <p className="text-xs sm:text-sm text-gray-600">Découvrez nos meilleures sélection</p>
           </div>
         </div>
-<div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 lg:gap-4 justify-items-center">
+<div className="flex flex-wrap justify-center gap-2 sm:gap-3 lg:gap-4">
           {[...Array(6)].map((_, i) => (
             <SkeletonProductCard key={i} />
           ))}
@@ -135,7 +135,7 @@ export default function FeaturedProducts() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 lg:gap-4">
+      <div className="flex flex-wrap justify-center gap-2 sm:gap-3 lg:gap-4">
         {products.map((product) => (
           <div
             key={product.id}
@@ -182,7 +182,7 @@ export default function FeaturedProducts() {
                 <h3 className="font-semibold text-gray-800 text-sm sm:text-base mb-1 line-clamp-1">
                   {product.name}
                 </h3>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col">
                   <span className="font-bold text-orange-600 text-sm sm:text-base">
                     {formatUnit(parseFloat(product.price?.toString() || '0'), product.unit)}
                   </span>

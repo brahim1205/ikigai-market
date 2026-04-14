@@ -397,7 +397,7 @@ export default function Promotions() {
                           </h3>
 
                           {/* Prix */}
-                          <div className="flex items-center gap-1 sm:gap-2 mb-2 sm:mb-3">
+                          <div className="flex flex-col mb-2 sm:mb-3">
                             <span className="text-base sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
                               {formatUnit(product.price, product.unit)}
                             </span>

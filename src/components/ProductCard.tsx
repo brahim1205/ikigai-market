@@ -99,7 +99,7 @@ export default function ProductCard({ product, onAddToCart, onToggleFavorite, is
             <span className="text-xs text-gray-500">({product.reviews})</span>
           </div>
 
-          <div className="flex items-center gap-2 mb-4">
+          <div className="flex flex-col mb-4">
             <span className="text-2xl font-bold text-[#FE7C04]">
               {formatUnit(product.price, product.unit)}
             </span>
