@@ -112,7 +112,14 @@ export default function Promotions() {
   const paginatedProducts = filteredProducts.slice((currentPage - 1) * productsPerPage, currentPage * productsPerPage);
 
   const handleToggleFavorite = async (product: Product) => {
-    await toggleItem({ product_id: product.id, product_name: product.name, product_price: product.price, product_image: product.image, product_category: product.category });
+    await toggleItem({
+      product_id: product.id,
+      product_name: product.name,
+      product_price: product.price,
+      product_image: product.image,
+      product_category: (product.category as any)?.name || (product.category as string) || '',
+      product_unit: product.unit,
+    });
   };
 
   const handleAddToCart = async (product: Product) => {

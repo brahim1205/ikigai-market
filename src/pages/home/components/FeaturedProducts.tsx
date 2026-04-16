@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { type Product } from '../../../lib/data';
 import { useWishlistStore } from '../../../store/useWishlistStore';
 import { useCartStore } from '../../../store/useCartStore';
@@ -27,6 +28,7 @@ const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
 };
 
 export default function FeaturedProducts() {
+  const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const { toggleItem, isInWishlist } = useWishlistStore();
@@ -56,7 +58,7 @@ export default function FeaturedProducts() {
     if (!product) return;
 
     if (!user) {
-      window.location.href = '/login';
+      navigate('/login');
       return;
     }
 
@@ -76,12 +78,12 @@ export default function FeaturedProducts() {
 
   const handleAddToCart = async (product: Product) => {
     if (!user) {
-      window.location.href = '/login';
+      navigate('/login');
       return;
     }
 
     if (product.stock <= 0) {
-      alert('Produit en rupture de stock');
+      console.warn('Produit en rupture de stock');
       return;
     }
 
@@ -135,13 +137,13 @@ export default function FeaturedProducts() {
         </div>
       </div>
 
-      <div className={`grid gap-2 sm:gap-3 lg:gap-4 ${products.length <= 4 ? 'justify-items-center' : ''} grid-cols-2 sm:grid-cols-4 lg:grid-cols-4`}>
+      <div className={`grid gap-2 sm:gap-3 lg:gap-4 ${products.length <= 4 ? 'max-w-fit mx-auto' : ''} ${products.length <= 4 ? 'grid-cols-2 sm:grid-cols-4 justify-items-center' : 'grid-cols-2 sm:grid-cols-4 md:grid-cols-4 lg:grid-cols-4'}`}>
         {products.map((product) => (
           <div
             key={product.id}
             className="bg-white rounded-lg sm:rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group"
           >
-            <a href={`/product/${product.id}`} className="block">
+            <a href={`/products/${product.id}`} className="block">
               <div className="relative">
                 <div className="absolute top-2 left-2 bg-yellow-500 text-white px-2 py-1 rounded-full text-xs sm:text-sm font-bold z-10 flex items-center gap-1">
                   <Star className="w-3 h-3 fill-white" />
@@ -154,6 +156,7 @@ export default function FeaturedProducts() {
                     handleToggleFavorite(product.id);
                   }}
                   className="absolute top-2 right-2 z-10 p-1.5 sm:p-2 rounded-full bg-white/90 hover:bg-white shadow-md transition-all"
+                  aria-label="Ajouter aux favoris"
                 >
                   <Heart
                     className={`w-4 h-4 sm:w-5 sm:h-5 ${
@@ -203,6 +206,7 @@ export default function FeaturedProducts() {
                 }}
                 disabled={product.stock <= 0}
                 className="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 text-white text-xs sm:text-sm font-medium py-2 px-3 rounded-lg transition-colors flex items-center justify-center gap-2"
+                aria-label="Ajouter au panier"
               >
                 <ShoppingCart className="w-4 h-4" />
                 {product.stock > 0 ? 'Ajouter' : 'Rupture'}

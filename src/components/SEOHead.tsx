@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 
 interface SEOHeadProps {
   title: string;
-  description: string;
+  description?: string;
   keywords?: string;
   canonical?: string;
   ogType?: string;
@@ -13,7 +13,7 @@ interface SEOHeadProps {
 
 export default function SEOHead({
   title,
-  description,
+  description = 'Votre marche en ligne pour des produits frais et bio de qualite.',
   keywords,
   canonical,
   ogType = 'website',

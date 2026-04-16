@@ -276,7 +276,8 @@ export default function ProductPage() {
       product_name: product.name,
       product_price: product.price,
       product_image: product.image,
-      product_category: product.category?.name || ''
+      product_category: product.category?.name || '',
+      product_unit: product.unit,
     };
 
     await toggleItem(productData);

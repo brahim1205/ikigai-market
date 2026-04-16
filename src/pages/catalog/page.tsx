@@ -155,6 +155,7 @@ export default function CatalogPage() {
       product_price: product.price,
       product_image: product.image,
       product_category: (product.category as any)?.name || (product.category as string) || '',
+      product_unit: product.unit,
     });
   };
 
