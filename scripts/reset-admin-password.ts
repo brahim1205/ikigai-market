@@ -8,7 +8,8 @@ import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
-const ADMIN_PHONE = process.env.ADMIN_PHONE || '+221771234567';
+const ADMIN_PHONE = process.env.ADMIN_PHONE || '+221787152818';
+
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'AdminSecure@2024!';
 
 async function resetAdminPassword() {

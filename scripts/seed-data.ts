@@ -221,7 +221,8 @@ async function main() {
 
   // Create admin user if not exists
   console.log('\n👤 Vérification de l\'admin...');
-  const adminPhone = '+221771234567';
+const adminPhone = '+221787152818';
+
   const existingAdmin = await prisma.user.findFirst({ where: { phone: adminPhone } });
   if (!existingAdmin) {
     const hashedPassword = await bcrypt.hash('Admin123!', 12);
