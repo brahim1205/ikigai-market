@@ -1,5 +1,4 @@
-
-import { MapPin, Phone, Mail, Clock, Facebook, Instagram, Twitter } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, Facebook, Instagram } from 'lucide-react';
 
 export default function Footer() {
   return (
@@ -52,7 +51,7 @@ export default function Footer() {
             <ul className="space-y-3">
               <li className="flex items-center gap-2 text-sm text-white/90">
                 <Phone className="text-lg" />
-                <span>77 454 37 41</span>
+                <span>+221 78 715 28 18</span>
               </li>
               <li className="flex items-center gap-2 text-sm text-white/90">
                 <Mail className="text-lg" />
@@ -97,7 +96,7 @@ export default function Footer() {
                 <i className="ri-tiktok-line text-xl"></i>
               </a>
               <a
-                href="https://wa.me/221774543741"
+                href="https://wa.me/221787152818"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
@@ -122,3 +121,4 @@ export default function Footer() {
     </footer>
   );
 }
+
