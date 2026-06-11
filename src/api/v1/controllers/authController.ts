@@ -27,7 +27,7 @@ export class AuthController {
     return {
       httpOnly: true,
       secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
+      sameSite: 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       domain: this.getCookieDomain(),
     };
@@ -39,7 +39,7 @@ export class AuthController {
     return {
       httpOnly: true,
       secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
+      sameSite: 'lax',
       maxAge: 15 * 60 * 1000, // 15 minutes
       domain: this.getCookieDomain(),
     };
@@ -54,10 +54,6 @@ export class AuthController {
       res.cookie('refreshToken', result.tokens.refreshToken, this.getRefreshCookieOptions());
       // Set access token as httpOnly cookie (utile pour SSE sans token URL)
       res.cookie('accessToken', result.tokens.accessToken, this.getAccessCookieOptions());
-
-      // Remove refreshToken from response data
-       
-      const tokens = { accessToken: result.tokens.accessToken };
 
       res.status(201).json({
         success: true,
@@ -83,7 +79,7 @@ export class AuthController {
       // Set access token as httpOnly cookie (utile pour SSE sans token URL)
       res.cookie('accessToken', result.tokens.accessToken, this.getAccessCookieOptions());
 
-      // Return both tokens in response for localStorage persistence
+      // Return only the short-lived access token. The refresh token stays in an httpOnly cookie.
       res.json({
         success: true,
         code: ResponseCodes.AUTH_LOGIN_SUCCESS,
@@ -91,7 +87,6 @@ export class AuthController {
         data: {
           user: result.user,
           access_token: result.tokens.accessToken,
-          refresh_token: result.tokens.refreshToken,
         },
       });
     } catch (error) {
@@ -118,7 +113,7 @@ export class AuthController {
       // Rotate access token cookie
       res.cookie('accessToken', result.tokens.accessToken, this.getAccessCookieOptions());
 
-      // Return both tokens in response for localStorage persistence
+      // Return only the short-lived access token. The refresh token stays in an httpOnly cookie.
       res.json({
         success: true,
         code: ResponseCodes.AUTH_REFRESH_SUCCESS,
@@ -126,7 +121,6 @@ export class AuthController {
         data: {
           user: result.user,
           access_token: result.tokens.accessToken,
-          refresh_token: result.tokens.refreshToken,
         },
       });
     } catch (error) {

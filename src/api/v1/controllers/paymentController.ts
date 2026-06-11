@@ -140,7 +140,7 @@ export class PaymentController {
 
       // Traiter le callback
        
-      const result = await this.payTechService.processCallback(callbackData);
+      const result = await this.payTechService.processCallback(callbackData, signature);
 
       if (result.success && callbackData.data?.custom_data?.order_id) {
          
@@ -176,7 +176,7 @@ export class PaymentController {
     const webhookSecret = config.paytech.webhookSecret;
     if (!webhookSecret) {
       console.log('Mode développement: signature non vérifiée');
-      return true;
+      return config.nodeEnv !== 'production';
     }
 
     // Si pas de signature dans la requête, rejeter

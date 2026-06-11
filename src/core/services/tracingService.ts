@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import logger from '../utils/logger';
+import { redactSensitiveUrl } from '../utils/correlation';
 
 // Endpoints à exclure complètement du logging
 const EXCLUDED_PATHS = [
@@ -69,7 +70,7 @@ export class TracingService {
         spanId,
         startTime: Date.now(),
         method: req.method,
-        url: req.url,
+        url: redactSensitiveUrl(req.url),
         userAgent: req.get('User-Agent') || 'unknown',
         ip: req.ip || req.connection.remoteAddress || 'unknown',
         userId: (req as any).user?.id,
@@ -103,7 +104,7 @@ export class TracingService {
             traceId,
             spanId,
             method: req.method,
-            url: req.url,
+            url: redactSensitiveUrl(req.url),
             statusCode: res.statusCode,
             duration: `${duration}ms`,
             userId: traceInfo.userId,

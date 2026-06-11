@@ -14,13 +14,6 @@ export function generateCSRFToken(): string {
   return crypto.randomBytes(32).toString('hex');
 }
 
-/**
- * Calcule la signature du token pour vérification
- */
-function computeTokenSignature(token: string, secret: string): string {
-  return crypto.createHmac('sha256', secret).update(token).digest('hex');
-}
-
 // =============================================================================
 // CONFIGURATION
 // =============================================================================
@@ -41,6 +34,14 @@ export const CSRF_HEADER_NAME = 'x-csrf-token';
 
 // Durée de vie du cookie CSRF (1 heure)
 const CSRF_COOKIE_MAX_AGE = 60 * 60 * 1000;
+
+const getCSRFCookieOptions = () => ({
+  httpOnly: false,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax' as const,
+  maxAge: CSRF_COOKIE_MAX_AGE,
+  path: '/',
+});
 
 // =============================================================================
 // TYPES
@@ -83,13 +84,7 @@ export const csrfMiddleware = (req: Request, res: Response, next: NextFunction):
     const csrfTokenFromCookie = req.cookies?.[CSRF_COOKIE_NAME];
 
     if (!csrfTokenFromCookie) {
-      res.cookie(CSRF_COOKIE_NAME, token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: CSRF_COOKIE_MAX_AGE,
-        path: '/',
-      });
+      res.cookie(CSRF_COOKIE_NAME, token, getCSRFCookieOptions());
     }
 
     next();
@@ -177,13 +172,7 @@ export function renewCSRFToken(req: Request, res: Response): string {
   const newToken = generateCSRFToken();
 
   // Mettre à jour le cookie
-  res.cookie(CSRF_COOKIE_NAME, newToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    maxAge: CSRF_COOKIE_MAX_AGE,
-    path: '/',
-  });
+  res.cookie(CSRF_COOKIE_NAME, newToken, getCSRFCookieOptions());
 
   return newToken;
 }

@@ -25,6 +25,7 @@ import wishlistRoutes from './api/v1/routes/wishlistRoutes';
 import newsletterRoutes from './api/v1/routes/newsletterRoutes';
 import { errorHandler } from './core/middlewares/errorHandler';
 import { cacheMiddleware, noCacheMiddleware } from './core/middlewares/cache';
+import { csrfMiddleware } from './core/middlewares/csrf';
 import { correlationMiddleware } from './core/utils/correlation';
 import { register, httpRequestDuration, httpRequestsTotal } from './core/services/metricsService';
 import { MonitoringService } from './core/services/monitoringService';
@@ -193,8 +194,8 @@ app.use(
         return callback(null, true);
       }
 
-      // Allow local network origins (192.168.x.x, 10.x.x.x, 172.16-31.x.x)
-      if (isLocalNetworkOrigin(origin)) {
+      // Local network origins are useful for device testing, but not for production.
+      if (!isProduction && isLocalNetworkOrigin(origin)) {
         return callback(null, true);
       }
 
@@ -202,7 +203,7 @@ app.use(
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-CSRF-Token'],
   })
 );
 
@@ -210,6 +211,7 @@ app.use(
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+app.use(csrfMiddleware);
 
 // Cache middleware pour les routes publiques
 app.use('/api/v1/products', cacheMiddleware(600)); // 10 minutes pour les produits
@@ -229,11 +231,18 @@ app.use('/api/v1/auth', authLimiter);
 // Apply stricter rate limiting to payment routes
 app.use('/api/v1/payments', paymentLimiter);
 
-// API Documentation
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
+// API Documentation. Keep disabled in production unless explicitly exposed behind auth/network policy.
+if (!isProduction || process.env.EXPOSE_API_DOCS === 'true') {
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
+}
 
 // Metrics endpoint for Prometheus
 app.get('/metrics', async (req, res) => {
+  if (isProduction && process.env.EXPOSE_PUBLIC_METRICS !== 'true') {
+    res.status(404).end();
+    return;
+  }
+
   try {
     res.set('Content-Type', register.contentType);
 

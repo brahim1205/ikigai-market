@@ -111,3 +111,64 @@ jobs:
 
     - name: Run security audit
       run: npm audit --audit-level high
+
+  deploy-production:
+    runs-on: ubuntu-latest
+    needs: [test, security-audit]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: production
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Build application
+      run: npm run build
+
+    - name: Sync backend to VPS
+      uses: burnett01/rsync-deployments@7.0.1
+      with:
+        switches: >-
+          -az --delete
+          --exclude='.git'
+          --exclude='.env'
+          --exclude='node_modules'
+          --exclude='dist'
+          --exclude='logs'
+          --exclude='backups'
+          --exclude='ssl'
+        path: ./
+        remote_path: /var/www/IKIGA-Market-BACKEND/
+        remote_host: ${{ secrets.VPS_HOST }}
+        remote_user: ${{ secrets.VPS_USER }}
+        remote_key: ${{ secrets.VPS_SSH_KEY }}
+        remote_port: ${{ secrets.VPS_PORT || 22 }}
+
+    - name: Build and restart backend on VPS
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.VPS_HOST }}
+        username: ${{ secrets.VPS_USER }}
+        key: ${{ secrets.VPS_SSH_KEY }}
+        port: ${{ secrets.VPS_PORT || 22 }}
+        script: |
+          set -euo pipefail
+          cd /var/www/IKIGA-Market-BACKEND
+          mkdir -p /var/backups/ikigai-market
+          tar -czf /var/backups/ikigai-market/backend_$(date +%Y%m%d_%H%M%S).tar.gz dist package.json package-lock.json prisma 2>/dev/null || true
+          npm ci
+          npm run db:migrate:deploy
+          npm run build
+          pm2 startOrReload ecosystem.config.cjs --env production
+          pm2 save
+          systemctl reload nginx
+          sleep 5
+          curl -fsS http://127.0.0.1:3000/health

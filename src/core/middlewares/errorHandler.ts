@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { AppError } from '../errors/AppError';
 import { ResponseCodes } from '../enums/responseCodes';
-import { logWithCorrelation } from '../utils/correlation';
+import { logWithCorrelation, redactSensitiveUrl } from '../utils/correlation';
 import logger from '../utils/logger';
 import notificationService from '../services/notificationService';
 
@@ -65,7 +65,7 @@ export const errorHandler = (
   const errorContext = {
     correlationId,
     method: req.method,
-    url: req.url,
+    url: redactSensitiveUrl(req.url),
     userAgent: req.get('User-Agent'),
     ip: req.ip,
     statusCode,
@@ -80,7 +80,7 @@ export const errorHandler = (
     console.error(`[${correlationId}] Error 500: ${err.message}`, {
       stack: err.stack,
       method: req.method,
-      url: req.url,
+      url: redactSensitiveUrl(req.url),
       body: req.body,
       query: req.query,
       params: req.params,

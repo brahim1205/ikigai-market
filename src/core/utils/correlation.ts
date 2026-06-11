@@ -16,6 +16,26 @@ export const generateCorrelationId = (): string => {
   return crypto.randomUUID();
 };
 
+export const redactSensitiveUrl = (url: string): string => {
+  try {
+    const parsed = new URL(url, 'http://local');
+    const sensitiveParams = ['token', 'access_token', 'refresh_token', 'code', 'password'];
+
+    for (const param of sensitiveParams) {
+      if (parsed.searchParams.has(param)) {
+        parsed.searchParams.set(param, '[REDACTED]');
+      }
+    }
+
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return url.replace(
+      /([?&](?:token|access_token|refresh_token|code|password)=)[^&\s]*/gi,
+      '$1[REDACTED]'
+    );
+  }
+};
+
 /**
  * Middleware pour ajouter un correlation ID à chaque requête
  */

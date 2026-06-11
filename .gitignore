@@ -44,6 +44,7 @@ tmp/
 *.db
 *.sqlite
 *.sqlite3
+backups/
 
 # Editor / IDE
 .vscode/

@@ -15,6 +15,15 @@ const REQUIRED_SECRETS = [
   'ENCRYPTION_KEY',
 ];
 
+const REQUIRED_PRODUCTION_SECRETS = [
+  'ENCRYPTION_SALT',
+  'PASSWORD_RESET_CODE_SALT',
+  'CSRF_SECRET',
+  'PAYTECH_API_KEY',
+  'PAYTECH_SECRET_KEY',
+  'PAYTECH_WEBHOOK_SECRET',
+];
+
 const OPTIONAL_SECRETS = [
   'PAYTECH_API_KEY',
   'PAYTECH_SECRET_KEY',
@@ -66,6 +75,14 @@ function validateSecrets(): ConfigValidationResult {
     console.warn('   Certains paramètres de sécurité peuvent être affaiblis');
   }
 
+  if (process.env.NODE_ENV === 'production') {
+    for (const secretName of REQUIRED_PRODUCTION_SECRETS) {
+      if (!process.env[secretName]) {
+        errors.push(`❌ FATAL: ${secretName} est requis en production`);
+      }
+    }
+  }
+
   return {
     valid: errors.filter((e) => e.startsWith('❌')).length === 0,
     errors,
@@ -100,7 +117,7 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL!,
   encryption: {
     key: process.env.ENCRYPTION_KEY!,
-    salt: process.env.ENCRYPTION_SALT || 'default-salt-change-in-production',
+    salt: process.env.ENCRYPTION_SALT || 'default-salt-change-in-development',
   },
   paytech: {
     apiKey: process.env.PAYTECH_API_KEY || '',

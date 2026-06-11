@@ -14,6 +14,10 @@ const startServer = async () => {
       await prisma.$connect();
       console.log('✅ Database connected successfully');
     } catch (dbError) {
+      if (config.nodeEnv === 'production') {
+        throw dbError;
+      }
+
       console.warn(
         '⚠️ Database connection failed, server will start in offline mode:',
         String(dbError)

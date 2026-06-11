@@ -75,6 +75,14 @@ export class PayTechService {
     try {
       // 🚨 DÉVELOPPEMENT : Bypass seulement si PayTech n'est pas configuré
       if (!this.isConfigured()) {
+        if (config.nodeEnv === 'production') {
+          throw new AppError(
+            'Service de paiement PayTech non configuré',
+            ResponseCodes.PAYMENT_FAILED,
+            503
+          );
+        }
+
         console.warn('🚨 PAYTECH NON CONFIGURÉ : Paiement simulé pour les tests');
         return {
           success: true,
@@ -187,7 +195,7 @@ export class PayTechService {
     // Si pas de webhookSecret configuré, on log un avertissement
     if (!this.config.webhookSecret) {
       console.warn('⚠️ Vérification de signature webhooks désactivée (pas de webhookSecret)');
-      return true; // Allow en dev, mais logger l'incident
+      return config.nodeEnv !== 'production';
     }
 
     // Si pas de signature fournie, rejeter
