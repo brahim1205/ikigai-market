@@ -16,6 +16,18 @@ let refreshPromise: Promise<any> | null = null;
 // Utiliser la configuration centralisée
 const resolveApiBaseUrl = () => API_CONFIG.BASE_URL;
 
+const getCSRFToken = (): string | null => {
+  if (typeof document === 'undefined') {
+    return null;
+  }
+
+  const cookie = document.cookie
+    .split('; ')
+    .find((item) => item.startsWith('csrf_token='));
+
+  return cookie ? decodeURIComponent(cookie.split('=').slice(1).join('=')) : null;
+};
+
 export async function apiRequest<T>(
   url: string,
   options: RequestOptions = {}
@@ -35,6 +47,7 @@ export async function apiRequest<T>(
 
   // Obtenir le token d'accès depuis le store
   const accessToken = useAuthStore.getState().accessToken;
+  const csrfToken = getCSRFToken();
 
   try {
     const response = await fetch(fullUrl, {
@@ -42,6 +55,7 @@ export async function apiRequest<T>(
       headers: {
         'Content-Type': 'application/json',
         ...(accessToken && { 'Authorization': `Bearer ${accessToken}` }),
+        ...(csrfToken && { 'X-CSRF-Token': csrfToken }),
         ...fetchOptions.headers,
       },
       credentials: 'include', // Required for cross-origin cookies
@@ -53,7 +67,7 @@ export async function apiRequest<T>(
     const data = await response.json();
 
     // Handle 401 errors with automatic token refresh
-    if (response.status === 401 && !skipAuth && accessToken) {
+    if (response.status === 401 && !skipAuth && (accessToken || useAuthStore.getState().user)) {
       // Try to refresh token and retry the request
       try {
         const newToken = await refreshTokenIfNeeded();

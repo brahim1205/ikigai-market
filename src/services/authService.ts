@@ -79,6 +79,18 @@ class AuthService {
     this.refreshAccessToken = refreshAccessToken;
   }
 
+  private getCSRFToken(): string | null {
+    if (typeof document === 'undefined') {
+      return null;
+    }
+
+    const cookie = document.cookie
+      .split('; ')
+      .find((item) => item.startsWith('csrf_token='));
+
+    return cookie ? decodeURIComponent(cookie.split('=').slice(1).join('=')) : null;
+  }
+
   // Méthode utilitaire pour faire des requêtes HTTP
   private async request<T>(
     endpoint: string,
@@ -93,8 +105,10 @@ class AuthService {
       headers: {
         'Content-Type': 'application/json',
         ...(accessToken && { 'Authorization': `Bearer ${accessToken}` }),
+        ...(this.getCSRFToken() && { 'X-CSRF-Token': this.getCSRFToken() as string }),
         ...options.headers,
       },
+      credentials: 'include',
       ...options,
     };
 
@@ -175,7 +189,7 @@ class AuthService {
 
   // Login
   async login(credentials: LoginRequest): Promise<LoginResponse> {
-    const response = await this.request<{ user: User; access_token: string; refresh_token: string }>('/auth/login', {
+    const response = await this.request<{ user: User; access_token: string; refresh_token?: string }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
@@ -195,7 +209,6 @@ class AuthService {
       user: normalizedUser,
       tokens: {
         accessToken: data['access_token'],
-        refreshToken: data['refresh_token'],
       },
     };
   }
@@ -237,11 +250,8 @@ class AuthService {
 
   // Refresh token
   async refreshToken(): Promise<AuthTokens> {
-    const refreshToken = this.getRefreshToken?.();
-    
-    const response = await this.request<{ user: User; access_token: string; refresh_token: string }>('/auth/refresh', {
+    const response = await this.request<{ user: User; access_token: string; refresh_token?: string }>('/auth/refresh', {
       method: 'POST',
-      body: refreshToken ? JSON.stringify({ refreshToken }) : undefined,
     });
 
     if (!response.data) {
@@ -252,7 +262,6 @@ class AuthService {
     const data = response.data;
     return {
       accessToken: data['access_token'],
-      refreshToken: data['refresh_token'],
     };
   }
 
