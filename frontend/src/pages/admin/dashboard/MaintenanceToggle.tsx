@@ -4,27 +4,30 @@ interface MaintenanceToggleProps {
   onToggle: () => void;
 }
 
+/** Interrupteur du mode maintenance (boutique fermée aux clients quand il est actif). */
 export default function MaintenanceToggle({ enabled, saving, onToggle }: MaintenanceToggleProps) {
   return (
-    <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row gap-3 sm:items-center">
-      <div className="rounded-lg bg-white/15 px-4 py-3">
-        <div className="text-xs uppercase tracking-wide text-orange-100">Mode maintenance</div>
-        <div className="mt-1 flex items-center gap-2 text-sm font-semibold">
-          <span className={`h-2.5 w-2.5 rounded-full ${enabled ? 'bg-yellow-200' : 'bg-green-200'}`}></span>
-          {enabled ? 'Actif' : 'Désactivé'}
-        </div>
+    <div className="flex items-center gap-4 rounded-2xl bg-white px-4 py-3 ring-1 ring-gray-900/5">
+      <div>
+        <p className="text-xs font-medium text-gray-500">Mode maintenance</p>
+        <p className="mt-0.5 flex items-center gap-2 text-sm font-semibold text-gray-900">
+          <span className={`h-2 w-2 rounded-full ${enabled ? 'bg-amber-500' : 'bg-emerald-500'}`} aria-hidden="true" />
+          {enabled ? 'Boutique fermée' : 'Boutique ouverte'}
+        </p>
       </div>
       <button
         type="button"
+        role="switch"
         onClick={onToggle}
         disabled={saving}
-        aria-pressed={enabled}
-        className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition-colors disabled:opacity-60 ${
-          enabled ? 'bg-white text-brand-hover hover:bg-orange-50' : 'bg-gray-900 text-white hover:bg-gray-800'
-        }`}
+        aria-checked={enabled}
+        aria-label="Mode maintenance"
+        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60 ${enabled ? 'bg-amber-500' : 'bg-gray-300'}`}
       >
-        <i className={saving ? 'ri-loader-4-line animate-spin' : 'ri-tools-line'}></i>
-        {saving ? 'Sauvegarde...' : enabled ? 'Désactiver' : 'Activer'}
+        <span
+          className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${enabled ? 'translate-x-5' : ''}`}
+          aria-hidden="true"
+        />
       </button>
     </div>
   );

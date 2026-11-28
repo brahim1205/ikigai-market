@@ -43,48 +43,6 @@ export interface Category {
   product_count?: number;
 }
 
-export interface ProductFormData {
-  name: string;
-  description: string;
-  price: string;
-  original_price: string;
-  discount: string;
-  images: File[];
-  imagePreviews: string[];
-  category_id: string;
-  unit: string;
-  stock: string;
-  is_active: boolean;
-  is_featured: boolean;
-  colors: string[];
-  sizes: string[];
-  weights: string[];
-  variants: ProductVariant[];
-  hasVariants: boolean;
-}
-
-export type ProductFormValue = string | boolean | number | string[];
-
-export const EMPTY_PRODUCT_FORM: ProductFormData = {
-  name: '',
-  description: '',
-  price: '',
-  original_price: '',
-  discount: '',
-  images: [],
-  imagePreviews: [],
-  category_id: '',
-  unit: 'pièce',
-  stock: '',
-  is_active: true,
-  is_featured: false,
-  colors: [],
-  sizes: [],
-  weights: [],
-  variants: [],
-  hasVariants: false,
-};
-
 export const COLOR_OPTIONS = [
   'Rouge', 'Bleu', 'Vert', 'Jaune', 'Orange', 'Violet', 'Rose', 'Noir', 'Blanc', 'Gris', 'Marron', 'Beige', 'Navy', 'Turquoise', 'Bordeaux',
 ];
@@ -104,9 +62,6 @@ export const SORT_OPTIONS = [
   { value: 'price', label: 'Prix' },
   { value: 'stock', label: 'Stock' },
 ];
-
-export const encodeVariantOptions = (values: string[]) =>
-  values.length > 0 ? JSON.stringify(values) : null;
 
 export const parseVariantOptions = (value: Product['colors']): string[] => {
   if (!value) return [];

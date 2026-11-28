@@ -59,7 +59,7 @@ export function AdminFilters({
               <select
                 value={filter.value}
                 onChange={(e) => filter.onChange(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent text-sm cursor-pointer"
+                className="px-3 py-2 rounded-xl text-sm cursor-pointer border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
               >
                 {filter.options.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -79,7 +79,7 @@ export function AdminFilters({
               <select
                 value={sortValue}
                 onChange={(e) => onSortChange(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent text-sm cursor-pointer"
+                className="px-3 py-2 rounded-xl text-sm cursor-pointer border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
               >
                 {sortOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -90,7 +90,7 @@ export function AdminFilters({
             </div>
             <button
               onClick={() => onSortOrderChange(sortOrder === 'asc' ? 'desc' : 'asc')}
-              className="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 mb-0"
+              className="px-3 py-2 rounded-xl hover:bg-gray-50 mb-0 border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
               title={`Trier ${sortOrder === 'asc' ? 'décroissant' : 'croissant'}`}
             >
               <i className={`ri-sort-${sortOrder === 'asc' ? 'asc' : 'desc'} text-sm`}></i>

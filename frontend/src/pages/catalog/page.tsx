@@ -1,527 +1,193 @@
-import { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { SearchX, WifiOff, X } from 'lucide-react';
 import CommonNavbar from '../../components/CommonNavbar';
 import Footer from '../home/components/Footer';
 import SEOHead from '../../components/SEOHead';
-import { formatPricePerUnit } from '../../lib/intl';
-import { API_CONFIG } from '../../lib/apiConfig';
+import ProductTile, { ProductGrid, ProductTileSkeleton } from '../../components/product/ProductTile';
+import { usePublicCategories, usePublicProducts } from '../../hooks/useCatalog';
+import { categoryLabel, formatCategoryName, isInStock, productPrice, type PublicProduct } from '../../lib/product';
 
-import { useCartStore } from '../../store/useCartStore';
-import { useWishlistStore } from '../../store/useWishlistStore';
-import { useAuthStore } from '../../store/useAuthStore';
-import { type Product } from '../../lib/types';
+const SORTS = {
+  relevance: { label: 'Disponibles d’abord', fn: (a: PublicProduct, b: PublicProduct) => Number(isInStock(b)) - Number(isInStock(a)) || a.name.localeCompare(b.name, 'fr') },
+  name: { label: 'Nom (A → Z)', fn: (a: PublicProduct, b: PublicProduct) => a.name.localeCompare(b.name, 'fr') },
+  'price-low': { label: 'Prix croissant', fn: (a: PublicProduct, b: PublicProduct) => productPrice(a) - productPrice(b) },
+  'price-high': { label: 'Prix décroissant', fn: (a: PublicProduct, b: PublicProduct) => productPrice(b) - productPrice(a) },
+  newest: {
+    label: 'Plus récents',
+    fn: (a: PublicProduct, b: PublicProduct) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime(),
+  },
+} as const;
+type SortKey = keyof typeof SORTS;
 
-// API utility functions
-const API_BASE = API_CONFIG.BASE_URL;
-
-const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers: {
-      ...(!(options.body instanceof FormData) && { 'Content-Type': 'application/json' }),
-      ...options.headers,
-    },
-  });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: 'Erreur réseau' }));
-    throw new Error(error.message || `Erreur ${response.status}`);
-  }
-
-  return response.json();
-};
-import { Heart, ShoppingCart, SlidersHorizontal } from 'lucide-react';
+/** Comparaison insensible à la casse et aux accents (« epice » trouve « Épicé ») */
+const normalize = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 export default function CatalogPage() {
-  const { t } = useTranslation();
-  const { getTotalItems, addItem } = useCartStore();
-  const { toggleItem, isInWishlist } = useWishlistStore();
-  const { user } = useAuthStore();
-  const [searchParams] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const { data: products = [], isLoading, isError, refetch } = usePublicProducts();
+  const { data: categories = [] } = usePublicCategories();
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
-  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [stockErrors, setStockErrors] = useState<Record<number, string>>({});
+  const categoryParam = params.get('category') ?? 'all';
+  const query = params.get('q') ?? '';
+  const sort = (params.get('sort') as SortKey) in SORTS ? (params.get('sort') as SortKey) : 'relevance';
+  const onlyAvailable = params.get('dispo') === '1';
 
-  // Filters
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 20000]);
-  const [sortBy, setSortBy] = useState<string>('name');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [showFilters, setShowFilters] = useState(false);
+  // Accepte un identifiant ou un slug/nom (anciens liens)
+  const activeCategory = categories.find(
+    (c) => String(c.id) === categoryParam || c.slug === categoryParam || c.name.toLowerCase() === categoryParam.toLowerCase()
+  );
 
-
-
-  useEffect(() => {
-    loadProducts();
-    loadCategories();
-  }, []);
-
-  // Read category from URL parameters
-  useEffect(() => {
-    const categoryParam = searchParams.get('category');
-    if (categoryParam) {
-      setSelectedCategory(categoryParam);
-    } else {
-      setSelectedCategory('all');
+  const update = (changes: Record<string, string | null>) => {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null || value === '' || value === 'all') next.delete(key);
+      else next.set(key, value);
     }
-  }, [searchParams]);
-
-  useEffect(() => {
-    applyFilters();
-  }, [products, categories, selectedCategory, priceRange, sortBy]);
-
-  const loadProducts = async () => {
-    try {
-      const response = await apiRequest('/products/public?limit=100');
-      setProducts(response.data || []);
-      setLoadError(false);
-    } catch (err) {
-      console.error('Erreur chargement produits:', err);
-      setProducts([]);
-      setLoadError(true);
-    } finally {
-      setLoading(false);
-    }
+    setParams(next, { replace: true });
   };
 
-  const loadCategories = async () => {
-    try {
-      const response = await apiRequest('/categories/public');
-      setCategories(response.data || []);
-    } catch (err) {
-      console.error('Erreur chargement catégories:', err);
-      setCategories([]);
-    }
-  };
-
-  const applyFilters = () => {
-    let filtered = [...products];
-
-    // Filtre par catégorie - supporte soit ID soit slug
-    if (selectedCategory !== 'all') {
-      const normalizedCategory = selectedCategory.trim().toLowerCase();
-      const categoryId = Number.parseInt(normalizedCategory, 10);
-
-      if (!Number.isNaN(categoryId)) {
-        filtered = filtered.filter(product => product.category_id === categoryId);
-      } else {
-        const category = categories.find((item) =>
-          item.slug?.toLowerCase() === normalizedCategory ||
-          item.name?.toLowerCase() === normalizedCategory
-        );
-        if (category) {
-          filtered = filtered.filter(product => product.category_id === category.id);
-        } else {
-          filtered = [];
-        }
-      }
-    }
-
-    // Filtre par prix
-    filtered = filtered.filter(product =>
-      product.price >= priceRange[0] && product.price <= priceRange[1]
-    );
-
-    // Tri
-    switch (sortBy) {
-      case 'name':
-        filtered.sort((a, b) => a.name.localeCompare(b.name));
-        break;
-      case 'price-low':
-        filtered.sort((a, b) => a.price - b.price);
-        break;
-      case 'price-high':
-        filtered.sort((a, b) => b.price - a.price);
-        break;
-      case 'newest':
-        filtered.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-        break;
-    }
-
-    setFilteredProducts(filtered);
-  };
-
-  const handleToggleFavorite = async (productId: number) => {
-    const product = products.find(p => p.id === productId);
-    if (!product) return;
-
-    await toggleItem({
-      product_id: product.id,
-      product_name: product.name,
-      product_price: product.price,
-      product_image: product.image,
-      product_category: (product.category as any)?.name || (product.category as string) || '',
-      product_unit: product.unit,
-    });
-  };
-
-  const handleAddToCart = async (product: Product) => {
-    if (product.stock <= 0) {
-      setStockErrors(prev => ({
-        ...prev,
-        [product.id]: 'Ce produit est en rupture de stock'
-      }));
-      return;
-    }
-
-    // Clear any previous error for this product
-    setStockErrors(prev => {
-      const newErrors = { ...prev };
-      delete newErrors[product.id];
-      return newErrors;
-    });
-
-    try {
-      const { addItem } = useCartStore.getState();
-      await addItem({
-        product_id: product.id,
-        product_name: product.name,
-        product_price: product.price,
-        product_image: product.image,
-        product_category: (product.category as any)?.name || (product.category as string) || '',
-        product_unit: product.unit,
-      });
-    } catch (error) {
-      setStockErrors(prev => ({
-        ...prev,
-        [product.id]: 'Erreur lors de l\'ajout au panier. Veuillez réessayer.'
-      }));
-      // Error silently ignored;
-    }
-  };
-
-
+  const results = useMemo(() => {
+    const q = normalize(query.trim());
+    return products
+      .filter((p) => (activeCategory ? p.category_id === activeCategory.id : categoryParam === 'all'))
+      .filter((p) => !q || normalize(p.name).includes(q) || normalize(categoryLabel(p)).includes(q))
+      .filter((p) => !onlyAvailable || isInStock(p))
+      .sort(SORTS[sort].fn);
+  }, [products, activeCategory, categoryParam, query, onlyAvailable, sort]);
 
   const siteUrl = import.meta.env.VITE_SITE_URL || 'https://ikigaimarketsn.com';
+  const title = activeCategory ? formatCategoryName(activeCategory.name) : query ? `Résultats pour « ${query} »` : 'Catalogue';
 
-  const catalogSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
-    name: 'Catalogue des produits - IKIGAÏ Market',
-    url: `${siteUrl}/catalog`,
-    description: 'Découvrez notre catalogue complet de produits frais, bio et locaux. Fruits, légumes, viandes, produits laitiers et plus encore.',
-  };
-
-  if (loading) {
-    return (
-      <>
-        <SEOHead
-          title="Catalogue - IKIGAÏ Market"
-          description="Découvrez notre catalogue complet de produits frais et bio"
-          canonical={`${siteUrl}/catalog`}
-          schema={catalogSchema}
-        />
-        <div className="min-h-screen bg-gray-50">
-          <CommonNavbar cartItemsCount={getTotalItems()} />
-          <div className="pt-16 sm:pt-20 lg:pt-24 max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6">
-            <div className="animate-pulse">
-              <div className="h-8 bg-gray-200 rounded w-1/3 mb-8"></div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                {Array.from({ length: 12 }).map((_, i) => (
-                  <div key={i} className="bg-white rounded-lg h-64"></div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </>
-    );
-  }
+  const chip = (active: boolean) =>
+    `shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${
+      active ? 'bg-gray-900 text-white' : 'bg-white text-gray-700 ring-1 ring-gray-900/10 hover:ring-gray-900/25'
+    }`;
 
   return (
     <>
       <SEOHead
-        title="Catalogue des produits - IKIGAÏ Market"
-        description="Découvrez notre catalogue complet de produits frais, bio et locaux"
+        title={`${title} - IKIGAÏ Market`}
+        description="Tout le catalogue IKIGAÏ Market : fruits, légumes, produits de la mer et condiments, livrés à Dakar."
         canonical={`${siteUrl}/catalog`}
-        schema={catalogSchema}
+        schema={{
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'Catalogue - IKIGAÏ Market',
+          url: `${siteUrl}/catalog`,
+        }}
       />
+      <CommonNavbar />
 
-      <div className="min-h-screen bg-gray-50">
-        <CommonNavbar cartItemsCount={getTotalItems()} />
+      <main id="contenu" className="site-container pt-6 sm:pt-10">
+        <header className="mb-6">
+          <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
+          {!isLoading && !isError && (
+            <p className="mt-2 text-sm text-gray-500">
+              {results.length} produit{results.length > 1 ? 's' : ''}
+            </p>
+          )}
+        </header>
 
-        <main className="pt-32 pb-44 sm:pt-36 sm:pb-44 lg:pt-28 lg:pb-12">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6">
-            {/* Header */}
-            <div className="mb-6 sm:mb-8">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-800 mb-2">
-                Catalogue des produits
-              </h1>
-              <p className="text-gray-600 text-sm sm:text-base">
-                Découvrez notre sélection complète de produits frais et bio
-              </p>
-            </div>
+        {/* Rayons */}
+        <nav aria-label="Rayons" className="snap-row -mx-4 mb-4 px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+          <button type="button" onClick={() => update({ category: null })} className={chip(!activeCategory && categoryParam === 'all')} aria-pressed={!activeCategory && categoryParam === 'all'}>
+            Tout
+          </button>
+          {categories.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => update({ category: String(c.id) })}
+              className={chip(activeCategory?.id === c.id)}
+              aria-pressed={activeCategory?.id === c.id}
+            >
+              {formatCategoryName(c.name)}
+            </button>
+          ))}
+        </nav>
 
-            {/* Filters and Controls */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6 mb-6">
-              <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
-                {/* Filters Toggle */}
-                <div className="flex items-center gap-4">
-                  <button
-                    onClick={() => setShowFilters(!showFilters)}
-                    className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
-                  >
-                    <SlidersHorizontal size={18} />
-                    <span className="hidden sm:inline">Filtres</span>
-                  </button>
-
-                  {/* Sort */}
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
-                  >
-                    <option value="name">Nom</option>
-                    <option value="price-low">Prix croissant</option>
-                    <option value="price-high">Prix décroissant</option>
-                    <option value="newest">Plus récent</option>
-                  </select>
-                </div>
-
-                {/* Results count */}
-                <div className="flex items-center gap-4">
-                  <span className="text-sm text-gray-600">
-                    {filteredProducts.length} produit(s)
-                  </span>
-                </div>
-              </div>
-
-              {/* Expanded Filters */}
-              {showFilters && (
-                <div className="mt-6 pt-6 border-t border-gray-200">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {/* Category Filter */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Catégorie
-                      </label>
-                      <select
-                        value={selectedCategory}
-                        onChange={(e) => setSelectedCategory(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
-                      >
-                        <option value="all">Toutes les catégories</option>
-                        {categories.map(category => (
-                          <option key={category.id} value={category.id}>
-                            {category.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {/* Price Range */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Prix: {priceRange[0].toLocaleString()} - {priceRange[1].toLocaleString()} CFA
-                      </label>
-                      <div className="px-2">
-                        <input
-                          type="range"
-                          min="0"
-                          max="20000"
-                          step="500"
-                          value={priceRange[1]}
-                          onChange={(e) => setPriceRange([priceRange[0], parseInt(e.target.value)])}
-                          className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Clear Filters */}
-                    <div className="flex items-end">
-                      <button
-                        onClick={() => {
-                          setSelectedCategory('all');
-                          setPriceRange([0, 20000]);
-                          setSortBy('name');
-                        }}
-                        className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors"
-                      >
-                        Réinitialiser
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Category Quick Filters */}
-              {categories.length > 0 && (
-                <div className="mt-4 -mx-3 px-3 overflow-x-auto">
-                  <div className="flex gap-2 pb-2" style={{ minWidth: 'max-content' }}>
-                    <button
-                      onClick={() => setSelectedCategory('all')}
-                      className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${
-                        selectedCategory === 'all'
-                          ? 'bg-brand text-white'
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                      }`}
-                    >
-                      Tous
-                    </button>
-                    {categories.map(category => (
-                      <button
-                        key={category.id}
-                        onClick={() => setSelectedCategory(category.id.toString())}
-                        className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${
-                          selectedCategory === category.id.toString()
-                            ? 'bg-brand text-white'
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                        }`}
-                      >
-                        {category.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Products Grid */}
-{loadError ? (
-              <div role="alert" className="text-center py-12 bg-white rounded-xl">
-                <i className="ri-wifi-off-line text-6xl text-gray-300 mb-4"></i>
-                <h3 className="text-xl font-bold text-gray-800 mb-2">Impossible de charger les produits</h3>
-                <p className="text-gray-600 mb-6">Vérifiez votre connexion puis réessayez.</p>
-                <button
-                  onClick={() => {
-                    setLoading(true);
-                    loadProducts();
-                    loadCategories();
-                  }}
-                  className="px-6 py-3 bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors font-medium"
-                >
-                  Réessayer
-                </button>
-              </div>
-            ) : filteredProducts.length === 0 ? (
-              <div className="text-center py-12 bg-white rounded-xl">
-                <i className="ri-shopping-bag-3-line text-6xl text-gray-300 mb-4"></i>
-                <h3 className="text-xl font-bold text-gray-800 mb-2">Aucun produit trouvé</h3>
-                <p className="text-gray-600">Essayez de modifier vos filtres</p>
-              </div>
-            ) : (
-              <>
-                <div className={`grid gap-4 sm:gap-6 ${
-                  viewMode === 'grid'
-                    ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
-                    : 'grid-cols-1'
-                }`}>
-                  {filteredProducts.map((product) => (
-                    <div
-                      key={product.id}
-                      className="bg-white rounded-lg sm:rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group relative"
-                    >
-
-                      <a href={`/product/${product.id}`} className="block">
-                        {/* Image */}
-                        <div className="relative">
-                          {product.discount && (
-                            <div className="absolute top-2 left-8 bg-red-500 text-white px-2 py-1 rounded-full text-xs sm:text-sm font-bold z-10 whitespace-nowrap">
-                              -{product.discount}%
-                            </div>
-                          )}
-                          <button
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              handleToggleFavorite(product.id);
-                            }}
-                            className="absolute top-2 right-2 w-8 h-8 sm:w-10 sm:h-10 bg-white rounded-full shadow-lg flex items-center justify-center hover:bg-red-50 transition-colors z-10 cursor-pointer"
-                          >
-                            <Heart className={`${isInWishlist(product.id) ? 'fill-red-500 text-red-500' : 'text-gray-700'} text-base sm:text-xl`} />
-                          </button>
-                          <div className={`relative w-full ${viewMode === 'grid' ? 'h-36 sm:h-48 lg:h-64' : 'h-48 sm:h-64'}`}>
-                            {product.image ? (
-                              <img
-                                src={product.image}
-                                alt={product.name}
-                                loading="lazy"
-                                className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
-                              />
-                            ) : (
-                              <div className="w-full h-full bg-gray-100 flex items-center justify-center">
-                                <i className="ri-shopping-bag-3-line text-3xl text-gray-400"></i>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Content */}
-                        <div className="p-2 sm:p-3 lg:p-4">
-                          <span className="text-[10px] sm:text-xs text-gray-500 mb-1 block">{(product.category as any)?.name || (product.category as string)}</span>
-                          <h3 className={`font-semibold text-gray-800 mb-1 sm:mb-2 line-clamp-2 ${
-                            viewMode === 'grid' ? 'text-xs sm:text-sm lg:text-base min-h-[2rem] sm:min-h-[2.5rem]' : 'text-base sm:text-lg'
-                          }`}>
-                            {product.name}
-                          </h3>
-
-                          {/* Prix */}
-                          <div className="flex flex-col mb-2 sm:mb-3">
-                            <span className={`font-bold text-brand ${
-                              viewMode === 'grid' ? 'text-base sm:text-lg lg:text-2xl' : 'text-xl sm:text-2xl'
-                            }`}>
-                              {formatPricePerUnit(product.price, product.unit)}
-                            </span>
-                            {product.original_price && (
-                              <span className="text-[10px] sm:text-xs text-gray-400 line-through">
-                                {formatPricePerUnit(product.original_price, product.unit)}
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Stock - Admin uniquement */}
-                          {/* Désactivé: ne pas afficher le stock aux clients */}
-                          {/* {user && user.role === 'admin' && ( */}
-                          {/* <div className="flex items-center gap-1 mb-2 sm:mb-3"> */}
-                          {/*   <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2"> */}
-                          {/*     <div */}
-                          {/*       className="bg-brand h-1.5 sm:h-2 rounded-full transition-all duration-300" */}
-                          {/*       style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }} */}
-                          {/*     ></div> */}
-                          {/*   </div> */}
-                          {/*   <span className="text-[10px] sm:text-xs text-gray-600 whitespace-nowrap"> */}
-                          {/*     {product.stock} restants */}
-                          {/*   </span> */}
-                          {/* </div> */}
-                          {/* )} */}
-                        </div>
-                      </a>
-
-                      {/* Bouton Ajouter au panier */}
-                      <div className="px-2 sm:px-3 lg:px-4 pb-2 sm:pb-3 lg:pb-4">
-                        {stockErrors[product.id] && (
-                          <div className="mb-2 p-2 bg-red-50 border border-red-200 rounded-lg">
-                            <p className="text-red-600 text-xs">{stockErrors[product.id]}</p>
-                          </div>
-                        )}
-                        <button
-                          onClick={(e) => {
-                            e.preventDefault();
-                            handleAddToCart(product);
-                          }}
-                          disabled={product.stock <= 0}
-                          className="w-full bg-brand text-white py-1.5 sm:py-2 lg:py-3 rounded-lg hover:bg-brand-hover disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer whitespace-nowrap text-xs sm:text-sm lg:text-base flex items-center justify-center gap-1 sm:gap-2"
-                        >
-                          <ShoppingCart className="text-sm sm:text-base lg:text-lg" />
-                          <span className="hidden sm:inline">{product.stock <= 0 ? 'Rupture de stock' : 'Ajouter'}</span>
-                          <span className="sm:hidden">{product.stock <= 0 ? '✗' : '+'}</span>
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-              </> )}
+        {/* Barre d'outils */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-y border-gray-200 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                checked={onlyAvailable}
+                onChange={(e) => update({ dispo: e.target.checked ? '1' : null })}
+                className="h-4 w-4 rounded border-gray-300 text-brand accent-brand"
+              />
+              Disponibles uniquement
+            </label>
+            {query && (
+              <button
+                type="button"
+                onClick={() => update({ q: null })}
+                className="inline-flex items-center gap-1 rounded-full bg-gray-100 py-1 pl-3 pr-2 text-sm text-gray-700 hover:bg-gray-200"
+              >
+                « {query} »
+                <X className="h-3.5 w-3.5" aria-label="Effacer la recherche" />
+              </button>
+            )}
           </div>
-        </main>
+          <label className="flex items-center gap-2 text-sm text-gray-500">
+            Trier par
+            <select
+              value={sort}
+              onChange={(e) => update({ sort: e.target.value === 'relevance' ? null : e.target.value })}
+              className="rounded-full border-0 bg-white py-2 pl-3 pr-8 text-sm font-medium text-gray-900 ring-1 ring-gray-900/10 focus:ring-2 focus:ring-gray-900"
+            >
+              {Object.entries(SORTS).map(([key, s]) => (
+                <option key={key} value={key}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
 
-        <Footer />
-      </div>
+        {isLoading ? (
+          <ProductGrid>
+            {Array.from({ length: 12 }).map((_, i) => (
+              <ProductTileSkeleton key={i} />
+            ))}
+          </ProductGrid>
+        ) : isError ? (
+          <div role="alert" className="rounded-3xl bg-white px-6 py-16 text-center ring-1 ring-gray-900/5">
+            <WifiOff className="mx-auto h-10 w-10 text-gray-300" aria-hidden="true" />
+            <h2 className="mt-4 text-lg font-semibold">Impossible de charger les produits</h2>
+            <p className="mt-1 text-sm text-gray-500">Vérifiez votre connexion puis réessayez.</p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="mt-6 h-11 rounded-full bg-gray-900 px-6 text-sm font-semibold text-white hover:bg-gray-800"
+            >
+              Réessayer
+            </button>
+          </div>
+        ) : results.length === 0 ? (
+          <div className="rounded-3xl bg-white px-6 py-16 text-center ring-1 ring-gray-900/5">
+            <SearchX className="mx-auto h-10 w-10 text-gray-300" aria-hidden="true" />
+            <h2 className="mt-4 text-lg font-semibold">Aucun produit trouvé</h2>
+            <p className="mt-1 text-sm text-gray-500">Essayez un autre mot ou un autre rayon.</p>
+            <button
+              type="button"
+              onClick={() => setParams(new URLSearchParams(), { replace: true })}
+              className="mt-6 h-11 rounded-full bg-white px-6 text-sm font-semibold text-gray-900 ring-1 ring-gray-900/15 hover:ring-gray-900/30"
+            >
+              Voir tout le catalogue
+            </button>
+          </div>
+        ) : (
+          <ProductGrid>
+            {results.map((p, i) => (
+              <ProductTile key={p.id} product={p} priority={i < 4} />
+            ))}
+          </ProductGrid>
+        )}
+      </main>
+
+      <Footer />
     </>
   );
 }

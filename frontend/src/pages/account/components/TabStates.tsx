@@ -1,34 +1,38 @@
-import { useNavigate } from 'react-router-dom';
+import type { ComponentType } from 'react';
+import { Link } from 'react-router-dom';
 
 export function TabSpinner() {
   return (
-    <div className="flex items-center justify-center py-12">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div>
+    <div className="space-y-3" aria-busy="true" aria-label="Chargement">
+      {Array.from({ length: 3 }).map((_, i) => (
+        <div key={i} className="h-24 animate-pulse rounded-2xl bg-gray-100" />
+      ))}
     </div>
   );
 }
 
 interface EmptyStateProps {
-  icon: string;
+  icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }>;
   title: string;
   message: string;
   actionLabel: string;
   actionPath: string;
 }
 
-export function EmptyState({ icon, title, message, actionLabel, actionPath }: EmptyStateProps) {
-  const navigate = useNavigate();
+export function EmptyState({ icon: Icon, title, message, actionLabel, actionPath }: EmptyStateProps) {
   return (
-    <div className="text-center py-12">
-      <i className={`${icon} text-6xl text-gray-300 mb-4`}></i>
-      <h3 className="text-lg font-medium text-gray-600 mb-2">{title}</h3>
-      <p className="text-gray-500 mb-6">{message}</p>
-      <button
-        onClick={() => navigate(actionPath)}
-        className="px-6 py-3 bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors font-medium cursor-pointer"
+    <div className="rounded-3xl bg-white px-6 py-14 text-center ring-1 ring-gray-900/5">
+      <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-gray-100">
+        <Icon className="h-6 w-6 text-gray-400" aria-hidden="true" />
+      </span>
+      <h3 className="mt-4 font-semibold text-gray-900">{title}</h3>
+      <p className="mt-1 text-sm text-gray-500">{message}</p>
+      <Link
+        to={actionPath}
+        className="mt-6 inline-flex h-11 items-center rounded-full bg-gray-900 px-5 text-sm font-semibold text-white hover:bg-gray-800"
       >
         {actionLabel}
-      </button>
+      </Link>
     </div>
   );
 }

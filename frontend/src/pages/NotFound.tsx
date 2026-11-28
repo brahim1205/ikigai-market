@@ -1,23 +1,30 @@
-import { Link } from "react-router-dom";
+import { Link } from 'react-router-dom';
+import CommonNavbar from '../components/CommonNavbar';
+import Footer from './home/components/Footer';
+import SEOHead from '../components/SEOHead';
 
 export default function NotFound() {
-  
   return (
-    <div className="relative flex flex-col items-center justify-center min-h-screen text-center px-4 py-16 bg-gray-50">
-      <img 
-        src="https://stories.freepiklabs.com/storage/13675/404-Error-01.svg" 
-        alt="404 Error"
-        className="w-64 h-64 sm:w-80 sm:h-80 lg:w-96 lg:h-96 max-w-full"
-      />
-      <div className="mt-8">
-        <h1 className="text-xl md:text-2xl font-semibold text-gray-800">Oups ! Page non trouvée</h1>
-        <Link 
-          to="/"
-          className="inline-block mt-6 px-6 py-3 bg-[#FF8607FF] text-white font-semibold rounded-lg hover:bg-[#e67800] transition-colors"
-        >
-          Accueil
-        </Link>
-      </div>
-    </div>
+    <>
+      <SEOHead title="Page introuvable - IKIGAÏ Market" description="Cette page n'existe pas." />
+      <CommonNavbar />
+      <main id="contenu" className="site-container flex flex-col items-center py-24 text-center sm:py-32">
+        <p className="text-sm font-semibold text-brand-700">Erreur 404</p>
+        <h1 className="mt-3 text-4xl font-bold sm:text-5xl">Page introuvable</h1>
+        <p className="mt-4 max-w-md text-gray-500">Le lien est peut-être ancien, ou la page a été déplacée.</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link to="/" className="inline-flex h-12 items-center rounded-full bg-gray-900 px-6 text-sm font-semibold text-white hover:bg-gray-800">
+            Retour à l’accueil
+          </Link>
+          <Link
+            to="/catalog"
+            className="inline-flex h-12 items-center rounded-full bg-white px-6 text-sm font-semibold text-gray-900 ring-1 ring-gray-900/15 hover:ring-gray-900/40"
+          >
+            Voir le catalogue
+          </Link>
+        </div>
+      </main>
+      <Footer />
+    </>
   );
 }

@@ -1,333 +1,200 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react';
 import CommonNavbar from 'components/CommonNavbar';
-import SideMenu from 'pages/home/components/SideMenu';
 import Footer from 'pages/home/components/Footer';
+import SEOHead from 'components/SEOHead';
+import QuantityPicker from 'pages/product/components/QuantityPicker';
 import { useCartStore } from 'store/useCartStore';
-import { usePromoStore } from 'store/usePromoStore';
 import { useAuthStore } from 'store/useAuthStore';
-import { SkeletonCartItem, SkeletonCartSummary } from 'components/ui/Skeleton';
 import { useWarningToast } from 'components/ui/Toast';
+import { formatPrice, sizedImage } from 'lib/product';
 
 export default function Cart() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const showWarningToast = useWarningToast();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [cartErrors, setCartErrors] = useState<Record<number, string>>({});
-  const [promoCode, setPromoCode] = useState('');
-  const { items: cart, isLoading: loading, updateQuantity, removeItem, getTotalItems, getSubtotal } = useCartStore();
-  const { appliedPromo, isLoading: promoLoading, error: promoError, applyPromoCode, removePromoCode } = usePromoStore();
+  const { items: cart, isLoading: loading, updateQuantity, removeItem, getSubtotal } = useCartStore();
 
   const subtotal = getSubtotal();
-  const discount = appliedPromo ? appliedPromo.discount_amount : 0;
-  const subtotalAfterDiscount = subtotal - discount;
-  const deliveryFee = 0; // Frais de livraison fixes
-  const total = subtotalAfterDiscount + deliveryFee;
+  const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  const handleApplyPromo = async () => {
-    if (!promoCode.trim()) return;
-    await applyPromoCode(promoCode.trim().toUpperCase(), subtotal);
-    setPromoCode('');
-  };
+  const clearError = (productId: number) =>
+    setCartErrors((prev) => {
+      const next = { ...prev };
+      delete next[productId];
+      return next;
+    });
 
-  const handleRemovePromo = () => {
-    removePromoCode();
-  };
-
-  const handleCheckout = () => {
+  const checkout = () => {
     if (!user) {
-      showWarningToast('Veuillez vous connecter pour passer commande');
+      showWarningToast('Connectez-vous pour passer commande');
       navigate('/login');
       return;
     }
     navigate('/checkout');
   };
 
-  const handleUpdateQuantity = async (productId: number, quantity: number) => {
+  const changeQuantity = async (productId: number, quantity: number) => {
+    clearError(productId);
     try {
-      setCartErrors(prev => {
-        const newErrors = { ...prev };
-        delete newErrors[productId];
-        return newErrors;
-      });
       await updateQuantity(productId, quantity);
-    } catch (error) {
-      setCartErrors(prev => ({
-        ...prev,
-        [productId]: 'Erreur lors de la mise à jour. Veuillez réessayer.'
-      }));
-      // Error silently ignored;
+    } catch {
+      setCartErrors((prev) => ({ ...prev, [productId]: 'La quantité n’a pas pu être modifiée. Réessayez.' }));
     }
   };
 
-  const handleRemoveItem = async (productId: number) => {
+  const remove = async (productId: number) => {
+    clearError(productId);
     try {
-      setCartErrors(prev => {
-        const newErrors = { ...prev };
-        delete newErrors[productId];
-        return newErrors;
-      });
       await removeItem(productId);
-    } catch (error) {
-      setCartErrors(prev => ({
-        ...prev,
-        [productId]: 'Erreur lors de la suppression. Veuillez réessayer.'
-      }));
-      // Error silently ignored;
+    } catch {
+      setCartErrors((prev) => ({ ...prev, [productId]: 'L’article n’a pas pu être retiré. Réessayez.' }));
     }
   };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <CommonNavbar cartItemsCount={0} />
-        <SideMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
-
-<main className="pt-16 sm:pt-20 lg:pt-24 pb-6 sm:pb-10">
-          <div className="px-3 sm:px-4 lg:px-8 max-w-7xl mx-auto">
-            <div className="text-2xl sm:text-4xl font-bold text-gray-800 mb-4 sm:mb-8">Mon Panier</div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-8">
-              <div className="lg:col-span-2">
-                <div className="bg-white rounded-xl shadow-md overflow-hidden">
-                  <div className="p-4 sm:p-6 border-b border-gray-200">
-                    <div className="text-base sm:text-xl font-bold text-gray-800">Articles (0)</div>
-                  </div>
-
-                  <div className="divide-y divide-gray-200">
-                    {Array.from({ length: 3 }).map((_, index) => (
-                      <SkeletonCartItem key={index} />
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="lg:col-span-1">
-                <SkeletonCartSummary />
-              </div>
-            </div>
-          </div>
-        </main>
-
-        <Footer />
-      </div>
-    );
-  }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <CommonNavbar cartItemsCount={getTotalItems()} />
-      <SideMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
+    <>
+      <SEOHead title="Mon panier - IKIGAÏ Market" description="Votre panier IKIGAÏ Market" />
+      <CommonNavbar />
 
+      <main id="contenu" className="site-container pt-6 sm:pt-10">
+        <h1 className="text-3xl font-bold sm:text-4xl">Mon panier</h1>
+        {cart.length > 0 && (
+          <p className="mt-2 text-sm text-gray-500">
+            {itemCount} article{itemCount > 1 ? 's' : ''}
+          </p>
+        )}
 
-<main className="pt-32 pb-44 sm:pt-36 sm:pb-44 lg:pt-28 lg:pb-12">
-        <div className="px-3 sm:px-4 lg:px-8 max-w-7xl mx-auto">
-          <h1 className="text-2xl sm:text-4xl font-bold text-gray-800 mb-10 sm:mb-14 mt-8">Mon Panier</h1>
+        {loading ? (
+          <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_24rem]" aria-busy="true">
+            <div className="h-64 animate-pulse rounded-3xl bg-gray-100" />
+            <div className="h-64 animate-pulse rounded-3xl bg-gray-100" />
+          </div>
+        ) : cart.length === 0 ? (
+          <div className="mt-8 rounded-3xl bg-white px-6 py-16 text-center ring-1 ring-gray-900/5">
+            <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-gray-100">
+              <ShoppingBag className="h-7 w-7 text-gray-400" aria-hidden="true" />
+            </span>
+            <h2 className="mt-5 text-xl font-semibold">Votre panier est vide</h2>
+            <p className="mt-1 text-sm text-gray-500">Parcourez les rayons pour faire vos courses.</p>
+            <Link
+              to="/catalog"
+              className="mt-6 inline-flex h-12 items-center rounded-full bg-gray-900 px-6 text-sm font-semibold text-white hover:bg-gray-800"
+            >
+              Voir le catalogue
+            </Link>
+          </div>
+        ) : (
+          <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_24rem]">
+            <section aria-label="Articles">
+              <ul className="divide-y divide-gray-100 rounded-3xl bg-white px-4 ring-1 ring-gray-900/5 sm:px-6">
+                {cart.map((item) => (
+                  <li key={item.product_id} className="flex gap-4 py-5">
+                    <Link to={`/product/${item.product_id}`} className="shrink-0">
+                      {item.product_image ? (
+                        <img
+                          src={sizedImage(item.product_image, 200)}
+                          alt=""
+                          className="h-20 w-20 rounded-2xl object-cover sm:h-24 sm:w-24"
+                        />
+                      ) : (
+                        <span className="block h-20 w-20 rounded-2xl bg-gray-100 sm:h-24 sm:w-24" />
+                      )}
+                    </Link>
 
-          {cart.length === 0 ? (
-            <div className="bg-white rounded-xl shadow-md p-8 sm:p-12 text-center">
-              <i className="ri-shopping-cart-line text-5xl sm:text-6xl text-gray-300 mb-3 sm:mb-4"></i>
-              <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-2">Votre panier est vide</h2>
-              <p className="text-sm sm:text-base text-gray-600 mb-4 sm:mb-6">Découvrez nos produits et commencez vos achats</p>
-              <button
-                onClick={() => navigate('/')}
-                className="px-5 sm:px-6 py-2.5 sm:py-3 bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors font-medium cursor-pointer whitespace-nowrap text-sm sm:text-base"
-              >
-                Continuer mes achats
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-8">
-              <div className="lg:col-span-2">
-                <div className="bg-white rounded-xl shadow-md overflow-hidden">
-                  <div className="p-4 sm:p-6 border-b border-gray-200">
-                    <h2 className="text-base sm:text-xl font-bold text-gray-800">
-                      Articles ({cart.length})
-                    </h2>
-                  </div>
-
-                  <div className="divide-y divide-gray-200">
-                    {cart.map((item) => (
-                      <div key={item.product_id} className="p-3 sm:p-6 flex gap-3 sm:gap-4">
-                        <div className="relative w-16 h-16 sm:w-24 sm:h-24 flex-shrink-0">
-                          <img
-                            src={item.product_image}
-                            alt={item.product_name}
-                            loading="lazy"
-                            className="w-full h-full object-cover object-top rounded-lg"
-                          />
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-sm sm:text-lg font-semibold text-gray-800 mb-1 line-clamp-2">
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <Link
+                            to={`/product/${item.product_id}`}
+                            className="line-clamp-2 font-semibold text-gray-900 hover:underline"
+                          >
                             {item.product_name}
-                          </h3>
-                          <p className="text-xs sm:text-sm text-gray-500 mb-2 sm:mb-3">
-                            {Number(item.product_price).toFixed(0)} FCFA / {item.product_unit}
+                          </Link>
+                          <p className="mt-0.5 text-sm text-gray-500">
+                            {formatPrice(Number(item.product_price))} / {item.product_unit}
                           </p>
-
-                          <div className="flex flex-col gap-2">
-                            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-0">
-                              <div className="flex items-center border border-gray-300 rounded-lg overflow-hidden">
-                                <button
-                                  onClick={() => handleUpdateQuantity(item.product_id, item.quantity - 1)}
-                                  className="px-2 sm:px-3 py-1.5 sm:py-2 hover:bg-gray-100 transition-colors cursor-pointer"
-                                >
-                                  <i className="ri-subtract-line text-gray-600 text-sm sm:text-base"></i>
-                                </button>
-                                <span className="px-3 sm:px-4 py-1.5 sm:py-2 border-x border-gray-300 font-medium text-sm sm:text-base">
-                                  {item.quantity}
-                                </span>
-                                <button
-                                  onClick={() => handleUpdateQuantity(item.product_id, item.quantity + 1)}
-                                  className="px-2 sm:px-3 py-1.5 sm:py-2 hover:bg-gray-100 transition-colors cursor-pointer"
-                                >
-                                  <i className="ri-add-line text-gray-600 text-sm sm:text-base"></i>
-                                </button>
-                              </div>
-
-                              <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto justify-between sm:justify-end">
-                                <span className="text-lg sm:text-xl font-bold text-brand">
-                                  {(Number(item.product_price) * item.quantity).toFixed(0)} FCFA
-                                </span>
-                                <button
-                                  onClick={() => handleRemoveItem(item.product_id)}
-                                  className="w-8 h-8 sm:w-10 sm:h-10 text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer flex items-center justify-center"
-                                >
-                                  <i className="ri-delete-bin-line text-lg sm:text-xl"></i>
-                                </button>
-                              </div>
-                            </div>
-                            {cartErrors[item.product_id] && (
-                              <div className="p-2 bg-red-50 border border-red-200 rounded-lg">
-                                <div className="flex items-center justify-between">
-                                  <p className="text-red-600 text-sm">{cartErrors[item.product_id]}</p>
-                                  <button
-                                    onClick={() => {
-                                      if (cartErrors[item.product_id]?.includes('mise à jour')) {
-                                        handleUpdateQuantity(item.product_id, item.quantity);
-                                      } else if (cartErrors[item.product_id]?.includes('suppression')) {
-                                        handleRemoveItem(item.product_id);
-                                      }
-                                    }}
-                                    className="ml-2 px-2 py-1 bg-red-100 text-red-700 text-xs rounded hover:bg-red-200 transition-colors cursor-pointer"
-                                  >
-                                    <i className="ri-refresh-line mr-1"></i>
-                                    Réessayer
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => remove(item.product_id)}
+                          aria-label={`Retirer ${item.product_name} du panier`}
+                          className="-mr-2 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-900"
+                        >
+                          <Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />
+                        </button>
                       </div>
-                    ))}
-                  </div>
-                </div>
 
-                <button
-                  onClick={() => navigate('/')}
-                  className="mt-3 sm:mt-4 text-brand hover:text-brand-hover font-medium flex items-center gap-2 cursor-pointer whitespace-nowrap text-sm sm:text-base"
-                >
-                  <i className="ri-arrow-left-line"></i>
-                  Continuer mes achats
-                </button>
-              </div>
-
-              <div className="lg:col-span-1">
-                {/* Code promo */}
-                {!appliedPromo && (
-                  <div className="bg-white rounded-xl shadow-md p-4 sm:p-6 mb-4">
-                    <h3 className="text-lg font-bold text-gray-800 mb-4">Code promo</h3>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={promoCode}
-                        onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                        placeholder="Entrez votre code"
-                        className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
-                        onKeyPress={(e) => e.key === 'Enter' && handleApplyPromo()}
-                      />
-                      <button
-                        onClick={handleApplyPromo}
-                        disabled={promoLoading || !promoCode.trim()}
-                        className="px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-hover disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium text-sm"
-                      >
-                        {promoLoading ? '...' : 'Appliquer'}
-                      </button>
-                    </div>
-                    {promoError && (
-                      <p className="text-red-600 text-sm mt-2">{promoError}</p>
-                    )}
-                  </div>
-                )}
-
-                {appliedPromo && (
-                  <div className="bg-green-50 border border-green-200 rounded-xl p-4 sm:p-6 mb-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-lg font-bold text-green-800">Code appliqué</h3>
-                      <button
-                        onClick={handleRemovePromo}
-                        className="text-red-500 hover:text-red-700 text-sm"
-                      >
-                        <i className="ri-close-line"></i>
-                      </button>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-green-700 font-medium">{appliedPromo.code}</span>
-                      <span className="text-green-700 font-bold">-{appliedPromo.discount_amount.toFixed(0)} FCFA</span>
-                    </div>
-                  </div>
-                )}
-
-                <div className="bg-white rounded-xl shadow-md p-4 sm:p-6 lg:sticky lg:top-24">
-                  <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-4 sm:mb-6">Récapitulatif</h2>
-
-                  <div className="space-y-2 sm:space-y-3 mb-4 sm:mb-6">
-                    <div className="flex items-center justify-between text-gray-600 text-sm sm:text-base">
-                      <span>Sous-total</span>
-                      <span className="font-medium">{subtotal.toFixed(0)} FCFA</span>
-                    </div>
-                    {discount > 0 && (
-                      <div className="flex items-center justify-between text-green-600 text-sm sm:text-base">
-                        <span>Remise ({appliedPromo?.code})</span>
-                        <span className="font-medium">-{discount.toFixed(0)} FCFA</span>
+                      <div className="mt-auto flex items-center justify-between gap-3 pt-3">
+                        <QuantityPicker
+                          size="sm"
+                          value={item.quantity}
+                          max={99}
+                          onChange={(q) => changeQuantity(item.product_id, q)}
+                        />
+                        <p className="font-bold text-gray-900">{formatPrice(Number(item.product_price) * item.quantity)}</p>
                       </div>
-                    )}
-                    <div className="flex items-center justify-between text-gray-600 text-sm sm:text-base">
-                      <span>Livraison</span>
-                      <span className="font-medium">{deliveryFee.toFixed(0)} FCFA</span>
+
+                      {cartErrors[item.product_id] && (
+                        <p role="alert" className="mt-2 text-sm text-red-600">
+                          {cartErrors[item.product_id]}
+                        </p>
+                      )}
                     </div>
-                  </div>
+                  </li>
+                ))}
+              </ul>
 
-                  <div className="border-t border-gray-200 pt-3 sm:pt-4 mb-4 sm:mb-6">
-                    <div className="flex items-center justify-between">
-                      <span className="text-base sm:text-lg font-bold text-gray-800">Total</span>
-                      <span className="text-xl sm:text-2xl font-bold text-brand">{total.toFixed(0)} FCFA</span>
-                    </div>
-                  </div>
+              <Link
+                to="/catalog"
+                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:text-gray-900"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Continuer mes courses
+              </Link>
+            </section>
 
-                  <button
-                    onClick={handleCheckout}
-                    className="w-full bg-brand text-white py-2.5 sm:py-3 rounded-lg hover:bg-brand-hover transition-colors font-medium cursor-pointer whitespace-nowrap mb-2 sm:mb-3 text-sm sm:text-base"
-                  >
-                    <i className="ri-secure-payment-line mr-1 sm:mr-2"></i>
-                    Passer la commande
-                  </button>
+            <aside aria-label="Récapitulatif" className="rounded-3xl bg-white p-6 ring-1 ring-gray-900/5 lg:sticky lg:top-24">
+              <h2 className="text-lg font-bold">Récapitulatif</h2>
 
-                  <div className="flex items-center justify-center gap-2 text-xs sm:text-sm text-gray-500">
-                    <i className="ri-shield-check-line text-brand"></i>
-                    <span>Paiement 100% sécurisé</span>
-                  </div>
+              <dl className="mt-5 space-y-3 text-sm">
+                <div className="flex justify-between">
+                  <dt className="text-gray-600">Sous-total</dt>
+                  <dd className="font-medium text-gray-900">{formatPrice(subtotal)}</dd>
                 </div>
-              </div>
-            </div>
-          )}
-        </div>
+                <div className="flex justify-between">
+                  <dt className="text-gray-600">Code promo</dt>
+                  <dd className="text-gray-500">À saisir à l’étape suivante</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-gray-600">Livraison</dt>
+                  <dd className="text-gray-500">Calculée à l’étape suivante</dd>
+                </div>
+                <div className="flex justify-between border-t border-gray-100 pt-4 text-base">
+                  <dt className="font-semibold text-gray-900">Total</dt>
+                  <dd className="text-xl font-bold text-gray-900">{formatPrice(subtotal)}</dd>
+                </div>
+              </dl>
+
+              <button
+                type="button"
+                onClick={checkout}
+                className="mt-6 h-12 w-full rounded-full bg-brand text-sm font-semibold text-white transition hover:bg-brand-hover active:scale-[0.99]"
+              >
+                Passer la commande
+              </button>
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-gray-500">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                Paiement sécurisé · Wave · Orange Money
+              </p>
+            </aside>
+          </div>
+        )}
       </main>
 
       <Footer />
-    </div>
+    </>
   );
 }

@@ -230,25 +230,38 @@ export default function AdminMarketingPage() {
     }
   };
 
-  const handleSendCampaign = async (campaignId: string) => {
+  const handleSendCampaign = async (campaign: Campaign) => {
+    // Les campagnes « email » partent réellement aux abonnés (Brevo) ; les autres sont publiées sur l'accueil
+    const isEmail = campaign.type === 'email' && campaign.target_audience !== 'home_promo';
+    const activeSubscribers = subscribers.filter((s) => s.is_active !== false).length;
     showConfirm(
-      'Envoyer la campagne',
-      'Êtes-vous sûr de vouloir envoyer cette campagne ? Cette action est irréversible.',
+      isEmail ? 'Envoyer l’email aux abonnés' : 'Publier sur l’accueil',
+      isEmail
+        ? `L’email « ${campaign.subject || campaign.name} » sera envoyé à ${activeSubscribers} abonné(s) de la newsletter, puis la campagne sera publiée sur l’accueil. L’envoi est définitif.`
+        : 'La campagne apparaîtra sur la page d’accueil de la boutique (bandeau et encart « En ce moment »).',
       async () => {
         try {
-          const marketingService = getMarketingService();
-          await marketingService.sendCampaign(campaignId);
+          const result = await getMarketingService().sendCampaign(campaign.id);
           await loadCampaigns();
-          showSuccess('Succès', 'Campagne envoyée avec succès');
+          showSuccess(isEmail ? 'Email envoyé' : 'Campagne publiée', result.message);
         } catch (error) {
-          // Error silently ignored;
-          showError('Erreur d\'envoi', 'Impossible d\'envoyer la campagne');
+          showError(isEmail ? 'Envoi impossible' : 'Publication impossible', error instanceof Error ? error.message : 'Réessayez dans un instant.');
         }
       },
       undefined,
-      'Envoyer',
+      isEmail ? 'Envoyer' : 'Publier',
       'Annuler'
     );
+  };
+
+  const handleUnpublishCampaign = async (campaignId: string) => {
+    try {
+      await getMarketingService().updateCampaign(campaignId, { status: 'draft' });
+      await loadCampaigns();
+      showSuccess('Campagne retirée', 'Elle n’apparaît plus sur l’accueil.');
+    } catch {
+      showError('Modification impossible', 'La campagne n’a pas pu être retirée.');
+    }
   };
 
   const openEditModal = (campaign: Campaign) => {
@@ -295,14 +308,14 @@ export default function AdminMarketingPage() {
   return (
     <div className="p-6">
       {/* Header */}
-      <div className="bg-gradient-to-r from-orange-500 to-red-600 rounded-xl p-6 mb-6 text-white">
-        <h1 className="text-3xl font-bold mb-2">Marketing</h1>
-        <p className="text-orange-100 text-lg">Gérez vos campagnes marketing et communications</p>
+      <div className="mb-6 pb-2">
+        <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Marketing</h1>
+        <p className="mt-1 text-gray-500">Gérez vos campagnes marketing et communications</p>
       </div>
 
       {/* Métriques */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Total campagnes</p>
@@ -314,7 +327,7 @@ export default function AdminMarketingPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Campagnes actives</p>
@@ -326,7 +339,7 @@ export default function AdminMarketingPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Brouillons</p>
@@ -338,15 +351,11 @@ export default function AdminMarketingPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-600">Taux d'ouverture moyen</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {campaigns.filter(c => c.sent_count > 0).length > 0
-                  ? Math.round(campaigns.filter(c => c.sent_count > 0).reduce((sum, c) => sum + (c.opened_count / c.sent_count), 0) / campaigns.filter(c => c.sent_count > 0).length * 100)
-                  : 0}%
-              </p>
+              <p className="text-sm font-medium text-gray-600">Publiées sur l’accueil</p>
+              <p className="text-2xl font-bold text-gray-900">{campaigns.filter((c) => c.status === 'sent').length}</p>
             </div>
             <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
               <i className="ri-bar-chart-line text-2xl text-purple-600"></i>
@@ -355,7 +364,7 @@ export default function AdminMarketingPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 mb-6">
+      <div className="bg-white rounded-2xl p-6 mb-6 ring-1 ring-gray-900/5">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="text-lg font-semibold text-gray-900">Abonnés newsletter</h3>
@@ -412,7 +421,7 @@ export default function AdminMarketingPage() {
       </div>
 
       {/* Filtres et recherche */}
-      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 mb-6">
+      <div className="bg-white rounded-2xl p-6 mb-6 ring-1 ring-gray-900/5">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1">
             <input
@@ -420,25 +429,25 @@ export default function AdminMarketingPage() {
               placeholder="Rechercher une campagne..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-4 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
             />
           </div>
           <div className="md:w-48">
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-4 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
             >
               <option value="all">Tous les statuts</option>
               <option value="draft">Brouillon</option>
               <option value="scheduled">Programmée</option>
-              <option value="sent">Envoyée</option>
+              <option value="sent">Publiée</option>
               <option value="cancelled">Annulée</option>
             </select>
           </div>
           <button
             onClick={() => setShowCreateModal(true)}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="px-6 py-2 bg-gray-900 text-white rounded-full hover:bg-gray-800 transition-colors"
           >
             Nouvelle campagne
           </button>
@@ -446,7 +455,7 @@ export default function AdminMarketingPage() {
       </div>
 
       {/* Table des campagnes */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-2xl overflow-hidden ring-1 ring-gray-900/5">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-gray-50">
@@ -454,9 +463,6 @@ export default function AdminMarketingPage() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nom</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Statut</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Envoyés</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ouverts</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Clics</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Créé le</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
@@ -496,34 +502,11 @@ export default function AdminMarketingPage() {
                       campaign.status === 'draft' ? 'bg-gray-100 text-gray-800' :
                       'bg-red-100 text-red-800'
                     }`}>
-                      {campaign.status === 'sent' ? 'Envoyée' :
+                      {campaign.status === 'sent' ? 'Publiée' :
                        campaign.status === 'scheduled' ? 'Programmée' :
                        campaign.status === 'draft' ? 'Brouillon' :
                        campaign.status}
                     </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {campaign.sent_count}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    <div>
-                      <span className="font-semibold">{campaign.opened_count}</span>
-                      {campaign.sent_count > 0 && (
-                        <div className="text-xs text-gray-500">
-                          ({Math.round((campaign.opened_count / campaign.sent_count) * 100)}%)
-                        </div>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    <div>
-                      <span className="font-semibold">{campaign.clicked_count}</span>
-                      {campaign.sent_count > 0 && (
-                        <div className="text-xs text-gray-500">
-                          ({Math.round((campaign.clicked_count / campaign.sent_count) * 100)}%)
-                        </div>
-                      )}
-                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {new Date(campaign.created_at).toLocaleDateString('fr-FR')}
@@ -546,11 +529,22 @@ export default function AdminMarketingPage() {
                       </button>
                       {campaign.status === 'draft' && (
                         <button
-                          onClick={() => handleSendCampaign(campaign.id)}
+                          onClick={() => handleSendCampaign(campaign)}
                           className="text-green-600 hover:text-green-900"
-                          title="Envoyer"
+                          title={campaign.type === 'email' ? 'Envoyer aux abonnés' : 'Publier sur l’accueil'}
+                          aria-label={campaign.type === 'email' ? 'Envoyer aux abonnés' : 'Publier sur l’accueil'}
                         >
                           <i className="ri-send-plane-line"></i>
+                        </button>
+                      )}
+                      {campaign.status === 'sent' && (
+                        <button
+                          onClick={() => handleUnpublishCampaign(campaign.id)}
+                          className="text-gray-600 hover:text-gray-900"
+                          title="Retirer de l’accueil"
+                          aria-label="Retirer de l’accueil"
+                        >
+                          <i className="ri-eye-off-line"></i>
                         </button>
                       )}
                       <button

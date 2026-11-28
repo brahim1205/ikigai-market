@@ -149,7 +149,7 @@ export default function AdminPaymentsPage() {
 
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="text-center">
           <i className="ri-loader-4-line text-4xl text-brand animate-spin"></i>
           <p className="mt-4 text-gray-600 text-sm">Chargement...</p>
@@ -165,23 +165,18 @@ export default function AdminPaymentsPage() {
   return (
     <div className="space-y-8">
       {/* Section de bienvenue */}
-      <div className="bg-gradient-to-r from-brand to-brand-hover rounded-xl p-8 text-white shadow-lg">
+      <div className="pb-2">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Paiements</h1>
-            <p className="text-orange-100 text-lg">Gérez les transactions et méthodes de paiement</p>
-          </div>
-          <div className="hidden md:block">
-            <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center">
-              <i className="ri-money-dollar-circle-line text-4xl text-white"></i>
-            </div>
+            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Paiements</h1>
+            <p className="mt-1 text-gray-500">Gérez les transactions et méthodes de paiement</p>
           </div>
         </div>
       </div>
 
       {/* Métriques */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Total paiements</p>
@@ -193,7 +188,7 @@ export default function AdminPaymentsPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Réussis</p>
@@ -207,7 +202,7 @@ export default function AdminPaymentsPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">En attente</p>
@@ -221,7 +216,7 @@ export default function AdminPaymentsPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Total encaissé</p>
@@ -237,7 +232,7 @@ export default function AdminPaymentsPage() {
       </div>
 
       {/* Filtres et recherche */}
-      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+      <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
         <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
           <div className="relative flex-1">
             <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-lg"></i>
@@ -253,7 +248,7 @@ export default function AdminPaymentsPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand focus:border-transparent cursor-pointer">
+            className="px-4 py-2 rounded-xl text-sm cursor-pointer border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900">
             {statusOptions.map(status => (
               <option key={status} value={status}>{status}</option>
             ))}
@@ -262,11 +257,11 @@ export default function AdminPaymentsPage() {
       </div>
 
       {/* Table des paiements */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-2xl overflow-hidden ring-1 ring-gray-900/5">
         {filteredPayments.length === 0 ? (
           <div className="p-12 text-center">
             <i className="ri-money-dollar-circle-line text-6xl text-gray-300 mb-4"></i>
-            <h3 className="text-xl font-bold text-gray-800 mb-2">Aucun paiement</h3>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">Aucun paiement</h3>
             <p className="text-gray-600">Les paiements de vos clients apparaîtront ici.</p>
           </div>
         ) : (
@@ -329,8 +324,8 @@ export default function AdminPaymentsPage() {
       </div>
 
       {/* Configuration des méthodes de paiement */}
-      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-        <h3 className="text-lg font-bold text-gray-800 mb-4">Méthodes de paiement</h3>
+      <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
+        <h3 className="text-lg font-bold text-gray-900 mb-4">Méthodes de paiement</h3>
         <p className="text-sm text-gray-600 mb-6">Configurez les méthodes de paiement acceptées sur votre boutique</p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -340,7 +335,7 @@ export default function AdminPaymentsPage() {
                 <i className="ri-bank-card-line text-2xl text-purple-600"></i>
               </div>
               <div>
-                <h4 className="font-semibold text-gray-800">Carte bancaire</h4>
+                <h4 className="font-semibold text-gray-900">Carte bancaire</h4>
                 <p className="text-sm text-gray-600">Stripe, Visa, Mastercard</p>
               </div>
             </div>
@@ -355,7 +350,7 @@ export default function AdminPaymentsPage() {
                 <i className="ri-paypal-line text-2xl text-blue-600"></i>
               </div>
               <div>
-                <h4 className="font-semibold text-gray-800">PayPal</h4>
+                <h4 className="font-semibold text-gray-900">PayPal</h4>
                 <p className="text-sm text-gray-600">Paiements via PayPal</p>
               </div>
             </div>
@@ -370,7 +365,7 @@ export default function AdminPaymentsPage() {
                 <i className="ri-money-euro-circle-line text-2xl text-green-600"></i>
               </div>
               <div>
-                <h4 className="font-semibold text-gray-800">Espèces</h4>
+                <h4 className="font-semibold text-gray-900">Espèces</h4>
                 <p className="text-sm text-gray-600">Paiement à la livraison</p>
               </div>
             </div>
@@ -385,7 +380,7 @@ export default function AdminPaymentsPage() {
                 <i className="ri-bank-line text-2xl text-brand"></i>
               </div>
               <div>
-                <h4 className="font-semibold text-gray-800">Virement bancaire</h4>
+                <h4 className="font-semibold text-gray-900">Virement bancaire</h4>
                 <p className="text-sm text-gray-600">Transfert bancaire</p>
               </div>
             </div>
@@ -399,7 +394,7 @@ export default function AdminPaymentsPage() {
           <div className="text-sm text-gray-600">
             Configurez vos méthodes de paiement dans les paramètres
           </div>
-          <button className="px-6 py-3 bg-brand text-white rounded-lg font-semibold hover:bg-brand-hover transition-colors cursor-pointer whitespace-nowrap">
+          <button className="px-6 py-3 bg-brand text-white rounded-full font-semibold hover:bg-brand-hover transition-colors cursor-pointer whitespace-nowrap">
             Configurer
           </button>
         </div>

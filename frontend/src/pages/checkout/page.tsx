@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { useCartStore } from 'store/useCartStore';
 import { useAuthStore } from 'store/useAuthStore';
 import { usePopup } from '@/hooks/usePopup';
@@ -22,12 +23,13 @@ import OrderSummary from './components/OrderSummary';
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { items: cart, getTotalPrice, getTotalItems, clearCart } = useCartStore();
+  const { items: cart, getTotalPrice, clearCart } = useCartStore();
   const { user } = useAuthStore();
   const { showError } = usePopup();
 
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodOption[]>([]);
   const [paymentMethod, setPaymentMethod] = useState('');
+  const [pickupAvailable, setPickupAvailable] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState<DeliveryFormData>({
     deliveryOption: false,
@@ -40,16 +42,21 @@ export default function CheckoutPage() {
   const [appliedPromoCode, setAppliedPromoCode] = useState<AppliedPromo | null>(null);
   const [promoCodeError, setPromoCodeError] = useState('');
 
-  // Méthodes de paiement en ligne activées par l'admin
+  // Moyens de paiement activés par l'admin (Paramètres > Paiements)
   useEffect(() => {
-    const applyMethods = (methods: PaymentMethodOption[]) => {
+    const applyMethods = (methods: PaymentMethodOption[], pickupEnabled = true) => {
       const online = methods.filter((m) => ONLINE_PAYMENT_IDS.includes(m.id));
       setPaymentMethods(online);
       setPaymentMethod(online[0]?.id ?? '');
+      setPickupAvailable(pickupEnabled);
+      // Retrait désactivé : la livraison à domicile devient le seul choix
+      if (!pickupEnabled) setFormData((prev) => ({ ...prev, deliveryOption: true }));
     };
 
-    apiRequest<{ data?: { methods?: PaymentMethodOption[] } }>('/payment-settings', { skipAuth: true })
-      .then((response) => applyMethods(response.data?.methods ?? FALLBACK_PAYMENT_METHODS))
+    apiRequest<{ data?: { methods?: PaymentMethodOption[]; settings?: { cashEnabled?: boolean } } }>('/payment-settings', { skipAuth: true })
+      .then((response) =>
+        applyMethods(response.data?.methods ?? FALLBACK_PAYMENT_METHODS, response.data?.settings?.cashEnabled !== false)
+      )
       .catch((error) => {
         console.error('Erreur chargement méthodes paiement:', error);
         applyMethods(FALLBACK_PAYMENT_METHODS);
@@ -63,6 +70,11 @@ export default function CheckoutPage() {
 
   const handleInputChange = (field: keyof DeliveryFormData, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    // La remise dépend du total livraison comprise : un code déjà appliqué doit être revalidé
+    if ((field === 'deliveryOption' || field === 'deliveryZone') && appliedPromoCode) {
+      setAppliedPromoCode(null);
+      setPromoCodeError('La livraison a changé : appliquez de nouveau votre code promo.');
+    }
     if (errors[field]) {
       setErrors((prev) => {
         const next = { ...prev };
@@ -204,67 +216,51 @@ export default function CheckoutPage() {
 
   return (
     <>
-      <SEOHead
-        title="Paiement - Épicerie en ligne"
-        description="Finalisez votre commande en toute sécurité"
-        keywords="paiement, commande, livraison, épicerie"
-      />
+      <SEOHead title="Commande - IKIGAÏ Market" description="Finalisez votre commande IKIGAÏ Market" />
+      <CommonNavbar />
 
-      <div className="min-h-screen bg-gray-50">
-        <CommonNavbar cartItemsCount={getTotalItems()} />
+      <main id="contenu" className="site-container pt-6 sm:pt-10">
+        <Link to="/cart" className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Retour au panier
+        </Link>
+        <h1 className="mt-3 text-3xl font-bold sm:text-4xl">Finaliser la commande</h1>
 
-        <main className="pt-20 pb-10">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="mb-8">
-              <button
-                onClick={() => navigate('/cart')}
-                className="flex items-center gap-2 text-brand hover:text-brand-hover mb-4 cursor-pointer"
-              >
-                <i className="ri-arrow-left-line text-xl"></i>
-                <span className="font-medium">Retour au panier</span>
-              </button>
-              <h1 className="text-3xl font-bold text-gray-800 mb-2">Finaliser la commande</h1>
-              <p className="text-gray-600">Complétez vos informations pour valider votre commande</p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              <div className="lg:col-span-2 space-y-6">
-                <DeliveryOptions formData={formData} errors={errors} onChange={handleInputChange} />
-                <PaymentMethodPicker
-                  enabled={formData.deliveryOption}
-                  methods={paymentMethods}
-                  selected={paymentMethod}
-                  onSelect={setPaymentMethod}
-                />
-              </div>
-
-              <div className="lg:col-span-1">
-                <OrderSummary
-                  items={cart}
-                  subtotal={subtotal}
-                  deliveryFee={deliveryFee}
-                  promo={appliedPromoCode}
-                  total={total}
-                  loading={isLoading}
-                  onConfirm={handlePlaceOrder}
-                  promoBox={
-                    <PromoCodeBox
-                      value={promoCode}
-                      error={promoCodeError}
-                      applied={appliedPromoCode}
-                      onChange={setPromoCode}
-                      onApply={handleApplyPromoCode}
-                      onRemove={handleRemovePromoCode}
-                    />
-                  }
-                />
-              </div>
-            </div>
+        <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_24rem]">
+          <div className="space-y-6">
+            <DeliveryOptions formData={formData} errors={errors} onChange={handleInputChange} pickupAvailable={pickupAvailable} />
+            <PaymentMethodPicker
+              enabled={formData.deliveryOption}
+              methods={paymentMethods}
+              selected={paymentMethod}
+              onSelect={setPaymentMethod}
+            />
           </div>
-        </main>
 
-        <Footer />
-      </div>
+          <OrderSummary
+            items={cart}
+            subtotal={subtotal}
+            deliveryFee={deliveryFee}
+            delivery={formData.deliveryOption}
+            promo={appliedPromoCode}
+            total={total}
+            loading={isLoading}
+            onConfirm={handlePlaceOrder}
+            promoBox={
+              <PromoCodeBox
+                value={promoCode}
+                error={promoCodeError}
+                applied={appliedPromoCode}
+                onChange={setPromoCode}
+                onApply={handleApplyPromoCode}
+                onRemove={handleRemovePromoCode}
+              />
+            }
+          />
+        </div>
+      </main>
+
+      <Footer />
     </>
   );
 }

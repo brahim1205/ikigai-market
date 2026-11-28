@@ -2,11 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem; /* ancres sous l'en-tête collant */
+  }
+
+  body {
+    @apply bg-canvas text-gray-800 antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  h1, h2, h3 {
+    @apply text-ink tracking-tightish;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    @apply bg-brand-200 text-ink;
+  }
+
+  /* Anneau de focus visible au clavier uniquement, contrasté sur fond clair */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid theme('colors.stone.900');
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Conteneur de page commun */
+  .site-container {
+    @apply mx-auto w-full max-w-site px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Défilement horizontal avec accroche (rangées de catégories, carrousels) */
+  .snap-row {
+    @apply flex gap-3 overflow-x-auto pb-2;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .snap-row::-webkit-scrollbar {
+    display: none;
+  }
+  .snap-row > * {
+    scroll-snap-align: start;
+    flex: none;
+  }
+}
+
 @layer utilities {
   .animate-slide-in-right {
     animation: slideInRight 0.3s ease-out;
   }
-  
+
   @keyframes slideInRight {
     from {
       transform: translateX(100%);
@@ -18,10 +74,23 @@
     }
   }
 
+  .animate-slide-in-left {
+    animation: slideInLeft 0.25s ease-out;
+  }
+
+  @keyframes slideInLeft {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
   .animate-fade-in {
     animation: fadeIn 0.5s ease-in;
   }
-  
+
   @keyframes fadeIn {
     from {
       opacity: 0;
@@ -34,7 +103,7 @@
   .animate-scale-in {
     animation: scaleIn 0.3s ease-out;
   }
-  
+
   @keyframes scaleIn {
     from {
       transform: scale(0.9);
@@ -44,5 +113,14 @@
       transform: scale(1);
       opacity: 1;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -4,7 +4,7 @@ export default function Stars({ value, size = 'text-base' }: { value: number; si
       {Array.from({ length: 5 }).map((_, index) => (
         <i
           key={index}
-          className={`${index < value ? 'ri-star-fill text-yellow-400' : 'ri-star-line text-gray-300'} ${size}`}
+          className={`${index < value ? 'ri-star-fill text-amber-400' : 'ri-star-line text-gray-300'} ${size}`}
         ></i>
       ))}
     </div>

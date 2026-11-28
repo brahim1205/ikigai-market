@@ -8,7 +8,7 @@ export default function CatalogMetrics({ products }: { products: Product[] }) {
 
   return (
   <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-    <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+    <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-medium text-gray-600">Total produits</p>
@@ -20,7 +20,7 @@ export default function CatalogMetrics({ products }: { products: Product[] }) {
       </div>
     </div>
 
-    <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+    <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-medium text-gray-600">Produits actifs</p>
@@ -34,7 +34,7 @@ export default function CatalogMetrics({ products }: { products: Product[] }) {
       </div>
     </div>
 
-    <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+    <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-medium text-gray-600">En rupture</p>
@@ -48,7 +48,7 @@ export default function CatalogMetrics({ products }: { products: Product[] }) {
       </div>
     </div>
 
-    <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+    <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-medium text-gray-600">Valeur totale</p>

@@ -93,171 +93,125 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
     }
   };
 
+  const navLink = (item: { path: string; icon: string; label: string }) => (
+    <Link
+      key={item.path}
+      to={item.path}
+      onClick={() => handleNavClick(item.path)}
+      aria-current={isActive(item.path) ? 'page' : undefined}
+      className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
+        isActive(item.path) ? 'bg-gray-100 font-semibold text-gray-900' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+      }`}
+    >
+      <i className={`${item.icon} text-lg ${isActive(item.path) ? 'text-brand' : 'text-gray-400'}`} aria-hidden="true" />
+      {item.label}
+    </Link>
+  );
+
+  const initial = (user?.firstName?.[0] || user?.email?.[0] || 'A').toUpperCase();
+
   return (
-    <div className="h-screen bg-[#F5F5F7] flex">
-      {/* Sidebar */}
-      <aside className={`fixed inset-y-0 left-0 w-64 bg-white text-black flex flex-col transform ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 transition-transform duration-300 ease-in-out z-50`}>
-        {/* Logo */}
-        <div className="flex items-center justify-center p-3 border-b border-gray-200 min-h-[80px]">
-          <Link to="/" className="flex items-center justify-center">
-            <img
-              src="https://static.readdy.ai/image/0df2c23a4109099c63bbdba8a25becb7/0b5aaf28075d7366cb3954e6583de55d.png"
-              alt="IKIGAÏ Market"
-              className="h-16 w-auto object-contain"
-            />
+    <div className="flex min-h-dvh bg-canvas">
+      {/* Menu latéral */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-gray-200 bg-white transition-transform duration-300 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        } lg:translate-x-0`}
+      >
+        <div className="flex h-16 items-center gap-2 px-5">
+          <Link to="/admin" className="flex items-center gap-2">
+            <img src="/logo.png" alt="IKIGAÏ Market" className="h-8 w-auto" />
           </Link>
+          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">Admin</span>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 p-2 overflow-y-auto scrollbar-hide">
-          <style>{`
-            .scrollbar-hide::-webkit-scrollbar {
-              display: none;
-            }
-            .scrollbar-hide {
-              -ms-overflow-style: none;
-              scrollbar-width: none;
-            }
-          `}</style>
-          {/* Main Nav */}
-          <div className="space-y-1">
-            {adminNavItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                onClick={() => handleNavClick(item.path)}
-                className={`
-                  flex items-center gap-3 px-3 py-2 rounded-lg text-sm
-                  transition-colors whitespace-nowrap cursor-pointer
-                  ${isActive(item.path)
-                    ? 'bg-brand text-white font-medium'
-                    : 'text-black hover:bg-gray-100 hover:text-brand'
-                  }
-                `}
-              >
-                <i className={`${item.icon} text-lg`}></i>
-                {item.label}
-              </Link>
-            ))}
-          </div>
-
-          {/* Configuration Section - Items only */}
-          <div className="mt-3">
-            <div className="space-y-1">
-              {adminConfigItems.map((item) => (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  onClick={() => handleNavClick(item.path)}
-                  className={`
-                    flex items-center gap-3 px-3 py-2 rounded-lg text-sm
-                    transition-colors whitespace-nowrap cursor-pointer
-                    ${isActive(item.path)
-                      ? 'bg-brand text-white font-medium'
-                      : 'text-black hover:bg-gray-100 hover:text-brand'
-                    }
-                  `}
-                >
-                  <i className={`${item.icon} text-lg`}></i>
-                  {item.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          {/* Déconnexion */}
-          <div className="mt-auto pt-4 border-t border-gray-200">
-            <button
-              onClick={handleLogout}
-              className="
-                flex items-center gap-3 px-3 py-2 rounded-lg text-sm
-                transition-colors whitespace-nowrap cursor-pointer
-                w-full text-red-600 hover:bg-red-50 hover:text-red-700
-              "
-            >
-              <i className="ri-logout-box-line text-lg"></i>
-              Déconnexion
-            </button>
-          </div>
+        <nav aria-label="Administration" className="flex-1 overflow-y-auto px-3 py-4">
+          <div className="space-y-0.5">{adminNavItems.map(navLink)}</div>
+          <p className="mb-2 mt-6 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Gestion</p>
+          <div className="space-y-0.5">{adminConfigItems.map(navLink)}</div>
         </nav>
 
-        </aside>
+        <div className="space-y-0.5 border-t border-gray-100 p-3">
+          <Link to="/" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900">
+            <i className="ri-store-2-line text-lg text-gray-400" aria-hidden="true" />
+            Voir la boutique
+          </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-gray-600 hover:bg-red-50 hover:text-red-700"
+          >
+            <i className="ri-logout-box-r-line text-lg text-gray-400" aria-hidden="true" />
+            Déconnexion
+          </button>
+        </div>
+      </aside>
 
-      {/* Overlay for mobile */}
-      <div className={`fixed inset-0 bg-black bg-opacity-50 z-40 ${sidebarOpen ? 'block' : 'hidden'} lg:hidden`} onClick={() => setSidebarOpen(false)}></div>
+      {/* Voile mobile */}
+      <div
+        className={`fixed inset-0 z-40 bg-gray-900/40 backdrop-blur-sm lg:hidden ${sidebarOpen ? 'block' : 'hidden'}`}
+        onClick={() => setSidebarOpen(false)}
+        aria-hidden="true"
+      />
 
-      {/* Main Content */}
-      <main className="flex-1 lg:ml-64 flex flex-col min-h-screen">
-        {/* Top Bar */}
-        <header className="bg-white border-b border-gray-200 px-8 py-4 shadow-sm z-10">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => setSidebarOpen(true)}
-                className="lg:hidden w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                aria-label="Menu"
-              >
-                <i className="ri-menu-line text-xl text-gray-600"></i>
-              </button>
-              {title && <h2 className="text-xl font-bold text-gray-800">{title}</h2>}
-            </div>
+      <div className="flex min-w-0 flex-1 flex-col lg:ml-64">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-gray-200 bg-white/90 px-4 backdrop-blur-md sm:px-8">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="grid h-10 w-10 place-items-center rounded-full text-gray-600 hover:bg-gray-100 lg:hidden"
+              aria-label="Ouvrir le menu"
+            >
+              <i className="ri-menu-line text-xl" aria-hidden="true" />
+            </button>
+            {title && <h2 className="text-base font-semibold text-gray-900">{title}</h2>}
+          </div>
 
-            <div className="flex items-center gap-4">
-              <NotificationBell />
-              <Link
-                to="/admin/settings"
-                className="w-10 h-10 flex items-center justify-center bg-brand hover:bg-[#e55a2b] rounded-lg transition-colors cursor-pointer"
-                aria-label="Paramètres"
-              >
-                <i className="ri-settings-line text-xl text-white"></i>
-              </Link>
-              <div className="w-10 h-10 bg-brand rounded-full flex items-center justify-center text-white font-bold cursor-pointer">
-                {user?.email?.[0].toUpperCase() || 'A'}
-              </div>
-            </div>
+          <div className="flex items-center gap-1.5">
+            <NotificationBell />
+            <Link
+              to="/admin/settings"
+              className="grid h-10 w-10 place-items-center rounded-full text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+              aria-label="Paramètres"
+            >
+              <i className="ri-settings-3-line text-xl" aria-hidden="true" />
+            </Link>
+            <span className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-gray-900 text-sm font-bold text-white" title={user?.email || user?.phone || ''}>
+              {initial}
+            </span>
           </div>
         </header>
 
-        {/* Content */}
-        <div className="flex-1 p-8 overflow-y-auto scrollbar-hide">
-          {children}
-        </div>
-      </main>
+        <main id="contenu" className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
+          <div className="mx-auto max-w-7xl">{children}</div>
+        </main>
+      </div>
 
-      {/* Logout Confirmation Modal */}
       {showLogoutConfirm && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 px-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 mx-4">
-            <div className="text-center">
-              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <i className="ri-logout-box-line text-3xl text-red-600"></i>
-              </div>
-              <h3 className="text-xl font-bold text-gray-800 mb-2">Confirmer la déconnexion</h3>
-              <p className="text-gray-600 mb-6">
-                Êtes-vous sûr de vouloir vous déconnecter de votre session administrateur ?
-              </p>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setShowLogoutConfirm(false)}
-                  className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium cursor-pointer"
-                >
-                  Annuler
-                </button>
-                <button
-                  onClick={confirmLogout}
-                  className="flex-1 px-4 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium cursor-pointer"
-                >
-                  Se déconnecter
-                </button>
-              </div>
+        <div className="fixed inset-0 z-50 grid place-items-center bg-gray-900/40 px-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="admin-logout-title">
+          <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-pop">
+            <h3 id="admin-logout-title" className="text-lg font-bold">
+              Se déconnecter ?
+            </h3>
+            <p className="mt-2 text-sm text-gray-600">Vous quitterez l’espace d’administration.</p>
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setShowLogoutConfirm(false)}
+                className="h-11 flex-1 rounded-full bg-white text-sm font-semibold text-gray-900 ring-1 ring-gray-900/15 hover:ring-gray-900/40"
+              >
+                Annuler
+              </button>
+              <button type="button" onClick={confirmLogout} className="h-11 flex-1 rounded-full bg-gray-900 text-sm font-semibold text-white hover:bg-gray-800">
+                Se déconnecter
+              </button>
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 }
 
 export default AdminLayout;
-

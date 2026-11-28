@@ -9,6 +9,8 @@ const LoginPage = lazy(() => import('../pages/login/page'));
 const RegisterPage = lazy(() => import('../pages/register/page'));
 const UnauthorizedPage = lazy(() => import('../pages/unauthorized/page'));
 const ResetPasswordPage = lazy(() => import('../pages/reset-password/page'));
+const UnsubscribePage = lazy(() => import('../pages/unsubscribe/page'));
+const LegalPage = lazy(() => import('../pages/legal/page'));
 const AccountPage = lazy(() => import('../pages/account/page'));
 const CartPage = lazy(() => import('../pages/cart/page'));
 const CheckoutPage = lazy(() => import('../pages/checkout/page'));
@@ -95,6 +97,14 @@ const routes: RouteObject[] = [
   {
     path: '/contact',
     element: <ContactPage />,
+  },
+  {
+    path: '/desinscription',
+    element: <UnsubscribePage />,
+  },
+  {
+    path: '/conditions',
+    element: <LegalPage />,
   },
   {
     path: '/order/:id',

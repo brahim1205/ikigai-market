@@ -1,8 +1,15 @@
 import { useState } from 'react';
-import { formatPricePerUnit } from '../../../lib/intl';
+import { Link } from 'react-router-dom';
+import { Heart, ShoppingBag, Star, Truck, Clock, MapPin } from 'lucide-react';
+import {
+  formatCategoryName,
+  formatPrice,
+  productOriginalPrice,
+  productPrice,
+  type PublicProduct,
+} from '../../../lib/product';
 import type { Product, ProductReview } from '../types';
 import QuantityPicker from './QuantityPicker';
-import RatingSummary from './RatingSummary';
 import VariantChips from './VariantChips';
 
 export interface PurchaseSelection {
@@ -22,7 +29,7 @@ interface PurchasePanelProps {
   onBuyNow: (selection: PurchaseSelection) => void;
 }
 
-/** Bloc d'achat : prix, avis, stock, variantes, quantité et boutons. */
+/** Bloc d'achat : nom, prix, avis, variantes, quantité et boutons. */
 export default function PurchasePanel({
   product,
   reviews,
@@ -37,6 +44,9 @@ export default function PurchasePanel({
   const [size, setSize] = useState('');
   const [weight, setWeight] = useState('');
 
+  const p = product as unknown as PublicProduct;
+  const price = productPrice(p);
+  const original = productOriginalPrice(p);
   const inStock = product.stock > 0;
   const selection: PurchaseSelection = {
     quantity,
@@ -44,128 +54,103 @@ export default function PurchasePanel({
     variant_size: size || undefined,
     variant_weight: weight || undefined,
   };
-  const lineTotal = (product.price * quantity).toLocaleString('fr-FR');
+
+  const reviewCount = reviews.length;
+  const average = reviewCount ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount : 0;
 
   return (
-    <div className="bg-white rounded-lg sm:rounded-xl shadow-md p-4 sm:p-6">
-      <div className="flex items-start justify-between mb-3 sm:mb-4">
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold text-gray-800 mb-1 sm:mb-2">{product.name}</h1>
-          <p className="text-sm sm:text-base text-gray-600">{product.unit}</p>
-        </div>
-        <button
-          onClick={onToggleFavorite}
-          aria-label={inWishlist ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-          aria-pressed={inWishlist}
-          className="w-10 h-10 sm:w-12 sm:h-12 bg-gray-100 rounded-full flex items-center justify-center hover:bg-red-50 transition-colors cursor-pointer flex-shrink-0"
+    <div>
+      {product.category && (
+        <Link
+          to={`/catalog?category=${product.category.id}`}
+          className="text-sm font-medium text-gray-500 hover:text-gray-900"
         >
-          <i className={`${inWishlist ? 'ri-heart-fill text-red-500' : 'ri-heart-line text-gray-700'} text-xl sm:text-2xl`}></i>
+          {formatCategoryName(product.category.name)}
+        </Link>
+      )}
+      <h1 className="mt-1 text-3xl font-bold sm:text-4xl">{product.name}</h1>
+
+      {reviewCount > 0 && (
+        <a href="#avis" className="mt-3 inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900">
+          <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-hidden="true" />
+          <span className="font-semibold text-gray-900">{average.toFixed(1)}</span>
+          <span>· {reviewCount} avis</span>
+        </a>
+      )}
+
+      <div className="mt-6 flex items-baseline gap-3">
+        <p className="text-3xl font-bold text-gray-900">
+          {formatPrice(price)}
+          <span className="ml-1 text-base font-medium text-gray-500">/ {product.unit}</span>
+        </p>
+        {original && <p className="text-lg text-gray-400 line-through">{formatPrice(original)}</p>}
+      </div>
+
+      <p className={`mt-3 inline-flex items-center gap-2 text-sm font-medium ${inStock ? 'text-emerald-700' : 'text-gray-500'}`}>
+        <span className={`h-2 w-2 rounded-full ${inStock ? 'bg-emerald-500' : 'bg-gray-400'}`} aria-hidden="true" />
+        {inStock ? (product.stock <= 5 ? `Plus que ${product.stock} en stock` : 'En stock') : 'Épuisé pour le moment'}
+      </p>
+
+      {product.description && <p className="mt-6 leading-relaxed text-gray-700">{product.description}</p>}
+
+      <div className="mt-8 space-y-5">
+        <VariantChips label="Couleur" options={product.colors ?? []} selected={color} onSelect={setColor} />
+        <VariantChips label="Taille" options={product.sizes ?? []} selected={size} onSelect={setSize} />
+        <VariantChips label="Poids" options={product.weights ?? []} selected={weight} onSelect={setWeight} />
+      </div>
+
+      {stockError && (
+        <p role="alert" className="mt-6 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+          {stockError}
+        </p>
+      )}
+
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        {inStock && <QuantityPicker value={quantity} max={product.stock} onChange={setQuantity} />}
+        <button
+          type="button"
+          onClick={() => onAddToCart(selection)}
+          disabled={!inStock}
+          className="order-last inline-flex h-12 min-w-full flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-brand px-6 sm:order-none sm:min-w-[14rem] text-sm font-semibold text-white transition hover:bg-brand-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
+        >
+          <ShoppingBag className="h-[18px] w-[18px]" aria-hidden="true" />
+          {inStock ? `Ajouter · ${formatPrice(price * quantity)}` : 'Indisponible'}
+        </button>
+        <button
+          type="button"
+          onClick={onToggleFavorite}
+          aria-pressed={inWishlist}
+          aria-label={inWishlist ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+          className="grid h-12 w-12 place-items-center rounded-full bg-white text-gray-700 ring-1 ring-gray-900/15 transition hover:text-brand"
+        >
+          <Heart className={`h-5 w-5 ${inWishlist ? 'fill-brand text-brand' : ''}`} aria-hidden="true" />
         </button>
       </div>
 
-      <div className="border-t border-b border-gray-200 py-3 sm:py-4 mb-4 sm:mb-6">
-        <div className="flex items-baseline gap-2 sm:gap-3 mb-1 sm:mb-2">
-          <span className="text-2xl sm:text-4xl font-bold text-brand">{formatPricePerUnit(product.price, product.unit)}</span>
-          {product.original_price && product.original_price > product.price && (
-            <span className="text-base sm:text-xl text-gray-400 line-through">
-              {formatPricePerUnit(product.original_price, product.unit)}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <RatingSummary reviews={reviews} />
-
-      <div className="mb-4 sm:mb-6">
-        <div className="flex items-center gap-2 mb-3 sm:mb-4">
-          {inStock ? (
-            <>
-              <i className="ri-checkbox-circle-fill text-green-500 text-lg sm:text-xl"></i>
-              <span className="text-green-600 font-medium text-sm sm:text-base">En stock ({product.stock} disponibles)</span>
-            </>
-          ) : (
-            <>
-              <i className="ri-close-circle-fill text-red-500 text-lg sm:text-xl"></i>
-              <span className="text-red-600 font-medium text-sm sm:text-base">Rupture de stock</span>
-            </>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 mb-2 text-sm sm:text-base">
-          <i className="ri-truck-line text-brand text-lg sm:text-xl"></i>
-          <span className="text-gray-700">Livraison disponible</span>
-        </div>
-
-        <div className="flex items-center gap-2 text-sm sm:text-base">
-          <i className="ri-time-line text-brand text-lg sm:text-xl"></i>
-          <span className="text-gray-700">Livraison sous 24-48h</span>
-        </div>
-      </div>
-
-      <div className="mb-4 sm:mb-6">
-        <VariantChips
-          label="Couleur"
-          options={product.colors ?? []}
-          selected={color}
-          onSelect={setColor}
-          activeClass="bg-brand text-white border-brand"
-          hoverClass="hover:border-brand"
-        />
-        <VariantChips
-          label="Taille"
-          options={product.sizes ?? []}
-          selected={size}
-          onSelect={setSize}
-          activeClass="bg-blue-500 text-white border-blue-500"
-          hoverClass="hover:border-blue-500"
-        />
-        <VariantChips
-          label="Poids"
-          options={product.weights ?? []}
-          selected={weight}
-          onSelect={setWeight}
-          activeClass="bg-green-500 text-white border-green-500"
-          hoverClass="hover:border-green-500"
-        />
-      </div>
-
-      {inStock && <QuantityPicker value={quantity} max={product.stock} onChange={setQuantity} />}
-
-      {stockError && (
-        <div role="alert" className="mb-2 p-3 bg-red-50 border border-red-200 rounded-lg">
-          <div className="flex items-center justify-between">
-            <p className="text-red-600 text-sm">{stockError}</p>
-            {stockError.includes('Erreur') && (
-              <button
-                onClick={() => onAddToCart(selection)}
-                className="ml-2 px-3 py-1 bg-red-100 text-red-700 text-sm rounded hover:bg-red-200 transition-colors cursor-pointer"
-              >
-                <i className="ri-refresh-line mr-1"></i>
-                Réessayer
-              </button>
-            )}
-          </div>
-        </div>
+      {inStock && (
+        <button
+          type="button"
+          onClick={() => onBuyNow(selection)}
+          className="mt-3 h-12 w-full rounded-full bg-gray-900 text-sm font-semibold text-white transition hover:bg-gray-800"
+        >
+          Acheter maintenant
+        </button>
       )}
 
-      <button
-        onClick={() => onAddToCart(selection)}
-        disabled={!inStock}
-        className="w-full bg-brand text-white py-3 sm:py-4 rounded-lg hover:bg-brand-hover disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-semibold text-sm sm:text-lg mb-2 sm:mb-3 cursor-pointer whitespace-nowrap"
-      >
-        <i className="ri-shopping-cart-line mr-1 sm:mr-2"></i>
-        <span className="hidden sm:inline">{inStock ? `Ajouter au panier - ${lineTotal} CFA` : 'Rupture de stock'}</span>
-        <span className="sm:hidden">{inStock ? `Ajouter - ${lineTotal} CFA` : 'Rupture de stock'}</span>
-      </button>
-
-      <button
-        onClick={() => onBuyNow(selection)}
-        disabled={!inStock}
-        className="w-full bg-gray-100 text-gray-800 py-3 sm:py-4 rounded-lg hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-semibold cursor-pointer whitespace-nowrap text-sm sm:text-base"
-      >
-        <i className="ri-flashlight-line mr-1 sm:mr-2"></i>
-        Acheter maintenant
-      </button>
+      <ul className="mt-8 divide-y divide-gray-100 rounded-2xl bg-white text-sm ring-1 ring-gray-900/5">
+        <li className="flex items-center gap-3 px-4 py-3.5">
+          <Truck className="h-5 w-5 text-gray-400" aria-hidden="true" />
+          Livraison à domicile à Dakar et environs
+        </li>
+        <li className="flex items-center gap-3 px-4 py-3.5">
+          <Clock className="h-5 w-5 text-gray-400" aria-hidden="true" />
+          Livré sous 24 à 48 h
+        </li>
+        <li className="flex items-center gap-3 px-4 py-3.5">
+          <MapPin className="h-5 w-5 text-gray-400" aria-hidden="true" />
+          Retrait possible à Guédiawaye, Cité Serigne Saliou
+        </li>
+      </ul>
     </div>
   );
 }

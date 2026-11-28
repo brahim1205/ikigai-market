@@ -29,7 +29,7 @@ export default function ProductList({
   onResetFilters,
 }: ProductListProps) {
   return (
-  <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+  <div className="bg-white rounded-2xl overflow-hidden ring-1 ring-gray-900/5">
     {loading ? (
       <div className="p-8">
         <div className="animate-pulse space-y-4">
@@ -48,11 +48,11 @@ export default function ProductList({
     ) : products.length === 0 ? (
       <div className="p-12 text-center">
         <i className="ri-shopping-bag-line text-6xl text-gray-300 mb-4"></i>
-        <h3 className="text-xl font-bold text-gray-800 mb-2">Aucun produit trouvé</h3>
+        <h3 className="text-xl font-bold text-gray-900 mb-2">Aucun produit trouvé</h3>
         <p className="text-gray-600 mb-6">Aucun produit ne correspond à vos critères de recherche.</p>
         <button
           onClick={onResetFilters}
-          className="px-6 py-3 bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors font-semibold cursor-pointer whitespace-nowrap"
+          className="px-6 py-3 bg-brand text-white rounded-full hover:bg-brand-hover transition-colors font-semibold cursor-pointer whitespace-nowrap"
         >
           Réinitialiser les filtres
         </button>
@@ -76,7 +76,7 @@ export default function ProductList({
                 className="w-12 h-12 object-cover rounded"
               />
               <div>
-                <div className="text-sm font-medium text-gray-800">{item.name}</div>
+                <div className="text-sm font-medium text-gray-900">{item.name}</div>
                 <div className="text-xs text-gray-500">{item.description?.slice(0, 50)}...</div>
               </div>
             </div>
@@ -86,7 +86,7 @@ export default function ProductList({
           )},
           { key: 'price', header: 'Prix', render: (_: any, item: any) => (
             <div>
-              <div className="text-sm font-semibold text-gray-800">{(Number.parseFloat(item.price) || 0).toFixed(0)} FCFA</div>
+              <div className="text-sm font-semibold text-gray-900">{(Number.parseFloat(item.price) || 0).toFixed(0)} FCFA</div>
               {item.discount && (
                 <div className="text-xs text-green-600">-{Number.parseFloat(item.discount) || 0}%</div>
               )}
@@ -118,6 +118,7 @@ export default function ProductList({
                 onClick={() => onEdit(item)}
                 className="w-8 h-8 flex items-center justify-center hover:bg-blue-100 text-blue-600 rounded transition-colors cursor-pointer"
                 title="Modifier le produit"
+                aria-label="Modifier le produit"
               >
                 <i className="ri-edit-line"></i>
               </button>
@@ -126,6 +127,7 @@ export default function ProductList({
                 disabled={item.stock === 0}
                 className="w-8 h-8 flex items-center justify-center hover:bg-red-100 text-red-600 rounded transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 title="Marquer en rupture de stock"
+                aria-label="Marquer en rupture de stock"
               >
                 <i className="ri-alert-line"></i>
               </button>
@@ -157,7 +159,7 @@ export default function ProductList({
                 />
               </div>
               <div className="p-4">
-                <h4 className="font-semibold text-gray-800 mb-1">{product.name}</h4>
+                <h4 className="font-semibold text-gray-900 mb-1">{product.name}</h4>
                 <p className="text-lg font-bold text-brand mb-2">{(Number.parseFloat(product.price.toString()) || 0).toFixed(0)} FCFA</p>
                 <div className="flex items-center justify-between text-sm mb-3">
                   <span className={`${product.is_active ? 'text-green-600' : 'text-red-600'} font-medium`}>

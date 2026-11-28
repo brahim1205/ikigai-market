@@ -49,7 +49,6 @@ const getSingletonEventSource = (onMessage?: (notification: NotificationData) =>
   
   // Don't create EventSource without token
   if (!token) {
-    console.log('[Notifications] Pas de token, impossible de se connecter au stream SSE');
     return null;
   }
   
@@ -95,18 +94,42 @@ const getSingletonEventSource = (onMessage?: (notification: NotificationData) =>
     }
   };
 
-  es.onerror = (error) => {
-    console.error('[Notifications] Erreur SSE:', error);
+  es.onerror = () => {
     sharedIsConnected = false;
     notifySubscribers();
-    // Ne pas tenter de reconnecter automatiquement - le composant gérera la reconnexion
+    // Connexion perdue (réseau, redéploiement de l'API, session expirée) : on referme et
+    // on se reconnecte avec un délai croissant, tant qu'une page admin est ouverte.
+    es.close();
+    if (sharedEventSource === es) sharedEventSource = null;
+    scheduleReconnect();
   };
+  es.addEventListener('open', () => {
+    reconnectDelay = 2000;
+    // Récupérer les notifications arrivées pendant la coupure
+    window.dispatchEvent(new Event('notifications-reconnected'));
+  });
 
   sharedEventSource = es;
   return es;
 };
 
+let reconnectTimer: number | null = null;
+let reconnectDelay = 2000;
+
+const scheduleReconnect = () => {
+  if (reconnectTimer !== null || subscriberCount === 0) return;
+  reconnectTimer = window.setTimeout(() => {
+    reconnectTimer = null;
+    if (subscriberCount > 0 && !sharedEventSource) getSingletonEventSource();
+  }, reconnectDelay);
+  reconnectDelay = Math.min(reconnectDelay * 2, 60000);
+};
+
 const closeSingletonConnection = () => {
+  if (reconnectTimer !== null) {
+    window.clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
   if (sharedEventSource) {
     sharedEventSource.close();
     sharedEventSource = null;
@@ -115,8 +138,28 @@ const closeSingletonConnection = () => {
   }
 };
 
+const SOUND_KEY = 'ikigai-admin-notification-sound';
+
+/** Préférence « son des notifications », propre à cet appareil (activée par défaut). */
+export const isSoundEnabled = (): boolean => {
+  try {
+    return localStorage.getItem(SOUND_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+};
+
+export const setSoundEnabled = (enabled: boolean) => {
+  try {
+    localStorage.setItem(SOUND_KEY, enabled ? 'on' : 'off');
+  } catch {
+    /* stockage indisponible */
+  }
+};
+
 // Fonction utilitaire pour jouer un son de notification
 const playNotificationSound = () => {
+  if (!isSoundEnabled()) return;
   try {
     const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
     const oscillator = audioContext.createOscillator();
@@ -196,6 +239,8 @@ export const useNotifications = () => {
     };
 
     window.addEventListener('notifications-updated', handleUpdate as EventListener);
+    const handleReconnected = () => loadNotifications();
+    window.addEventListener('notifications-reconnected', handleReconnected);
 
     // Se connecter au singleton si pas déjà fait
     if (token && !sharedEventSource) {
@@ -211,6 +256,7 @@ export const useNotifications = () => {
     return () => {
       subscriberCount--;
       window.removeEventListener('notifications-updated', handleUpdate as EventListener);
+      window.removeEventListener('notifications-reconnected', handleReconnected);
       
       // Ne fermer la connexion que si c'était le dernier subscriber
       if (subscriberCount === 0) {

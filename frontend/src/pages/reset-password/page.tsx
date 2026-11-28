@@ -1,276 +1,123 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
-import logo from '../../assets/images/logo.png';
+import AuthLayout from '../../components/AuthLayout';
+import { ActionButton, Field, FormAlert, PasswordInput, TextInput } from '../../components/ui/Form';
 
 export default function ResetPasswordPage() {
+  const navigate = useNavigate();
   const { forgotPassword, resetPassword, loading } = useAuthStore();
   const [phone, setPhone] = useState('');
-  const [verificationCode, setVerificationCode] = useState('');
+  const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [step, setStep] = useState<'request' | 'verify'>('request');
-  const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState('');
 
-  const handleRequestCode = async (e: React.FormEvent) => {
+  const requestCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-
     try {
       const { error: requestError } = await forgotPassword(phone);
-
       if (requestError) throw requestError;
-
       setStep('verify');
-      setIsSubmitted(true);
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de l\'envoi du code');
+      setError(err.message || 'Le code n’a pas pu être envoyé. Réessayez.');
     }
   };
 
-  const handleResetPassword = async (e: React.FormEvent) => {
+  const submitNewPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-
     if (newPassword !== confirmPassword) {
-      setError('Les mots de passe ne correspondent pas');
+      setError('Les deux mots de passe ne correspondent pas.');
       return;
     }
-
     if (newPassword.length < 8) {
-      setError('Le mot de passe doit contenir au moins 8 caractères');
+      setError('Le mot de passe doit contenir au moins 8 caractères.');
       return;
     }
-
     try {
-      const { error: resetError } = await resetPassword(phone, verificationCode, newPassword);
-
+      const { error: resetError } = await resetPassword(phone, code, newPassword);
       if (resetError) throw resetError;
-
-      // Redirect to login with success message
-      window.location.href = '/login?reset=success';
+      navigate('/login?reset=success');
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la réinitialisation du mot de passe');
+      setError(err.message || 'Le mot de passe n’a pas pu être modifié. Réessayez.');
     }
   };
 
-  const handleResend = async () => {
+  const restart = () => {
     setStep('request');
-    setIsSubmitted(false);
-    setVerificationCode('');
+    setCode('');
     setNewPassword('');
     setConfirmPassword('');
     setError('');
   };
 
+  const backToLogin = (
+    <Link to="/login" className="font-semibold text-gray-900 underline-offset-4 hover:underline">
+      Retour à la connexion
+    </Link>
+  );
+
+  if (step === 'request') {
+    return (
+      <AuthLayout title="Mot de passe oublié" subtitle="Nous envoyons un code à 6 chiffres par SMS au numéro de votre compte (et par email si vous en avez un)." footer={backToLogin}>
+        <form onSubmit={requestCode} className="space-y-5">
+          {error && <FormAlert>{error}</FormAlert>}
+          <Field label="Téléphone du compte">
+            {(ids) => (
+              <TextInput {...ids} type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="77 123 45 67" required disabled={loading} />
+            )}
+          </Field>
+          <ActionButton type="submit" loading={loading} loadingLabel="Envoi…">
+            Recevoir le code
+          </ActionButton>
+        </form>
+      </AuthLayout>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-orange-50 flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md">
-        {/* Logo Section */}
-        <div className="text-center mb-10">
-          <Link to="/" className="inline-block">
-            <img
-              src={logo}
-              alt="IKIGAÏ Market"
-              className="h-24 w-auto mx-auto mb-4 hover:scale-105 transition-transform duration-300"
+    <AuthLayout title="Nouveau mot de passe" subtitle={`Saisissez le code reçu par SMS au ${phone}. Il est valable 10 minutes.`} footer={backToLogin}>
+      <form onSubmit={submitNewPassword} className="space-y-5">
+        {error && <FormAlert>{error}</FormAlert>}
+        <Field label="Code de vérification">
+          {(ids) => (
+            <TextInput
+              {...ids}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="123456"
+              maxLength={6}
+              required
+              disabled={loading}
+              className="text-center text-xl tracking-[0.5em]"
             />
-          </Link>
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">
-            {step === 'request' ? 'Mot de passe oublié ?' : 'Vérification'}
-          </h1>
-          <p className="text-gray-600">
-            {step === 'request' 
-              ? 'Pas de souci, nous allons vous aider' 
-              : 'Entrez le code envoyé à votre téléphone'}
-          </p>
-        </div>
-
-        {/* Form Card */}
-        <div className="bg-white rounded-2xl shadow-xl p-8">
-          {!isSubmitted || step === 'verify' ? (
-            <>
-              {step === 'request' ? (
-                <form onSubmit={handleRequestCode} className="space-y-6">
-                  {error && (
-                    <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-                      <p className="text-sm text-red-600">{error}</p>
-                    </div>
-                  )}
-
-                  {/* Phone */}
-                  <div>
-                    <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
-                      Numéro de téléphone
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <i className="ri-phone-line text-gray-400"></i>
-                      </div>
-                      <input
-                        type="tel"
-                        id="phone"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent transition-all"
-                        placeholder="+221 XX XXX XX XX"
-                        required
-                        disabled={loading}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Submit Button */}
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full bg-brand text-white py-3 rounded-lg font-semibold hover:bg-brand-hover transition-colors shadow-lg hover:shadow-xl whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {loading ? (
-                      <span className="flex items-center justify-center gap-2">
-                        <i className="ri-loader-4-line animate-spin"></i>
-                        Envoi...
-                      </span>
-                    ) : (
-                      'Envoyer le code de vérification'
-                    )}
-                  </button>
-                </form>
-              ) : (
-                <form onSubmit={handleResetPassword} className="space-y-6">
-                  {error && (
-                    <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-                      <p className="text-sm text-red-600">{error}</p>
-                    </div>
-                  )}
-
-                  {/* Verification Code */}
-                  <div>
-                    <label htmlFor="verificationCode" className="block text-sm font-medium text-gray-700 mb-2">
-                      Code de vérification (6 chiffres)
-                    </label>
-                    <input
-                      type="text"
-                      id="verificationCode"
-                      value={verificationCode}
-                      onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      className="block w-full px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent transition-all text-center text-2xl tracking-widest"
-                      placeholder="123456"
-                      maxLength={6}
-                      required
-                      disabled={loading}
-                    />
-                  </div>
-
-                  {/* New Password */}
-                  <div>
-                    <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700 mb-2">
-                      Nouveau mot de passe
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <i className="ri-lock-line text-gray-400"></i>
-                      </div>
-                      <input
-                        type="password"
-                        id="newPassword"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent transition-all"
-                        placeholder="Nouveau mot de passe"
-                        required
-                        disabled={loading}
-                      />
-                    </div>
-                    <p className="text-xs text-gray-500 mt-1">
-                      Minimum 8 caractères, avec majuscule, minuscule, chiffre et caractère spécial
-                    </p>
-                  </div>
-
-                  {/* Confirm Password */}
-                  <div>
-                    <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
-                      Confirmer le mot de passe
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <i className="ri-lock-line text-gray-400"></i>
-                      </div>
-                      <input
-                        type="password"
-                        id="confirmPassword"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent transition-all"
-                        placeholder="Confirmer le mot de passe"
-                        required
-                        disabled={loading}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Submit Button */}
-                  <button
-                    type="submit"
-                    disabled={loading || verificationCode.length !== 6}
-                    className="w-full bg-brand text-white py-3 rounded-lg font-semibold hover:bg-brand-hover transition-colors shadow-lg hover:shadow-xl whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {loading ? (
-                      <span className="flex items-center justify-center gap-2">
-                        <i className="ri-loader-4-line animate-spin"></i>
-                        Réinitialisation...
-                      </span>
-                    ) : (
-                      'Réinitialiser le mot de passe'
-                    )}
-                  </button>
-
-                  {/* Back to request new code */}
-                  <button
-                    type="button"
-                    onClick={handleResend}
-                    className="w-full text-brand hover:text-brand-hover font-medium text-sm"
-                  >
-                    Renvoyer le code
-                  </button>
-                </form>
-              )}
-            </>
-          ) : (
-            <div className="text-center py-6">
-              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <i className="ri-mail-check-line text-3xl text-green-600"></i>
-              </div>
-              <h3 className="text-xl font-bold text-gray-800 mb-2">Code envoyé !</h3>
-              <p className="text-gray-600 mb-6">
-                Nous avons envoyé un code de vérification au <strong>{phone}</strong>
-              </p>
-              <button
-                onClick={handleResend}
-                className="text-brand hover:text-brand-hover font-medium text-sm cursor-pointer"
-              >
-                Renvoyer le code
-              </button>
-            </div>
           )}
-
-          {/* Back to Login */}
-          <div className="mt-6 text-center">
-            <Link to="/login" className="text-sm text-gray-600 hover:text-brand flex items-center justify-center gap-2">
-              <i className="ri-arrow-left-line"></i>
-              Retour à la connexion
-            </Link>
-          </div>
-        </div>
-
-        {/* Back to Home */}
-        <div className="text-center mt-6">
-          <Link to="/" className="text-sm text-gray-600 hover:text-brand flex items-center justify-center gap-2">
-            <i className="ri-home-line"></i>
-            Retour à l'accueil
-          </Link>
-        </div>
-      </div>
-    </div>
+        </Field>
+        <Field label="Nouveau mot de passe" hint="8 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial.">
+          {(ids) => <PasswordInput {...ids} autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required disabled={loading} />}
+        </Field>
+        <Field label="Confirmer le mot de passe">
+          {(ids) => <PasswordInput {...ids} autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required disabled={loading} />}
+        </Field>
+        <ActionButton type="submit" loading={loading} loadingLabel="Enregistrement…" disabled={code.length !== 6}>
+          Changer le mot de passe
+        </ActionButton>
+        <button type="button" onClick={restart} className="w-full text-sm font-medium text-gray-600 hover:text-gray-900">
+          Je n’ai rien reçu : renvoyer un code
+        </button>
+        <p className="text-center text-xs text-gray-500">
+          Toujours rien ? Contactez-nous au{' '}
+          <a href="tel:+221787152818" className="font-medium text-gray-900 underline-offset-2 hover:underline">
+            78 715 28 18
+          </a>
+          .
+        </p>
+      </form>
+    </AuthLayout>
   );
 }

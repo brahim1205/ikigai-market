@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { MessageCircleMore, Quote, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
+import SectionHeader from '../../../components/ui/SectionHeader';
+import { sizedImage } from '../../../lib/product';
 import { API_CONFIG } from '../../../lib/apiConfig';
 
 interface CustomerReview {
@@ -33,27 +35,7 @@ interface ReviewsApiResponse {
 }
 
 function ReviewSkeleton() {
-  return (
-    <article className="bg-white rounded-2xl shadow-md p-5 sm:p-6 border border-gray-100 animate-pulse">
-      <div className="flex items-center gap-1 mb-4">
-        {Array.from({ length: 5 }).map((_, index) => (
-          <div key={index} className="w-4 h-4 rounded-full bg-gray-200" />
-        ))}
-      </div>
-      <div className="space-y-2 mb-5">
-        <div className="h-4 bg-gray-200 rounded w-full" />
-        <div className="h-4 bg-gray-200 rounded w-11/12" />
-        <div className="h-4 bg-gray-200 rounded w-4/5" />
-      </div>
-      <div className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-full bg-gray-200" />
-        <div className="space-y-2">
-          <div className="h-4 bg-gray-200 rounded w-28" />
-          <div className="h-3 bg-gray-200 rounded w-20" />
-        </div>
-      </div>
-    </article>
-  );
+  return <div className="h-52 animate-pulse rounded-3xl bg-gray-100" aria-hidden="true" />;
 }
 
 export default function CustomerReviews() {
@@ -118,83 +100,49 @@ export default function CustomerReviews() {
   }
 
   return (
-    <section className="mb-8 sm:mb-12">
-      <div className="flex items-center justify-between mb-6 sm:mb-8">
-        <div>
-          <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-800 mb-1 sm:mb-2 flex items-center gap-2">
-            <MessageCircleMore className="w-6 h-6 text-orange-500" />
-            Avis des clients
-          </h2>
-          <p className="text-xs sm:text-sm text-gray-600">
-            Une sélection dynamique basée sur les produits les mieux notés par nos clients
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
+    <section aria-labelledby="reviews-title" className="mt-12 sm:mt-16">
+      <SectionHeader id="reviews-title" title="Ils nous font confiance" subtitle="Avis publiés par nos clients." />
+      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {loading
-          ? Array.from({ length: 3 }).map((_, index) => <ReviewSkeleton key={index} />)
+          ? Array.from({ length: 3 }).map((_, index) => (
+              <li key={index}>
+                <ReviewSkeleton />
+              </li>
+            ))
           : reviews.map((review) => (
-              <article
-                key={review.id}
-                className="relative bg-white rounded-2xl shadow-md hover:shadow-xl transition-shadow duration-300 p-5 sm:p-6 border border-gray-100"
-              >
-                <div className="absolute top-4 right-4 text-orange-100">
-                  <Quote className="w-10 h-10" />
-                </div>
-
-                <div className="flex items-center gap-1 mb-4">
-                  {Array.from({ length: 5 }).map((_, index) => (
-                    <Star
-                      key={index}
-                      className={`w-4 h-4 ${
-                        index < review.rating
-                          ? 'text-yellow-500 fill-yellow-500'
-                          : 'text-gray-200'
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                <p className="text-sm sm:text-base text-gray-600 leading-7 mb-5 pr-6">
-                  "{review.comment}"
-                </p>
-
-                {review.title ? (
-                  <p className="text-xs sm:text-sm font-medium text-orange-600 mb-4">
-                    {review.title}
-                  </p>
-                ) : null}
-
-                <div className="flex items-center gap-3">
-                  {review.image ? (
-                    <img
-                      src={review.image}
-                      alt={review.name}
-                      className="w-11 h-11 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-11 h-11 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center font-bold">
-                      {review.name
-                        .split(' ')
-                        .map((part) => part[0])
-                        .join('')
-                        .slice(0, 2)}
-                    </div>
-                  )}
-                  <div>
-                    <p className="text-sm sm:text-base font-semibold text-gray-800">
-                      {review.name}
-                    </p>
-                    <p className="text-xs sm:text-sm text-gray-500">
-                      {review.role}
-                      {review.verified ? ' • Achat vérifié' : ''}
-                    </p>
+              <li key={review.id}>
+                <figure className="flex h-full flex-col rounded-3xl bg-white p-6 ring-1 ring-gray-900/5">
+                  <div className="flex gap-0.5" aria-label={`${review.rating} sur 5`}>
+                    {Array.from({ length: 5 }).map((_, index) => (
+                      <Star
+                        key={index}
+                        aria-hidden="true"
+                        className={`h-4 w-4 ${index < review.rating ? 'fill-amber-400 text-amber-400' : 'text-gray-200'}`}
+                      />
+                    ))}
                   </div>
-                </div>
-              </article>
+                  {review.title && <p className="mt-4 font-semibold text-gray-900">{review.title}</p>}
+                  <blockquote className="mt-2 flex-1 text-[15px] leading-relaxed text-gray-700">« {review.comment} »</blockquote>
+                  <figcaption className="mt-5 flex items-center gap-3 border-t border-gray-100 pt-4">
+                    {review.image ? (
+                      <img src={sizedImage(review.image, 96)} alt="" className="h-10 w-10 rounded-full object-cover" />
+                    ) : (
+                      <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-50 text-sm font-bold text-brand-700">
+                        {review.name.split(' ').map((part) => part[0]).join('').slice(0, 2)}
+                      </span>
+                    )}
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-gray-900">{review.name}</span>
+                      <span className="block truncate text-xs text-gray-500">
+                        {review.role}
+                        {review.verified ? ' · Achat vérifié' : ''}
+                      </span>
+                    </span>
+                  </figcaption>
+                </figure>
+              </li>
             ))}
-      </div>
+      </ul>
     </section>
   );
 }

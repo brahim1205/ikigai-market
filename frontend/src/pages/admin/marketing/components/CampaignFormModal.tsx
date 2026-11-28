@@ -46,7 +46,7 @@ export default function CampaignFormModal({
               type="text"
               value={values.name}
               onChange={(e) => onChange({ name: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-3 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
               placeholder="Ex: Promotion Printemps 2024"
             />
           </div>
@@ -60,7 +60,7 @@ export default function CampaignFormModal({
               <select
                 value={values.type}
                 onChange={(e) => onChange({ type: e.target.value as Campaign['type'] })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
               >
                 <option value="email">Email</option>
                 <option value="sms">SMS</option>
@@ -76,7 +76,7 @@ export default function CampaignFormModal({
               <select
                 value={values.status}
                 onChange={(e) => onChange({ status: e.target.value as Campaign['status'] })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
               >
                 <option value="draft">Brouillon</option>
                 <option value="scheduled">Programmée</option>
@@ -92,7 +92,7 @@ export default function CampaignFormModal({
               <select
                 value={values.target_audience}
                 onChange={(e) => onChange({ target_audience: e.target.value as Campaign['target_audience'] })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
               >
                 <option value="all">Tous les clients</option>
                 <option value="active">Clients actifs</option>
@@ -114,7 +114,7 @@ export default function CampaignFormModal({
                   type="text"
                   value={values.subject ?? ''}
                   onChange={(e) => onChange({ subject: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
                   placeholder="Ex: Promo flash sur les fruits de mer"
                 />
               </div>
@@ -129,7 +129,7 @@ export default function CampaignFormModal({
                     onPromoChange({ description: e.target.value })
                   }
                   rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
                   placeholder="Texte affiché dans la bande promo..."
                 />
               </div>
@@ -142,7 +142,7 @@ export default function CampaignFormModal({
                   onChange={(e) =>
                     onPromoChange({ oldPrice: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  className="w-full px-3 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
                   placeholder="12 000 CFA"
                 />
               </div>
@@ -154,7 +154,7 @@ export default function CampaignFormModal({
                   onChange={(e) =>
                     onPromoChange({ newPrice: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  className="w-full px-3 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
                   placeholder="9 000 CFA"
                 />
               </div>
@@ -167,7 +167,7 @@ export default function CampaignFormModal({
                   onChange={(e) =>
                     onPromoChange({ discount: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  className="w-full px-3 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
                   placeholder="-25%"
                 />
               </div>
@@ -179,7 +179,7 @@ export default function CampaignFormModal({
                   onChange={(e) =>
                     onPromoChange({ code: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  className="w-full px-3 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
                   placeholder="IKIGAI25"
                 />
               </div>
@@ -192,7 +192,7 @@ export default function CampaignFormModal({
                   onChange={(e) =>
                     onPromoChange({ ctaLabel: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  className="w-full px-3 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
                   placeholder="Voir l’offre"
                 />
               </div>
@@ -203,7 +203,7 @@ export default function CampaignFormModal({
                   type="text"
                   value={values.link_url ?? ''}
                   onChange={(e) => onChange({ link_url: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  className="w-full px-3 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
                   placeholder="/promotions"
                 />
               </div>
@@ -214,7 +214,7 @@ export default function CampaignFormModal({
                   type="datetime-local"
                   value={values.scheduled_at ?? ''}
                   onChange={(e) => onChange({ scheduled_at: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  className="w-full px-3 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
                 />
               </div>
             </div>
@@ -227,7 +227,7 @@ export default function CampaignFormModal({
                 type="text"
                 value={values.subject ?? ''}
                 onChange={(e) => onChange({ subject: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
                 placeholder={values.type === 'email' ? 'Sujet de l\'email' : 'Texte du SMS'}
               />
             </div>
@@ -242,7 +242,7 @@ export default function CampaignFormModal({
                 value={values.content ?? ''}
                 onChange={(e) => onChange({ content: e.target.value })}
                 rows={4}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
                 placeholder="Contenu de l'email..."
               />
             </div>
@@ -252,13 +252,13 @@ export default function CampaignFormModal({
         <div className="flex space-x-3 mt-6">
           <button
             onClick={onClose}
-            className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+            className="flex-1 px-4 py-2 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
           >
             Annuler
           </button>
           <button
             onClick={onSubmit}
-            className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="flex-1 px-4 py-2 bg-gray-900 text-white rounded-full hover:bg-gray-800 transition-colors"
           >
             {isEdit ? 'Modifier' : 'Créer'}
           </button>

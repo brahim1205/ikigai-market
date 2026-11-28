@@ -10,7 +10,7 @@ interface ReviewFormProps {
 
 const EMPTY_REVIEW = { rating: 5, title: '', comment: '' };
 const fieldClass =
-  'w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand';
+  'w-full rounded-xl border-0 bg-white px-4 py-3 text-sm text-gray-900 ring-1 ring-gray-900/15 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900';
 
 export default function ReviewForm({ productId, isLoggedIn, onPublished }: ReviewFormProps) {
   const [form, setForm] = useState(EMPTY_REVIEW);
@@ -60,11 +60,11 @@ export default function ReviewForm({ productId, isLoggedIn, onPublished }: Revie
   return (
     <div>
       <div className="mb-6">
-        <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-2">Donnez votre avis</h2>
-        <p className="text-gray-600 text-sm sm:text-base">Partagez votre expérience après votre achat.</p>
+        <h2 className="text-xl font-bold sm:text-2xl mb-1">Donnez votre avis</h2>
+        <p className="text-sm text-gray-500">Partagez votre expérience après votre achat.</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-gray-50 border border-gray-100 rounded-2xl p-5 sm:p-6 space-y-5">
+      <form onSubmit={handleSubmit} className="bg-white ring-1 ring-gray-900/5 rounded-2xl p-5 sm:p-6 space-y-5">
         <div>
           <span className="block text-sm font-medium text-gray-700 mb-2">Votre note</span>
           <div className="flex items-center gap-2" role="radiogroup" aria-label="Votre note">
@@ -78,7 +78,7 @@ export default function ReviewForm({ productId, isLoggedIn, onPublished }: Revie
                 onClick={() => setForm((prev) => ({ ...prev, rating: value }))}
                 className="cursor-pointer"
               >
-                <i className={`${value <= form.rating ? 'ri-star-fill text-yellow-400' : 'ri-star-line text-gray-300'} text-2xl`}></i>
+                <i className={`${value <= form.rating ? 'ri-star-fill text-amber-400' : 'ri-star-line text-gray-300'} text-2xl`}></i>
               </button>
             ))}
           </div>
@@ -125,7 +125,7 @@ export default function ReviewForm({ productId, isLoggedIn, onPublished }: Revie
         <button
           type="submit"
           disabled={submitting}
-          className="w-full bg-brand text-white py-3 rounded-xl hover:bg-brand-hover transition-colors font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
+          className="h-12 w-full bg-gray-900 text-white rounded-full hover:bg-gray-800 transition-colors font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {submitting ? 'Publication en cours...' : 'Publier mon avis'}
         </button>

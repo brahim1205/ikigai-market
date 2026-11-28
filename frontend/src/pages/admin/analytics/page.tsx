@@ -120,7 +120,7 @@ export default function AdminAnalyticsPage() {
 
   if (authLoading || loading || analyticsLoading) {
     return (
-      <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="text-center">
           <i className="ri-loader-4-line text-4xl text-brand animate-spin"></i>
           <p className="mt-4 text-gray-600 text-sm">Chargement des analyses...</p>
@@ -137,29 +137,24 @@ export default function AdminAnalyticsPage() {
   return (
     <div className="space-y-8">
       {/* Section de bienvenue */}
-      <div className="bg-gradient-to-r from-brand to-brand-hover rounded-xl p-8 text-white shadow-lg">
+      <div className="pb-2">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Analyses</h1>
-            <p className="text-orange-100 text-lg">Suivez les performances de votre boutique en ligne</p>
-          </div>
-          <div className="hidden md:block">
-            <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center">
-              <i className="ri-bar-chart-line text-4xl text-white"></i>
-            </div>
+            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Analyses</h1>
+            <p className="mt-1 text-gray-500">Suivez les performances de votre boutique en ligne</p>
           </div>
         </div>
       </div>
 
       {/* Filtres de période */}
-      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+      <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <span className="text-sm text-gray-600">Période d'analyse :</span>
             <select
               value={timeRange}
               onChange={(e) => setTimeRange(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand focus:border-transparent cursor-pointer bg-white"
+              className="px-4 py-2 rounded-xl text-sm cursor-pointer bg-white border-0 ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
             >
               <option value="7d">7 derniers jours</option>
               <option value="30d">30 derniers jours</option>
@@ -177,11 +172,11 @@ export default function AdminAnalyticsPage() {
 
       {/* Métriques principales */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <span className="text-sm font-medium text-gray-600 uppercase tracking-wide">Chiffre d'affaires</span>
-              <div className="text-3xl font-bold text-gray-800 mt-1">{analyticsData?.totalRevenue?.toLocaleString() || 0} FCFA</div>
+              <span className="text-sm font-medium text-gray-600">Chiffre d'affaires</span>
+              <div className="text-3xl font-bold text-gray-900 mt-1">{analyticsData?.totalRevenue?.toLocaleString() || 0} FCFA</div>
             </div>
             <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
               <i className="ri-money-euro-circle-line text-xl text-green-600"></i>
@@ -189,11 +184,11 @@ export default function AdminAnalyticsPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <span className="text-sm font-medium text-gray-600 uppercase tracking-wide">Total commandes</span>
-              <div className="text-3xl font-bold text-gray-800 mt-1">{analyticsData?.totalOrders || 0}</div>
+              <span className="text-sm font-medium text-gray-600">Total commandes</span>
+              <div className="text-3xl font-bold text-gray-900 mt-1">{analyticsData?.totalOrders || 0}</div>
             </div>
             <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
               <i className="ri-shopping-bag-line text-xl text-brand"></i>
@@ -201,11 +196,11 @@ export default function AdminAnalyticsPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <span className="text-sm font-medium text-gray-600 uppercase tracking-wide">Clients actifs</span>
-              <div className="text-3xl font-bold text-gray-800 mt-1">{analyticsData?.totalCustomers || 0}</div>
+              <span className="text-sm font-medium text-gray-600">Clients actifs</span>
+              <div className="text-3xl font-bold text-gray-900 mt-1">{analyticsData?.totalCustomers || 0}</div>
             </div>
             <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
               <i className="ri-user-line text-xl text-blue-600"></i>
@@ -213,11 +208,11 @@ export default function AdminAnalyticsPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <span className="text-sm font-medium text-gray-600 uppercase tracking-wide">Panier moyen</span>
-              <div className="text-3xl font-bold text-gray-800 mt-1">{analyticsData?.averageOrderValue?.toLocaleString() || 0} FCFA</div>
+              <span className="text-sm font-medium text-gray-600">Panier moyen</span>
+              <div className="text-3xl font-bold text-gray-900 mt-1">{analyticsData?.averageOrderValue?.toLocaleString() || 0} FCFA</div>
             </div>
             <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
               <i className="ri-shopping-cart-line text-xl text-purple-600"></i>
@@ -229,13 +224,13 @@ export default function AdminAnalyticsPage() {
       {/* Graphiques principaux */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Évolution des ventes */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
               <i className="ri-line-chart-line text-xl text-brand"></i>
             </div>
             <div>
-              <h3 className="text-lg font-bold text-gray-800">Évolution des ventes</h3>
+              <h3 className="text-lg font-bold text-gray-900">Évolution des ventes</h3>
               <p className="text-sm text-gray-600">Chiffre d'affaires des 7 derniers jours</p>
             </div>
           </div>
@@ -276,13 +271,13 @@ export default function AdminAnalyticsPage() {
         </div>
 
         {/* Répartition par catégorie */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
               <i className="ri-pie-chart-line text-xl text-blue-600"></i>
             </div>
             <div>
-              <h3 className="text-lg font-bold text-gray-800">Ventes par catégorie</h3>
+              <h3 className="text-lg font-bold text-gray-900">Ventes par catégorie</h3>
               <p className="text-sm text-gray-600">Répartition des revenus</p>
             </div>
           </div>
@@ -312,7 +307,7 @@ export default function AdminAnalyticsPage() {
                   style={{ backgroundColor: item.color }}
                 ></div>
                 <span className="text-gray-600">{item.name}</span>
-                <span className="font-medium text-gray-800 ml-auto">{item.value}%</span>
+                <span className="font-medium text-gray-900 ml-auto">{item.value}%</span>
               </div>
             ))}
           </div>
@@ -322,13 +317,13 @@ export default function AdminAnalyticsPage() {
       {/* Section trafic et conversion */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Sources de trafic */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
               <i className="ri-global-line text-xl text-green-600"></i>
             </div>
             <div>
-              <h3 className="text-lg font-bold text-gray-800">Sources de trafic</h3>
+              <h3 className="text-lg font-bold text-gray-900">Sources de trafic</h3>
               <p className="text-sm text-gray-600">Visiteurs par canal</p>
             </div>
           </div>
@@ -336,11 +331,11 @@ export default function AdminAnalyticsPage() {
             {trafficData.map((source, index) => (
               <div key={index} className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="text-sm font-medium text-gray-800">{source.source}</div>
+                  <div className="text-sm font-medium text-gray-900">{source.source}</div>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="text-right">
-                    <div className="text-sm font-bold text-gray-800">{source.visitors.toLocaleString()}</div>
+                    <div className="text-sm font-bold text-gray-900">{source.visitors.toLocaleString()}</div>
                     <div className="text-xs text-gray-500">{source.percentage}%</div>
                   </div>
                   <div className="w-16 bg-gray-200 rounded-full h-2">
@@ -356,19 +351,19 @@ export default function AdminAnalyticsPage() {
         </div>
 
         {/* Métriques de conversion */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
               <i className="ri-exchange-line text-xl text-purple-600"></i>
             </div>
             <div>
-              <h3 className="text-lg font-bold text-gray-800">Conversion</h3>
+              <h3 className="text-lg font-bold text-gray-900">Conversion</h3>
               <p className="text-sm text-gray-600">Taux de transformation</p>
             </div>
           </div>
           <div className="space-y-6">
             <div className="text-center">
-              <div className="text-4xl font-bold text-gray-800 mb-2">{(analyticsData?.conversionRate || 0).toFixed(1)}%</div>
+              <div className="text-4xl font-bold text-gray-900 mb-2">{(analyticsData?.conversionRate || 0).toFixed(1)}%</div>
               <div className="text-sm text-gray-600 mb-3">Taux de conversion global</div>
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -385,13 +380,13 @@ export default function AdminAnalyticsPage() {
         </div>
 
         {/* Produits populaires */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
               <i className="ri-trophy-line text-xl text-orange-600"></i>
             </div>
             <div>
-              <h3 className="text-lg font-bold text-gray-800">Top produits</h3>
+              <h3 className="text-lg font-bold text-gray-900">Top produits</h3>
               <p className="text-sm text-gray-600">Meilleures ventes</p>
             </div>
           </div>
@@ -403,7 +398,7 @@ export default function AdminAnalyticsPage() {
                     {index + 1}
                   </div>
                   <div>
-                    <div className="text-sm font-medium text-gray-800">{product.name}</div>
+                    <div className="text-sm font-medium text-gray-900">{product.name}</div>
                     <div className="text-xs text-gray-500">{product.sales} ventes</div>
                   </div>
                 </div>
@@ -415,13 +410,13 @@ export default function AdminAnalyticsPage() {
       </div>
 
       {/* Graphique des commandes */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+      <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
             <i className="ri-bar-chart-2-line text-xl text-indigo-600"></i>
           </div>
           <div>
-            <h3 className="text-lg font-bold text-gray-800">Évolution des commandes</h3>
+            <h3 className="text-lg font-bold text-gray-900">Évolution des commandes</h3>
             <p className="text-sm text-gray-600">Nombre de commandes par jour</p>
           </div>
         </div>

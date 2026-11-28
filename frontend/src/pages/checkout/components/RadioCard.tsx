@@ -1,39 +1,30 @@
 import type { ReactNode } from 'react';
 
 interface RadioCardProps {
+  name: string;
+  value: string;
   selected: boolean;
   onSelect: () => void;
   children: ReactNode;
 }
 
-/** Carte sélectionnable façon bouton radio (livraison, paiement). */
-export default function RadioCard({ selected, onSelect, children }: RadioCardProps) {
+/** Choix sous forme de carte, construit sur un vrai bouton radio (clavier et lecteurs d'écran). */
+export default function RadioCard({ name, value, selected, onSelect, children }: RadioCardProps) {
   return (
-    <div
-      role="radio"
-      aria-checked={selected}
-      tabIndex={0}
-      onClick={onSelect}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelect();
-        }
-      }}
-      className={`border-2 rounded-lg p-4 cursor-pointer transition-all ${
-        selected ? 'border-brand bg-brand-soft' : 'border-gray-200 hover:border-gray-300'
+    <label
+      className={`flex cursor-pointer items-center gap-4 rounded-2xl p-4 ring-inset transition ${
+        selected ? 'bg-gray-50 ring-2 ring-gray-900' : 'ring-1 ring-gray-900/10 hover:ring-gray-900/30'
       }`}
     >
-      <div className="flex items-center gap-3">
-        <div
-          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-            selected ? 'border-brand' : 'border-gray-300'
-          }`}
-        >
-          {selected && <div className="w-3 h-3 bg-brand rounded-full"></div>}
-        </div>
-        {children}
-      </div>
-    </div>
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={selected}
+        onChange={onSelect}
+        className="h-5 w-5 shrink-0 accent-gray-900"
+      />
+      <div className="min-w-0 flex-1">{children}</div>
+    </label>
   );
 }

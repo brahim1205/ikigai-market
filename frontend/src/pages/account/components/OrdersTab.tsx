@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { ChevronRight, ShoppingBag } from 'lucide-react';
 import { apiRequest } from '../../../lib/apiClient';
-import { getOrderStatus } from './orderStatus';
+import { formatPrice } from '../../../lib/product';
+import { orderStatus as getOrderStatus, shortOrderId } from '../../../lib/order';
 import { EmptyState, TabSpinner } from './TabStates';
 
 interface AccountOrder {
@@ -13,7 +15,6 @@ interface AccountOrder {
 }
 
 export default function OrdersTab() {
-  const navigate = useNavigate();
   const [orders, setOrders] = useState<AccountOrder[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -24,61 +25,44 @@ export default function OrdersTab() {
       .finally(() => setLoading(false));
   }, []);
 
+  if (loading) return <TabSpinner />;
+  if (orders.length === 0) {
+    return (
+      <EmptyState
+        icon={ShoppingBag}
+        title="Aucune commande pour l’instant"
+        message="Vos commandes et leur suivi apparaîtront ici."
+        actionLabel="Faire mes courses"
+        actionPath="/catalog"
+      />
+    );
+  }
+
   return (
-    <div className="bg-white rounded-xl shadow-md p-6">
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">Mes Commandes</h2>
-
-      {loading ? (
-        <TabSpinner />
-      ) : orders.length === 0 ? (
-        <EmptyState
-          icon="ri-shopping-bag-line"
-          title="Aucune commande trouvée"
-          message="Vous n'avez pas encore passé de commande"
-          actionLabel="Commencer mes achats"
-          actionPath="/catalog"
-        />
-      ) : (
-        <div className="space-y-4">
-          {orders.map((order) => {
-            const status = getOrderStatus(order.status);
-            return (
-              <div key={order.id} className="border border-gray-200 rounded-lg p-5 hover:shadow-md transition-shadow">
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <h3 className="text-base font-semibold text-gray-800">{order.id}</h3>
-                    <p className="text-sm text-gray-500">
-                      {new Date(order.created_at).toLocaleDateString('fr-FR', {
-                        day: 'numeric',
-                        month: 'long',
-                        year: 'numeric',
-                      })}
-                    </p>
-                  </div>
-                  <span className={`px-4 py-2 rounded-full text-sm font-medium ${status.className}`}>
-                    {status.label}
-                  </span>
+    <ul className="divide-y divide-gray-100 overflow-hidden rounded-3xl bg-white ring-1 ring-gray-900/5">
+      {orders.map((order) => {
+        const status = getOrderStatus(order.status);
+        const count = order.order_items?.length ?? 0;
+        return (
+          <li key={order.id}>
+            <Link to={`/order/${order.id}`} className="flex items-center gap-4 px-5 py-4 transition hover:bg-gray-50 sm:px-6">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold text-gray-900">Commande n° {shortOrderId(order.id)}</p>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${status.className}`}>{status.label}</span>
                 </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-6 text-sm text-gray-600">
-                    <span><strong>{order.order_items?.length || 0}</strong> articles</span>
-                    <span className="text-lg font-bold text-brand">
-                      {Number(order.total).toLocaleString('fr-FR')} CFA
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => navigate(`/order-details/${order.id}`)}
-                    className="px-4 py-2 text-brand border border-brand rounded-lg hover:bg-brand-soft transition-colors cursor-pointer whitespace-nowrap text-sm font-medium"
-                  >
-                    Voir les détails
-                  </button>
-                </div>
+                <p className="mt-1 text-sm text-gray-500">
+                  {new Date(order.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  {' · '}
+                  {count} article{count > 1 ? 's' : ''}
+                </p>
               </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
+              <p className="shrink-0 font-bold text-gray-900">{formatPrice(Number(order.total))}</p>
+              <ChevronRight className="h-5 w-5 shrink-0 text-gray-400" aria-hidden="true" />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

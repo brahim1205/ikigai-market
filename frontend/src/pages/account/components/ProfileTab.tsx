@@ -1,71 +1,61 @@
+import { Link } from 'react-router-dom';
+import { Phone } from 'lucide-react';
+
 export interface ProfileData {
-  firstName: string;
-  lastName: string;
+  fullName: string;
   email: string;
   phone: string;
-  address: string;
-  city: string;
-  postalCode: string;
-  country: string;
 }
 
-const FIELDS: Array<{ key: keyof ProfileData; label: string; type?: string; wide?: boolean; disabled?: boolean }> = [
-  { key: 'firstName', label: 'Prénom' },
-  { key: 'lastName', label: 'Nom' },
-  { key: 'email', label: 'Email', type: 'email', disabled: true },
-  { key: 'phone', label: 'Téléphone', type: 'tel' },
-  { key: 'address', label: 'Adresse', wide: true },
-  { key: 'city', label: 'Ville' },
-  { key: 'postalCode', label: 'Code Postal' },
-];
+/**
+ * Informations du compte, en lecture seule : l'API ne permet pas encore de les modifier
+ * (l'ancien formulaire affichait « en cours de développement » à l'enregistrement).
+ */
+export default function ProfileTab({ profile }: { profile: ProfileData }) {
+  const rows = [
+    { label: 'Nom', value: profile.fullName || '—' },
+    { label: 'Téléphone', value: profile.phone || '—' },
+    { label: 'Email', value: profile.email || 'Non renseigné' },
+  ];
 
-interface ProfileTabProps {
-  profile: ProfileData;
-  saving: boolean;
-  onChange: (field: keyof ProfileData, value: string) => void;
-  onSave: () => void;
-}
-
-export default function ProfileTab({ profile, saving, onChange, onSave }: ProfileTabProps) {
   return (
-    <div className="bg-white rounded-xl shadow-md p-6">
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">Informations Personnelles</h2>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {FIELDS.map((field) => (
-          <div key={field.key} className={field.wide ? 'md:col-span-2' : undefined}>
-            <label htmlFor={`profile-${field.key}`} className="block text-sm font-medium text-gray-700 mb-2">
-              {field.label}
-            </label>
-            <input
-              id={`profile-${field.key}`}
-              type={field.type ?? 'text'}
-              value={profile[field.key]}
-              onChange={(e) => onChange(field.key, e.target.value)}
-              disabled={field.disabled}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
-            />
-          </div>
-        ))}
-      </div>
-
-      <button
-        onClick={onSave}
-        disabled={saving}
-        className="mt-6 px-8 py-3 bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors font-medium cursor-pointer whitespace-nowrap disabled:opacity-50"
-      >
-        {saving ? (
-          <span className="flex items-center gap-2">
-            <i className="ri-loader-4-line animate-spin"></i>
-            Enregistrement...
+    <div className="grid gap-6 lg:grid-cols-2">
+      <section aria-labelledby="profile-title" className="rounded-3xl bg-white p-6 ring-1 ring-gray-900/5">
+        <h2 id="profile-title" className="text-lg font-bold">
+          Mes informations
+        </h2>
+        <dl className="mt-5 divide-y divide-gray-100">
+          {rows.map((row) => (
+            <div key={row.label} className="flex justify-between gap-4 py-3 text-sm">
+              <dt className="text-gray-500">{row.label}</dt>
+              <dd className="text-right font-medium text-gray-900">{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-4 flex items-start gap-2 text-sm text-gray-500">
+          <Phone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>
+            Pour modifier ces informations, contactez-nous au{' '}
+            <a href="tel:+221787152818" className="font-medium text-gray-900 hover:underline">
+              78 715 28 18
+            </a>
+            .
           </span>
-        ) : (
-          <>
-            <i className="ri-save-line mr-2"></i>
-            Enregistrer les modifications
-          </>
-        )}
-      </button>
+        </p>
+      </section>
+
+      <section aria-labelledby="security-title" className="rounded-3xl bg-white p-6 ring-1 ring-gray-900/5">
+        <h2 id="security-title" className="text-lg font-bold">
+          Mot de passe
+        </h2>
+        <p className="mt-2 text-sm text-gray-500">Recevez un code de vérification pour choisir un nouveau mot de passe.</p>
+        <Link
+          to="/reset-password"
+          className="mt-5 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-gray-900 ring-1 ring-gray-900/15 hover:ring-gray-900/40"
+        >
+          Changer le mot de passe
+        </Link>
+      </section>
     </div>
   );
 }

@@ -31,7 +31,7 @@ export default function CatalogFilters({
   bulk,
 }: CatalogFiltersProps) {
   return (
-  <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+  <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-4 mb-6">
       {/* Recherche */}
       <div className="xl:col-span-2">
@@ -54,7 +54,7 @@ export default function CatalogFilters({
         <select
           value={filters.selectedCategory}
           onChange={(e) => onChange({ selectedCategory: e.target.value })}
-          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent text-sm cursor-pointer"
+          className="w-full px-3 py-2 rounded-xl text-sm cursor-pointer border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
         >
           {categoryNames.map(cat => (
             <option key={cat} value={cat}>{cat}</option>
@@ -68,7 +68,7 @@ export default function CatalogFilters({
         <select
           value={filters.statusFilter}
           onChange={(e) => onChange({ statusFilter: e.target.value })}
-          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent text-sm cursor-pointer"
+          className="w-full px-3 py-2 rounded-xl text-sm cursor-pointer border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
         >
           {STATUS_OPTIONS.map(option => (
             <option key={option} value={option}>{option}</option>
@@ -82,7 +82,7 @@ export default function CatalogFilters({
         <select
           value={filters.stockFilter}
           onChange={(e) => onChange({ stockFilter: e.target.value })}
-          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent text-sm cursor-pointer"
+          className="w-full px-3 py-2 rounded-xl text-sm cursor-pointer border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
         >
           {STOCK_OPTIONS.map(option => (
             <option key={option} value={option}>{option}</option>

@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
 
-export default function SectionCard({ icon, title, children }: { icon: string; title: string; children: ReactNode }) {
+/** Étape numérotée du tunnel de commande. */
+export default function SectionCard({ step, title, children }: { step: number; title: string; children: ReactNode }) {
   return (
-    <div className="bg-white rounded-xl shadow-md p-6">
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-10 h-10 bg-brand-soft rounded-full flex items-center justify-center">
-          <i className={`${icon} text-xl text-brand`}></i>
-        </div>
-        <h2 className="text-xl font-bold text-gray-800">{title}</h2>
-      </div>
-      {children}
-    </div>
+    <section aria-labelledby={`step-${step}`} className="rounded-3xl bg-white p-6 ring-1 ring-gray-900/5 sm:p-8">
+      <h2 id={`step-${step}`} className="flex items-center gap-3 text-lg font-bold">
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-gray-900 text-sm font-bold text-white" aria-hidden="true">
+          {step}
+        </span>
+        {title}
+      </h2>
+      <div className="mt-6">{children}</div>
+    </section>
   );
 }

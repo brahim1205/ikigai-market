@@ -1,45 +1,53 @@
 import { useState } from 'react';
+import { ImageOff } from 'lucide-react';
+import { productDiscount, sizedImage, type PublicProduct } from '../../../lib/product';
 import type { Product } from '../types';
 
 export default function ProductGallery({ product }: { product: Product }) {
-  const [selectedImage, setSelectedImage] = useState(0);
-  const mainSrc = product.images?.[selectedImage]?.path ?? product.image;
+  const [selected, setSelected] = useState(0);
+  const images = product.images?.length ? product.images.map((i) => i.path) : product.image ? [product.image] : [];
+  const main = images[selected] ?? images[0];
+  const discount = productDiscount(product as unknown as PublicProduct);
 
   return (
-    <div>
-      <div className="bg-white rounded-lg sm:rounded-xl shadow-md overflow-hidden mb-3 sm:mb-4">
-        <div className="relative w-full h-64 sm:h-80 lg:h-[500px]">
-          {product.image ? (
-            <img src={mainSrc} alt={product.name} className="w-full h-full object-contain bg-gray-50" loading="lazy" />
-          ) : (
-            <div className="w-full h-full bg-gray-100 flex items-center justify-center">
-              <i className="ri-image-line text-4xl text-gray-400"></i>
-            </div>
-          )}
-          {product.discount && product.discount > 0 ? (
-            <div className="absolute top-2 left-2 bg-red-500 text-white px-2 py-1 rounded-full text-xs font-bold">
-              -{product.discount}%
-            </div>
-          ) : null}
-        </div>
+    <div className="lg:sticky lg:top-24">
+      <div className="relative aspect-square overflow-hidden rounded-3xl bg-gray-100">
+        {main ? (
+          <img
+            src={sizedImage(main, 1000)}
+            alt={product.name}
+            width={1000}
+            height={1000}
+            fetchPriority="high"
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-gray-400">
+            <ImageOff className="h-10 w-10" aria-hidden="true" />
+            <span className="text-sm">Photo bientôt disponible</span>
+          </div>
+        )}
+        {discount && (
+          <span className="absolute left-4 top-4 rounded-full bg-brand px-3 py-1 text-sm font-bold text-white">
+            −{discount} %
+          </span>
+        )}
       </div>
 
-      {product.images && product.images.length > 1 && (
-        <div className="grid grid-cols-4 gap-2 sm:gap-3">
-          {product.images.map((image, index) => (
+      {images.length > 1 && (
+        <div className="mt-3 grid grid-cols-5 gap-2 sm:gap-3">
+          {images.map((src, index) => (
             <button
-              key={image.id}
-              onClick={() => setSelectedImage(index)}
+              key={src}
+              type="button"
+              onClick={() => setSelected(index)}
               aria-label={`Voir la photo ${index + 1}`}
-              className={`relative w-full h-16 sm:h-24 bg-white rounded-lg overflow-hidden cursor-pointer transition-all ${
-                selectedImage === index ? 'ring-2 ring-brand' : 'hover:ring-2 hover:ring-gray-300'
+              aria-pressed={selected === index}
+              className={`aspect-square overflow-hidden rounded-xl bg-gray-100 transition ${
+                selected === index ? 'ring-2 ring-gray-900 ring-offset-2' : 'opacity-75 hover:opacity-100'
               }`}
             >
-              <img
-                src={image.path}
-                alt={`${product.name} ${index + 1}`}
-                className="w-full h-full object-cover object-top transition-all duration-300"
-              />
+              <img src={sizedImage(src, 200)} alt="" className="h-full w-full object-cover" loading="lazy" />
             </button>
           ))}
         </div>

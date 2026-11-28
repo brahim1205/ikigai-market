@@ -55,7 +55,7 @@ export function AdminTable<T extends Record<string, any>>({
     return (
       <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
         <table className="w-full">
-          <thead className="bg-[#F8F9FA] border-b border-gray-200">
+          <thead className="bg-canvas border-b border-gray-200">
             <tr>
               {selectable && <th className="px-4 py-3 text-left w-12"></th>}
               {columns.map((column, index) => (
@@ -86,7 +86,7 @@ export function AdminTable<T extends Record<string, any>>({
     return (
       <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
         <i className={`${emptyIcon} text-6xl text-gray-300 mb-4`}></i>
-        <h3 className="text-xl font-bold text-gray-800 mb-2">Aucune donnée</h3>
+        <h3 className="text-xl font-bold text-gray-900 mb-2">Aucune donnée</h3>
         <p className="text-gray-600">{emptyMessage}</p>
       </div>
     );
@@ -95,7 +95,7 @@ export function AdminTable<T extends Record<string, any>>({
   return (
     <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
       <table className="w-full">
-        <thead className="bg-[#F8F9FA] border-b border-gray-200">
+        <thead className="bg-canvas border-b border-gray-200">
           <tr>
             {selectable && (
               <th className="px-4 py-3 text-left w-12">

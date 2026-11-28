@@ -11,14 +11,14 @@ export interface RecentProduct {
 export default function RecentProducts({ products }: { products: RecentProduct[] }) {
   const navigate = useNavigate();
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+    <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
             <i className="ri-shopping-bag-line text-xl text-green-600"></i>
           </div>
           <div>
-            <h3 className="text-lg font-bold text-gray-800">Produits récents</h3>
+            <h3 className="text-lg font-bold text-gray-900">Produits récents</h3>
             <p className="text-sm text-gray-600">Derniers produits ajoutés</p>
           </div>
         </div>
@@ -47,7 +47,7 @@ export default function RecentProducts({ products }: { products: RecentProduct[]
                 className="w-14 h-14 object-cover rounded-lg"
               />
               <div className="flex-1">
-                <div className="text-sm font-semibold text-gray-800">{product.name}</div>
+                <div className="text-sm font-semibold text-gray-900">{product.name}</div>
                 <div className="text-sm font-bold text-brand">{Number(product.price).toLocaleString('fr-FR')} FCFA</div>
               </div>
               <div className={`px-3 py-1 rounded-full text-xs font-medium ${

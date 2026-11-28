@@ -1,124 +1,117 @@
-import { MapPin, Phone, Mail, Clock, Facebook, Instagram } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Clock, Mail, MapPin, Phone } from 'lucide-react';
+
+const SOCIALS = [
+  { label: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61585606950069', icon: 'ri-facebook-fill' },
+  { label: 'Instagram', href: 'https://www.instagram.com/ikigai_market01/', icon: 'ri-instagram-line' },
+  { label: 'TikTok', href: 'https://www.tiktok.com/@ikigai_market', icon: 'ri-tiktok-fill' },
+  { label: 'WhatsApp', href: 'https://wa.me/221787152818', icon: 'ri-whatsapp-line' },
+];
+
+const LINKS = [
+  {
+    title: 'Boutique',
+    items: [
+      { to: '/catalog', label: 'Catalogue' },
+      { to: '/promotions', label: 'Promotions' },
+      { to: '/wishlist', label: 'Favoris' },
+      { to: '/cart', label: 'Panier' },
+    ],
+  },
+  {
+    title: 'Mon compte',
+    items: [
+      { to: '/account', label: 'Mes commandes' },
+      { to: '/login', label: 'Connexion' },
+      { to: '/register', label: 'Créer un compte' },
+      { to: '/contact', label: 'Nous contacter' },
+    ],
+  },
+];
 
 export default function Footer() {
   return (
-    <footer className="bg-orange-600 text-white mt-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
-          {/* À propos */}
-          <div>
-            <h3 className="text-lg font-bold mb-4">À propos</h3>
-            <p className="text-white/90 text-sm leading-relaxed mb-3">
-              IKIGAÏ Market, votre supermarché en ligne à Guediawaye Cité Serigne Saliou.
-              Produits frais et de qualité livrés chez vous.
-            </p>
-            <div className="flex items-start gap-2 text-sm text-white/90">
-              <MapPin className="text-lg mt-0.5 flex-shrink-0" />
-              <span>Guediawaye Cité Serigne Saliou, Villa n°47, Dakar, Sénégal</span>
-            </div>
-          </div>
-
-          {/* Liens rapides */}
-          <div>
-            <h3 className="text-lg font-bold mb-4">Liens rapides</h3>
-            <ul className="space-y-2">
-              <li>
-                <a href="/" className="text-white/90 hover:text-white transition-colors text-sm cursor-pointer">
-                  Accueil
+    <footer className="mt-16 border-t border-gray-200 bg-white sm:mt-24">
+      <div className="site-container grid gap-10 py-12 sm:py-16 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
+        <div className="max-w-sm">
+          <img src="/logo.png" alt="IKIGAÏ Market" width={239} height={96} loading="lazy" className="h-10 w-auto" />
+          <p className="mt-4 text-sm leading-relaxed text-gray-600">
+            Votre supermarché en ligne à Guédiawaye : produits frais et locaux, livrés chez vous.
+          </p>
+          <ul className="mt-5 flex gap-2">
+            {SOCIALS.map((s) => (
+              <li key={s.label}>
+                <a
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={s.label}
+                  className="grid h-10 w-10 place-items-center rounded-full bg-gray-100 text-lg text-gray-700 transition hover:bg-gray-900 hover:text-white"
+                >
+                  <i className={s.icon} aria-hidden="true" />
                 </a>
               </li>
-              <li>
-                <a href="/promotions" className="text-white/90 hover:text-white transition-colors text-sm cursor-pointer">
-                  Promotions
-                </a>
-              </li>
-              <li>
-                <a href="/wishlist" className="text-white/90 hover:text-white transition-colors text-sm cursor-pointer">
-                  Favoris
-                </a>
-              </li>
-              <li>
-                <a href="/contact" className="text-white/90 hover:text-white transition-colors text-sm cursor-pointer">
-                  Contact
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Service client */}
-          <div>
-            <h3 className="text-lg font-bold mb-4">Service client</h3>
-            <ul className="space-y-3">
-              <li className="flex items-center gap-2 text-sm text-white/90">
-                <Phone className="text-lg" />
-                <span>+221 78 715 28 18</span>
-              </li>
-              <li className="flex items-center gap-2 text-sm text-white/90">
-                <Mail className="text-lg" />
-                <span>ikigaimarket01@gmail.com</span>
-              </li>
-              <li className="flex items-center gap-2 text-sm text-white/90">
-                <Clock className="text-lg" />
-                <span>Lun-Sam: 8h-20h</span>
-              </li>
-            </ul>
-          </div>
-
-          {/* Réseaux sociaux */}
-          <div>
-            <h3 className="text-lg font-bold mb-4">Suivez-nous</h3>
-            <div className="flex gap-3 mb-4">
-              <a
-                href="https://www.facebook.com/profile.php?id=61585606950069"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
-                aria-label="Facebook"
-              >
-                <Facebook className="text-xl" />
-              </a>
-              <a
-                href="https://www.instagram.com/ikigai_market01/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
-                aria-label="Instagram"
-              >
-                <Instagram className="text-xl" />
-              </a>
-              <a
-                href="https://www.tiktok.com/@ikigai_market"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
-                aria-label="TikTok"
-              >
-                <i className="ri-tiktok-line text-xl"></i>
-              </a>
-              <a
-                href="https://wa.me/221787152818"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
-                aria-label="WhatsApp"
-              >
-                <i className="ri-whatsapp-line text-xl"></i>
-              </a>
-            </div>
-            <p className="text-sm text-white/90">
-              Restez informé de nos dernières offres et nouveautés !
-            </p>
-          </div>
+            ))}
+          </ul>
         </div>
 
-        {/* Copyright */}
-        <div className="border-t border-white/20 pt-6 text-center">
-          <p className="text-sm text-white/90">
-            © {new Date().getFullYear()} IKIGAÏ Market. Tous droits réservés.
+        {LINKS.map((group) => (
+          <nav key={group.title} aria-label={group.title}>
+            <h2 className="text-sm font-semibold text-gray-900">{group.title}</h2>
+            <ul className="mt-4 space-y-2.5">
+              {group.items.map((item) => (
+                <li key={item.to}>
+                  <Link to={item.to} className="text-sm text-gray-600 transition hover:text-gray-900">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+
+        <div>
+          <h2 className="text-sm font-semibold text-gray-900">Service client</h2>
+          <ul className="mt-4 space-y-3 text-sm text-gray-600">
+            <li>
+              <a href="tel:+221787152818" className="flex items-center gap-2.5 hover:text-gray-900">
+                <Phone className="h-4 w-4 text-gray-400" aria-hidden="true" />
+                +221 78 715 28 18
+              </a>
+            </li>
+            <li>
+              <a href="mailto:ikigaimarket01@gmail.com" className="flex items-center gap-2.5 hover:text-gray-900">
+                <Mail className="h-4 w-4 text-gray-400" aria-hidden="true" />
+                ikigaimarket01@gmail.com
+              </a>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <Clock className="h-4 w-4 text-gray-400" aria-hidden="true" />
+              Du lundi au samedi, 8 h – 20 h
+            </li>
+            <li className="flex items-start gap-2.5">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+              Cité Serigne Saliou, villa n° 47, Guédiawaye, Dakar
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div className="border-t border-gray-100">
+        <div className="site-container flex flex-col items-center justify-between gap-3 py-6 text-xs text-gray-500 sm:flex-row">
+          <p>
+            © {new Date().getFullYear()} IKIGAÏ Market ·{' '}
+            <Link to="/conditions" className="hover:text-gray-900 hover:underline">
+              Conditions générales et confidentialité
+            </Link>
+          </p>
+          <p className="flex items-center gap-2">
+            Paiement sécurisé
+            <img src="/images/wave.png" alt="Wave" className="h-5 w-auto" loading="lazy" />
+            <img src="/images/om.png" alt="Orange Money" className="h-5 w-auto" loading="lazy" />
           </p>
         </div>
       </div>
     </footer>
   );
 }
-

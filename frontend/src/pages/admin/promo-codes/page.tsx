@@ -198,9 +198,10 @@ export default function AdminPromoCodesPage() {
         code: formData.code.toUpperCase(),
         discount_type: formData.discount_type,
         discount_value: parseFloat(formData.discount_value),
-        minimum_amount: formData.minimum_amount ? parseFloat(formData.minimum_amount) : undefined,
-        maximum_discount: formData.maximum_discount ? parseFloat(formData.maximum_discount) : undefined,
-        usage_limit: formData.usage_limit ? parseInt(formData.usage_limit) : undefined,
+        // null (et non undefined) pour qu'un champ vidé efface bien l'ancienne valeur à la modification
+        minimum_amount: formData.minimum_amount ? parseFloat(formData.minimum_amount) : null,
+        maximum_discount: formData.maximum_discount ? parseFloat(formData.maximum_discount) : null,
+        usage_limit: formData.usage_limit ? parseInt(formData.usage_limit) : null,
         valid_from: new Date(formData.valid_from).toISOString(),
         valid_until: new Date(formData.valid_until).toISOString(),
         is_active: formData.is_active
@@ -307,12 +308,12 @@ export default function AdminPromoCodesPage() {
             <div className="mb-8">
               <div className="flex items-center justify-between">
                 <div>
-                  <h1 className="text-3xl font-bold text-gray-800 mb-2">Codes Promo</h1>
+                  <h1 className="text-3xl font-bold text-gray-900 mb-2">Codes Promo</h1>
                   <p className="text-gray-600">Gérer les codes de réduction et promotions</p>
                 </div>
                 <button
                   onClick={openCreateModal}
-                  className="bg-brand text-white px-6 py-3 rounded-lg hover:bg-brand-hover transition-colors font-semibold flex items-center gap-2 cursor-pointer"
+                  className="bg-brand text-white px-6 py-3 rounded-full hover:bg-brand-hover transition-colors font-semibold flex items-center gap-2 cursor-pointer"
                 >
                   <i className="ri-add-line"></i>
                   Nouveau code promo
@@ -330,7 +331,7 @@ export default function AdminPromoCodesPage() {
                     </div>
                     <div>
                       <p className="text-sm text-gray-600">Total codes</p>
-                      <p className="text-2xl font-bold text-gray-800">{stats.total_codes}</p>
+                      <p className="text-2xl font-bold text-gray-900">{stats.total_codes}</p>
                     </div>
                   </div>
                 </div>
@@ -342,7 +343,7 @@ export default function AdminPromoCodesPage() {
                     </div>
                     <div>
                       <p className="text-sm text-gray-600">Codes actifs</p>
-                      <p className="text-2xl font-bold text-gray-800">{stats.active_codes}</p>
+                      <p className="text-2xl font-bold text-gray-900">{stats.active_codes}</p>
                     </div>
                   </div>
                 </div>
@@ -354,7 +355,7 @@ export default function AdminPromoCodesPage() {
                     </div>
                     <div>
                       <p className="text-sm text-gray-600">Utilisations</p>
-                      <p className="text-2xl font-bold text-gray-800">{stats.total_usage}</p>
+                      <p className="text-2xl font-bold text-gray-900">{stats.total_usage}</p>
                     </div>
                   </div>
                 </div>
@@ -366,7 +367,7 @@ export default function AdminPromoCodesPage() {
                     </div>
                     <div>
                       <p className="text-sm text-gray-600">Remises accordées</p>
-                      <p className="text-2xl font-bold text-gray-800">{stats.total_discount_given?.toLocaleString() || 0} FCFA</p>
+                      <p className="text-2xl font-bold text-gray-900">{stats.total_discount_given?.toLocaleString() || 0} FCFA</p>
                     </div>
                   </div>
                 </div>
@@ -382,14 +383,14 @@ export default function AdminPromoCodesPage() {
                     placeholder="Rechercher un code promo..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
+                    className="w-full px-4 py-3 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
                   />
                 </div>
                 <div className="sm:w-48">
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
+                    className="w-full px-4 py-3 rounded-xl border-0 bg-white ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
                   >
                     <option value="all">Tous les statuts</option>
                     <option value="active">Actifs</option>

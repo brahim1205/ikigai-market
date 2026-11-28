@@ -178,7 +178,7 @@ export default function ClientsPage() {
               </div>
               <button
                 onClick={() => navigate('/admin')}
-                className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500"
+                className="inline-flex items-center px-4 py-2 border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 ring-1 ring-gray-900/5"
               >
                 ← Retour au tableau de bord
               </button>
@@ -300,7 +300,7 @@ export default function ClientsPage() {
                 <select
                   id="status"
                   name="status"
-                  className="block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                  className="block w-full py-2 px-3 border-gray-300 bg-white rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm ring-1 ring-gray-900/5"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
                 >
@@ -408,14 +408,14 @@ export default function ClientsPage() {
                 <button
                   onClick={() => handlePageChange(pagination.page - 1)}
                   disabled={!pagination.has_prev}
-                  className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="relative inline-flex items-center px-4 py-2 text-sm font-medium rounded-xl text-gray-700 bg-white hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed border-0 ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
                 >
                   Précédent
                 </button>
                 <button
                   onClick={() => handlePageChange(pagination.page + 1)}
                   disabled={!pagination.has_next}
-                  className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="ml-3 relative inline-flex items-center px-4 py-2 text-sm font-medium rounded-xl text-gray-700 bg-white hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed border-0 ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
                 >
                   Suivant
                 </button>

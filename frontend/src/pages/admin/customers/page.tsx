@@ -186,23 +186,18 @@ export default function AdminCustomersPage() {
   return (
     <div className="space-y-8">
       {/* Section de bienvenue */}
-      <div className="bg-gradient-to-r from-brand to-brand-hover rounded-xl p-8 text-white shadow-lg">
+      <div className="pb-2">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Clients</h1>
-            <p className="text-orange-100 text-lg">Gérez votre base de clients et prospects</p>
-          </div>
-          <div className="hidden md:block">
-            <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center">
-              <i className="ri-user-line text-4xl text-white"></i>
-            </div>
+            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Clients</h1>
+            <p className="mt-1 text-gray-500">Gérez votre base de clients et prospects</p>
           </div>
         </div>
       </div>
 
       {/* Métriques */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Total clients</p>
@@ -214,7 +209,7 @@ export default function AdminCustomersPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Clients actifs</p>
@@ -226,7 +221,7 @@ export default function AdminCustomersPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Total commandes</p>
@@ -238,7 +233,7 @@ export default function AdminCustomersPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">CA total</p>
@@ -280,7 +275,7 @@ export default function AdminCustomersPage() {
               <select
                 id="status"
                 name="status"
-                className="block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
+                className="block w-full py-2 px-3 border-gray-300 bg-white rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm ring-1 ring-gray-900/5"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
               >
@@ -388,14 +383,14 @@ export default function AdminCustomersPage() {
               <button
                 onClick={() => handlePageChange(pagination.page - 1)}
                 disabled={!pagination.has_prev}
-                className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                className="relative inline-flex items-center px-4 py-2 text-sm font-medium rounded-xl text-gray-700 bg-white hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed border-0 ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
               >
                 Précédent
               </button>
               <button
                 onClick={() => handlePageChange(pagination.page + 1)}
                 disabled={!pagination.has_next}
-                className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                className="ml-3 relative inline-flex items-center px-4 py-2 text-sm font-medium rounded-xl text-gray-700 bg-white hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed border-0 ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
               >
                 Suivant
               </button>

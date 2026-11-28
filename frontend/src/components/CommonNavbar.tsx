@@ -1,367 +1,252 @@
-import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import {
-  Menu,
-  Search,
-  Heart,
-  ShoppingCart,
-  User,
-  Phone,
-  X,
-  Home,
-  Tag,
-  MapPin,
-  Facebook,
-  Instagram,
-  Twitter,
-  ShoppingBag
-} from 'lucide-react';
-import SearchModal from './SearchModal';
-import { API_CONFIG } from '../lib/apiConfig';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Heart, Menu, Search, ShoppingBag, User, X, Phone, MapPin } from 'lucide-react';
+import { useCartStore } from '../store/useCartStore';
+import { useWishlistStore } from '../store/useWishlistStore';
+import { usePublicProducts } from '../hooks/useCatalog';
+import { categoryLabel, productImage, sizedImage, type PublicProduct } from '../lib/product';
 import LanguageSwitcher from './LanguageSwitcher';
 
 interface CommonNavbarProps {
+  /** Conservé pour compatibilité : le compteur est lu directement dans le store. */
   cartItemsCount?: number;
 }
 
-export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) {
-  const { t } = useTranslation();
-  const [wishlistCount, setWishlistCount] = useState(0);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [suggestions, setSuggestions] = useState<any[]>([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
+const NAV_LINKS = [
+  { to: '/catalog', label: 'Catalogue' },
+  { to: '/promotions', label: 'Promotions' },
+  { to: '/contact', label: 'Contact' },
+];
 
-  useEffect(() => {
-    const updateWishlistCount = () => {
-      const savedWishlist = localStorage.getItem('wishlist');
-      if (savedWishlist) {
-        const wishlist = JSON.parse(savedWishlist);
-        setWishlistCount(wishlist.length);
-      }
-    };
+function CountBadge({ value }: { value: number }) {
+  if (value <= 0) return null;
+  return (
+    <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+      {value > 99 ? '99+' : value}
+    </span>
+  );
+}
 
-    updateWishlistCount();
-    window.addEventListener('storage', updateWishlistCount);
-    window.addEventListener('wishlist-updated', updateWishlistCount);
-    
-    return () => {
-      window.removeEventListener('storage', updateWishlistCount);
-      window.removeEventListener('wishlist-updated', updateWishlistCount);
-    };
-  }, []);
-
-  useEffect(() => {
-    const fetchSuggestions = async () => {
-      if (searchQuery.trim().length < 2) {
-        setSuggestions([]);
-        return;
-      }
-
-      try {
-        const API_BASE = API_CONFIG.BASE_URL;
-        const response = await fetch(`${API_BASE}/products/public?search=${encodeURIComponent(searchQuery.trim())}&limit=5`);
-        const data = await response.json();
-        setSuggestions(data.data || []);
-        setShowSuggestions(true);
-      } catch (error) {
-        console.error('Error fetching suggestions:', error);
-      }
-    };
-
-    const debounce = setTimeout(fetchSuggestions, 300);
-    return () => clearTimeout(debounce);
-  }, [searchQuery]);
-
+/** Recherche avec suggestions, filtrées localement sur le catalogue déjà chargé. */
+function SearchBox({ className = '', onDone }: { className?: string; onDone?: () => void }) {
   const navigate = useNavigate();
+  const listId = useId();
+  const { data: products = [] } = usePublicProducts();
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
 
-  const handleSearch = (e: React.FormEvent) => {
+  const q = query.trim().toLowerCase();
+  const suggestions: PublicProduct[] =
+    q.length >= 2
+      ? products
+          .filter((p) => p.name.toLowerCase().includes(q) || categoryLabel(p).toLowerCase().includes(q))
+          .slice(0, 6)
+      : [];
+
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/promotions?search=${encodeURIComponent(searchQuery.trim())}`);
-      setSearchQuery('');
-      setSuggestions([]);
-      setShowSuggestions(false);
-    }
-  };
-
-  const handleSuggestionClick = (productId: number) => {
-    setShowSuggestions(false);
-    setSearchQuery('');
-    window.location.href = `/product/${productId}`;
-  };
-
-  const handleSearchBlur = () => {
-    setTimeout(() => setShowSuggestions(false), 200);
+    if (!q) return;
+    navigate(`/catalog?q=${encodeURIComponent(query.trim())}`);
+    setOpen(false);
+    onDone?.();
   };
 
   return (
-    <>
-      <nav className="fixed top-0 left-0 right-0 bg-white shadow-md z-40">
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
-          <div className="flex items-center justify-between h-20 sm:h-24 lg:h-28">
-            {/* Menu burger - Visible sur mobile et tablette */}
-            <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="lg:hidden w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-              aria-label={t('navigation.openMenu')}
-            >
-              <Menu size={24} className="text-gray-700" />
-            </button>
-
-            {/* Logo */}
-            <a href="/" className="flex items-center cursor-pointer">
-              <img 
-                src="https://static.readdy.ai/image/0df2c23a4109099c63bbdba8a25becb7/0b5aaf28075d7366cb3954e6583de55d.png" 
-                alt="IKIGAÏ Market" 
-                className="h-20 sm:h-24 lg:h-28 w-auto"
-              />
-            </a>
-
-            {/* Barre de recherche centrée */}
-            <div className="hidden lg:flex flex-1 justify-center px-4 relative">
-              <form onSubmit={handleSearch} className="relative w-full max-w-md">
-                <Search size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 z-10" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onFocus={() => setShowSuggestions(true)}
-                  onBlur={handleSearchBlur}
-                  placeholder={t('search.searchPlaceholder')}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent"
-                />
-                {showSuggestions && suggestions.length > 0 && (
-                  <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-64 overflow-y-auto">
-                    {suggestions.map((product) => (
-                      <div
-                        key={product.id}
-                        className="flex items-center gap-3 p-2 hover:bg-gray-50 cursor-pointer"
-                        onClick={() => handleSuggestionClick(product.id)}
-                      >
-                        {product.image && (
-                          <img src={product.image} alt={product.name} className="w-10 h-10 object-cover rounded" />
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-gray-800 truncate">{product.name}</p>
-                          <p className="text-xs text-gray-500">{product.category?.name || product.category}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </form>
-            </div>
-
-            {/* Navigation desktop avec textes */}
-            <div className="hidden lg:flex items-center gap-1">
-              <a
-                href="/"
-                className="px-3 py-2 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer text-sm font-medium text-gray-700"
-              >
-                Accueil
-              </a>
-              <a
-                href="/catalog"
-                className="px-3 py-2 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer text-sm font-medium text-gray-700"
-              >
-                Catalogue
-              </a>
-              <a
-                href="/promotions"
-                className="px-3 py-2 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer text-sm font-medium text-gray-700"
-              >
-                Promotions
-              </a>
-            </div>
-
-            {/* Actions */}
-            <div className="flex items-center gap-2 sm:gap-3">
-              {/* Favoris */}
-              <a
-                href="/wishlist"
-                className="relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                aria-label={t('navigation.favorites')}
-              >
-                <Heart size={20} className="sm:w-6 sm:h-6 text-gray-700" />
-                {wishlistCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-brand text-white text-xs font-bold rounded-full flex items-center justify-center">
-                    {wishlistCount > 9 ? '9+' : wishlistCount}
-                  </span>
-                )}
-              </a>
-
-              {/* Panier */}
-              <a
-                href="/cart"
-                className="relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                aria-label={t('navigation.cart')}
-              >
-                <ShoppingCart size={20} className="sm:w-6 sm:h-6 text-gray-700" />
-                {cartItemsCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-brand text-white text-xs font-bold rounded-full flex items-center justify-center">
-                    {cartItemsCount > 9 ? '9+' : cartItemsCount}
-                  </span>
-                )}
-              </a>
-
-              {/* Compte */}
+    <form role="search" onSubmit={submit} className={`relative ${className}`}>
+      <label htmlFor={`${listId}-input`} className="sr-only">
+        Rechercher un produit
+      </label>
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-gray-400" aria-hidden="true" />
+      <input
+        id={`${listId}-input`}
+        type="search"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        placeholder="Rechercher un produit…"
+        autoComplete="off"
+        aria-controls={listId}
+        aria-expanded={open && suggestions.length > 0}
+        className="h-11 w-full rounded-full border-0 bg-gray-100 pl-10 pr-4 text-sm text-gray-900 placeholder:text-gray-500 transition focus:bg-white focus:outline-none focus:ring-2 focus:ring-gray-900"
+      />
+      {open && suggestions.length > 0 && (
+        <ul
+          id={listId}
+          className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl bg-white p-1.5 shadow-pop ring-1 ring-gray-900/5"
+        >
+          {suggestions.map((p) => (
+            <li key={p.id}>
               <Link
-                to="/account"
-                className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                aria-label={t('navigation.account')}
+                to={`/product/${p.id}`}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setOpen(false);
+                  setQuery('');
+                  onDone?.();
+                }}
+                className="flex items-center gap-3 rounded-xl p-2 hover:bg-gray-50"
               >
-                <User size={20} className="sm:w-6 sm:h-6 text-gray-700" />
+                {productImage(p) ? (
+                  <img src={sizedImage(productImage(p), 96)} alt="" className="h-10 w-10 rounded-lg object-cover" />
+                ) : (
+                  <span className="h-10 w-10 rounded-lg bg-gray-100" />
+                )}
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium text-gray-900">{p.name}</span>
+                  <span className="block text-xs text-gray-500">{categoryLabel(p)}</span>
+                </span>
               </Link>
-
-              {/* Contact */}
-              <a
-                href="/contact"
-                className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                aria-label={t('navigation.contact')}
-              >
-                <Phone size={20} className="sm:w-6 sm:h-6 text-gray-700" />
-              </a>
-
-              {/* Sélecteur de langue */}
-              <LanguageSwitcher />
-            </div>
-          </div>
-        </div>
-
-        {/* Barre de recherche mobile */}
-        <div className="sm:hidden border-t border-gray-200 px-3 py-2 relative">
-          <form onSubmit={handleSearch} className="relative">
-            <Search size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 z-10" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onFocus={() => setShowSuggestions(true)}
-              onBlur={handleSearchBlur}
-              placeholder={t('search.searchPlaceholder')}
-              className="w-full pl-10 pr-4 py-2 bg-gray-100 rounded-lg text-gray-500 text-sm border-none focus:outline-none focus:ring-2 focus:ring-brand"
-            />
-            {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
-                {suggestions.map((product) => (
-                  <div
-                    key={product.id}
-                    className="flex items-center gap-2 p-2 hover:bg-gray-50 cursor-pointer"
-                    onClick={() => handleSuggestionClick(product.id)}
-                  >
-                    {product.image && (
-                      <img src={product.image} alt={product.name} className="w-8 h-8 object-cover rounded" />
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-800 truncate">{product.name}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </form>
-        </div>
-      </nav>
-
-      {/* Menu mobile */}
-      {isMobileMenuOpen && (
-        <>
-          <div
-            className="fixed inset-0 bg-black/50 z-50 lg:hidden"
-            onClick={() => setIsMobileMenuOpen(false)}
-          ></div>
-          <div className="fixed top-0 left-0 h-full w-72 sm:w-80 bg-white shadow-2xl z-50 transform transition-transform duration-300 lg:hidden">
-            <div className="flex flex-col h-full">
-              <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-200">
-                <img 
-                  src="https://static.readdy.ai/image/0df2c23a4109099c63bbdba8a25becb7/0b5aaf28075d7366cb3954e6583de55d.png" 
-                  alt="IKIGAÏ Market" 
-                  className="h-10 sm:h-12 w-auto"
-                />
-                <button
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                  aria-label={t('navigation.closeMenu')}
-                >
-                  <X size={24} className="text-gray-700" />
-                </button>
-              </div>
-              <nav className="flex-1 overflow-y-auto py-6 px-4">
-                <div className="space-y-1">
-                  <a
-                    href="/"
-                    className="flex items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <Home size={20} className="w-5 h-5" />
-                    <span className="font-medium">{t('navigation.home')}</span>
-                  </a>
-                  <a
-                    href="/promotions"
-                    className="flex items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <Tag size={20} className="w-5 h-5" />
-                    <span className="font-medium">{t('navigation.promotions')}</span>
-                  </a>
-                  <a
-                    href="/catalog"
-                    className="flex items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <ShoppingBag size={20} className="w-5 h-5" />
-                    <span className="font-medium">Catalogue</span>
-                  </a>
-                  <a
-                    href="/wishlist"
-                    className="flex items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <Heart size={20} className="w-5 h-5" />
-                    <span className="font-medium">{t('navigation.favorites')}</span>
-                  </a>
-                  <a
-                    href="/cart"
-                    className="flex items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <ShoppingCart size={20} className="w-5 h-5" />
-                    <span className="font-medium">{t('navigation.cart')}</span>
-                  </a>
-                  <a
-                    href="/contact"
-                    className="flex items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <Phone size={20} className="w-5 h-5" />
-                    <span className="font-medium">{t('navigation.contact')}</span>
-                  </a>
-                </div>
-              </nav>
-              <div className="p-4 sm:p-6 border-t border-gray-200">
-                <div className="flex items-center gap-3 text-sm text-gray-600 mb-3">
-                  <MapPin size={20} className="text-brand" />
-                  <div>
-                    <p className="font-medium text-gray-800">Guediawaye</p>
-                    <p className="text-xs">Cité Serigne Saliou</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <a href="#" className="w-9 h-9 bg-gray-100 hover:bg-orange-100 rounded-lg flex items-center justify-center transition-colors cursor-pointer">
-                    <Facebook size={18} className="text-gray-700" />
-                  </a>
-                  <a href="#" className="w-9 h-9 bg-gray-100 hover:bg-orange-100 rounded-lg flex items-center justify-center transition-colors cursor-pointer">
-                    <Instagram size={18} className="text-gray-700" />
-                  </a>
-                  <a href="#" className="w-9 h-9 bg-gray-100 hover:bg-orange-100 rounded-lg flex items-center justify-center transition-colors cursor-pointer">
-                    <Twitter size={18} className="text-gray-700" />
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
+            </li>
+          ))}
+        </ul>
       )}
+    </form>
+  );
+}
 
-      {/* Modal de recherche */}
-      <SearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+export default function CommonNavbar(_props: CommonNavbarProps) {
+  const cartCount = useCartStore((s) => s.items.reduce((sum, item) => sum + item.quantity, 0));
+  const wishlistCount = useWishlistStore((s) => s.items.length);
+  const drawerRef = useRef<HTMLDialogElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const openDrawer = () => drawerRef.current?.showModal();
+  const closeDrawer = () => drawerRef.current?.close();
+
+  const iconLink =
+    'relative grid h-10 w-10 place-items-center rounded-full text-gray-700 transition hover:bg-gray-100 hover:text-gray-900';
+
+  return (
+    <>
+      <a
+        href="#contenu"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:shadow-pop"
+      >
+        Aller au contenu
+      </a>
+
+      <header
+        className={`sticky top-0 z-40 bg-white/90 backdrop-blur-md transition-shadow ${
+          scrolled ? 'shadow-[0_1px_0_rgb(28_25_23/0.08)]' : ''
+        }`}
+      >
+        <div className="site-container flex h-16 items-center gap-3 lg:h-[72px] lg:gap-8">
+          <button
+            type="button"
+            onClick={openDrawer}
+            className={`${iconLink} -ml-2 lg:hidden`}
+            aria-label="Ouvrir le menu"
+          >
+            <Menu className="h-[22px] w-[22px]" aria-hidden="true" />
+          </button>
+
+          <Link to="/" className="shrink-0" aria-label="IKIGAÏ Market, accueil">
+            <img src="/logo.png" alt="IKIGAÏ Market" width={239} height={96} className="h-9 w-auto lg:h-10" />
+          </Link>
+
+          <nav aria-label="Navigation principale" className="hidden lg:block">
+            <ul className="flex items-center gap-1">
+              {NAV_LINKS.map((link) => (
+                <li key={link.to}>
+                  <NavLink
+                    to={link.to}
+                    className={({ isActive }) =>
+                      `rounded-full px-3.5 py-2 text-sm font-medium transition ${
+                        isActive ? 'bg-gray-100 text-gray-900' : 'text-gray-600 hover:text-gray-900'
+                      }`
+                    }
+                  >
+                    {link.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <SearchBox className="hidden flex-1 md:block lg:max-w-md lg:ml-auto" />
+
+          <div className="ml-auto flex items-center gap-0.5 md:ml-0">
+            <Link to="/account" className={`${iconLink} hidden sm:grid`} aria-label="Mon compte">
+              <User className="h-[22px] w-[22px]" aria-hidden="true" />
+            </Link>
+            <Link to="/wishlist" className={iconLink} aria-label={`Favoris (${wishlistCount})`}>
+              <Heart className="h-[22px] w-[22px]" aria-hidden="true" />
+              <CountBadge value={wishlistCount} />
+            </Link>
+            <Link to="/cart" className={iconLink} aria-label={`Panier (${cartCount} article${cartCount > 1 ? 's' : ''})`}>
+              <ShoppingBag className="h-[22px] w-[22px]" aria-hidden="true" />
+              <CountBadge value={cartCount} />
+            </Link>
+          </div>
+        </div>
+
+        <div className="site-container pb-3 md:hidden">
+          <SearchBox />
+        </div>
+      </header>
+
+      {/* Menu mobile : <dialog> natif (focus piégé, fermeture avec Échap) */}
+      <dialog
+        ref={drawerRef}
+        aria-label="Menu"
+        onClick={(e) => {
+          if (e.target === drawerRef.current) closeDrawer();
+        }}
+        className="m-0 h-full max-h-none w-[min(20rem,85vw)] max-w-none bg-white p-0 shadow-pop backdrop:bg-gray-900/40 backdrop:backdrop-blur-sm open:animate-slide-in-left"
+      >
+        <div className="flex h-full flex-col">
+          <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+            <img src="/logo.png" alt="IKIGAÏ Market" className="h-8 w-auto" />
+            <button type="button" onClick={closeDrawer} className={iconLink} aria-label="Fermer le menu">
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+          <nav aria-label="Navigation mobile" className="flex-1 overflow-y-auto px-3 py-4">
+            <ul className="space-y-1">
+              {[{ to: '/', label: 'Accueil' }, ...NAV_LINKS, { to: '/wishlist', label: 'Favoris' }, { to: '/account', label: 'Mon compte' }].map(
+                (link) => (
+                  <li key={link.to}>
+                    <NavLink
+                      to={link.to}
+                      end={link.to === '/'}
+                      onClick={closeDrawer}
+                      className={({ isActive }) =>
+                        `block rounded-xl px-4 py-3 text-[15px] font-medium ${
+                          isActive ? 'bg-brand-50 text-brand-700' : 'text-gray-800 hover:bg-gray-50'
+                        }`
+                      }
+                    >
+                      {link.label}
+                    </NavLink>
+                  </li>
+                )
+              )}
+            </ul>
+          </nav>
+          <div className="space-y-3 border-t border-gray-100 px-5 py-5 text-sm text-gray-600">
+            <p className="flex items-start gap-2.5">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+              Guédiawaye, Cité Serigne Saliou
+            </p>
+            <a href="tel:+221787152818" className="flex items-center gap-2.5 hover:text-gray-900">
+              <Phone className="h-4 w-4 text-gray-400" aria-hidden="true" />
+              +221 78 715 28 18
+            </a>
+            <LanguageSwitcher />
+          </div>
+        </div>
+      </dialog>
     </>
   );
 }

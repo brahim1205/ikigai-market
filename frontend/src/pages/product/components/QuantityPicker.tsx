@@ -1,45 +1,31 @@
+import { Minus, Plus } from 'lucide-react';
+
 interface QuantityPickerProps {
   value: number;
   max: number;
   onChange: (value: number) => void;
+  size?: 'md' | 'sm';
 }
 
-export default function QuantityPicker({ value, max, onChange }: QuantityPickerProps) {
+/** Sélecteur de quantité − / + (fiche produit et panier). */
+export default function QuantityPicker({ value, max, onChange, size = 'md' }: QuantityPickerProps) {
   const set = (next: number) => {
     if (next >= 1 && next <= max) onChange(next);
   };
+  const h = size === 'md' ? 'h-12' : 'h-9';
+  const btn = `grid ${size === 'md' ? 'w-12' : 'w-9'} place-items-center text-gray-700 transition hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-30`;
 
   return (
-    <div className="mb-4 sm:mb-6">
-      <span className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">Quantité</span>
-      <div className="flex items-center gap-3 sm:gap-4">
-        <div className="flex items-center border border-gray-300 rounded-lg">
-          <button
-            onClick={() => set(value - 1)}
-            disabled={value <= 1}
-            aria-label="Diminuer la quantité"
-            className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
-          >
-            <i className="ri-subtract-line text-lg sm:text-xl"></i>
-          </button>
-          <input
-            type="text"
-            value={value}
-            readOnly
-            aria-label="Quantité"
-            className="w-12 sm:w-16 h-9 sm:h-10 text-center border-x border-gray-300 font-semibold text-sm sm:text-base"
-          />
-          <button
-            onClick={() => set(value + 1)}
-            disabled={value >= max}
-            aria-label="Augmenter la quantité"
-            className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
-          >
-            <i className="ri-add-line text-lg sm:text-xl"></i>
-          </button>
-        </div>
-        <span className="text-xs sm:text-sm text-gray-600">Max: {max}</span>
-      </div>
+    <div className={`inline-flex ${h} items-center rounded-full bg-white ring-1 ring-gray-900/15`}>
+      <button type="button" onClick={() => set(value - 1)} disabled={value <= 1} aria-label="Diminuer la quantité" className={`${btn} h-full`}>
+        <Minus className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <output aria-live="polite" aria-label="Quantité" className="min-w-[2rem] text-center text-sm font-semibold tabular-nums">
+        {value}
+      </output>
+      <button type="button" onClick={() => set(value + 1)} disabled={value >= max} aria-label="Augmenter la quantité" className={`${btn} h-full`}>
+        <Plus className="h-4 w-4" aria-hidden="true" />
+      </button>
     </div>
   );
 }

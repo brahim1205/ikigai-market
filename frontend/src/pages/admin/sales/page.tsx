@@ -183,7 +183,7 @@ export default function AdminSalesPage() {
     {
       key: 'id',
       header: 'Commande',
-      render: (value: string) => <div className="text-sm font-medium text-gray-800">#{value}</div>
+      render: (value: string) => <div className="text-sm font-medium text-gray-900">#{value}</div>
     },
     {
       key: 'user',
@@ -193,7 +193,7 @@ export default function AdminSalesPage() {
     {
       key: 'total',
       header: 'Montant',
-      render: (value: number) => <div className="text-sm font-semibold text-gray-800">{value.toLocaleString()} FCFA</div>
+      render: (value: number) => <div className="text-sm font-semibold text-gray-900">{value.toLocaleString()} FCFA</div>
     },
     {
       key: 'status',
@@ -250,75 +250,58 @@ export default function AdminSalesPage() {
   return (
     <div className="space-y-8">
       {/* Welcome Section */}
-      <div className="bg-gradient-to-r from-brand to-brand-hover rounded-xl p-8 text-white shadow-lg">
+      <div className="pb-2">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Gestion des ventes</h1>
-            <p className="text-orange-100 text-lg">Suivez vos performances commerciales et gérez vos commandes</p>
-          </div>
-          <div className="hidden md:block">
-            <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center">
-              <i className="ri-shopping-bag-line text-4xl text-white"></i>
-            </div>
+            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Gestion des ventes</h1>
+            <p className="mt-1 text-gray-500">Suivez vos performances commerciales et gérez vos commandes</p>
           </div>
         </div>
       </div>
 
       {/* Métriques principales */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <span className="text-sm font-medium text-gray-600 uppercase tracking-wide">Total Commandes</span>
-              <div className="text-3xl font-bold text-gray-800 mt-1">{stats.totalOrders}</div>
+              <span className="text-sm font-medium text-gray-600">Total Commandes</span>
+              <div className="text-3xl font-bold text-gray-900 mt-1">{stats.totalOrders}</div>
             </div>
             <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
               <i className="ri-shopping-bag-line text-xl text-brand"></i>
             </div>
           </div>
-          <div className="flex items-center gap-1 text-sm text-green-600">
-            <i className="ri-arrow-up-line"></i>
-            <span className="font-medium">+12.5%</span>
-          </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <span className="text-sm font-medium text-gray-600 uppercase tracking-wide">Chiffre d'affaires</span>
-              <div className="text-3xl font-bold text-gray-800 mt-1">{stats.totalRevenue.toLocaleString()} FCFA</div>
+              <span className="text-sm font-medium text-gray-600">Chiffre d'affaires</span>
+              <div className="text-3xl font-bold text-gray-900 mt-1">{stats.totalRevenue.toLocaleString()} FCFA</div>
             </div>
             <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
               <i className="ri-money-euro-circle-line text-xl text-green-600"></i>
             </div>
           </div>
-          <div className="flex items-center gap-1 text-sm text-green-600">
-            <i className="ri-arrow-up-line"></i>
-            <span className="font-medium">+8.3%</span>
-          </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <span className="text-sm font-medium text-gray-600 uppercase tracking-wide">Panier moyen</span>
-              <div className="text-3xl font-bold text-gray-800 mt-1">{stats.averageOrder.toLocaleString()} FCFA</div>
+              <span className="text-sm font-medium text-gray-600">Panier moyen</span>
+              <div className="text-3xl font-bold text-gray-900 mt-1">{stats.averageOrder.toLocaleString()} FCFA</div>
             </div>
             <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
               <i className="ri-shopping-cart-line text-xl text-purple-600"></i>
             </div>
           </div>
-          <div className="flex items-center gap-1 text-sm text-green-600">
-            <i className="ri-arrow-up-line"></i>
-            <span className="font-medium">+5.7%</span>
-          </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <span className="text-sm font-medium text-gray-600 uppercase tracking-wide">Commandes en attente</span>
-              <div className="text-3xl font-bold text-gray-800 mt-1">{stats.pendingOrders}</div>
+              <span className="text-sm font-medium text-gray-600">Commandes en attente</span>
+              <div className="text-3xl font-bold text-gray-900 mt-1">{stats.pendingOrders}</div>
             </div>
             <div className="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
               <i className="ri-time-line text-xl text-yellow-600"></i>
@@ -329,7 +312,7 @@ export default function AdminSalesPage() {
       </div>
 
       {/* Toutes les commandes - Entre les stats et les graphiques */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl overflow-hidden ring-1 ring-gray-900/5">
         <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-gray-50 to-white">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -337,7 +320,7 @@ export default function AdminSalesPage() {
                 <i className="ri-shopping-bag-line text-xl text-white"></i>
               </div>
               <div>
-                <h3 className="text-xl font-bold text-gray-800">Toutes les commandes</h3>
+                <h3 className="text-xl font-bold text-gray-900">Toutes les commandes</h3>
                 <p className="text-sm text-gray-600">{filteredOrders.length} commande(s) trouvée(s)</p>
               </div>
             </div>
@@ -345,7 +328,7 @@ export default function AdminSalesPage() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand focus:border-transparent cursor-pointer bg-white"
+                className="px-4 py-2 rounded-xl text-sm cursor-pointer bg-white border-0 ring-1 ring-inset ring-gray-900/15 focus:outline-none focus:ring-2 focus:ring-gray-900"
               >
                 {statusOptions.map(status => (
                   <option key={status} value={status}>
@@ -376,13 +359,13 @@ export default function AdminSalesPage() {
       {/* Graphiques et analyses */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Évolution des ventes */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
               <i className="ri-line-chart-line text-xl text-brand"></i>
             </div>
             <div>
-              <h3 className="text-lg font-bold text-gray-800">Évolution des ventes</h3>
+              <h3 className="text-lg font-bold text-gray-900">Évolution des ventes</h3>
               <p className="text-sm text-gray-600">Performance des 7 derniers jours</p>
             </div>
           </div>
@@ -425,13 +408,13 @@ export default function AdminSalesPage() {
         </div>
 
         {/* Commandes par statut */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+        <div className="bg-white rounded-2xl p-6 ring-1 ring-gray-900/5">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
               <i className="ri-pie-chart-line text-xl text-blue-600"></i>
             </div>
             <div>
-              <h3 className="text-lg font-bold text-gray-800">Répartition par statut</h3>
+              <h3 className="text-lg font-bold text-gray-900">Répartition par statut</h3>
               <p className="text-sm text-gray-600">État des commandes</p>
             </div>
           </div>
@@ -452,7 +435,7 @@ export default function AdminSalesPage() {
                     <span className="text-sm font-medium text-gray-700">{label}</span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-sm font-bold text-gray-800">{count}</span>
+                    <span className="text-sm font-bold text-gray-900">{count}</span>
                     <div className="w-20 bg-gray-200 rounded-full h-2">
                       <div
                         className="bg-brand h-2 rounded-full transition-all duration-300"

@@ -1,368 +1,369 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { BellRing, CreditCard, Store, UserRound, Volume2 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
-import { usePopup } from '@/hooks/usePopup';
-import { apiRequest } from '../../../lib/apiClient';
-import ProfileSettingsTab from './components/ProfileSettingsTab';
-import StoreSettingsTab from './components/StoreSettingsTab';
-import PaymentSettingsTab from './components/PaymentSettingsTab';
-import PreferencesSettingsTab from './components/PreferencesSettingsTab';
-import SecuritySettingsTab from './components/SecuritySettingsTab';
+import { useToast } from 'components/ui/Toast';
+import { AdminPageHeader, Switch, adminButton } from 'components/admin/AdminUI';
+import { Field, FormAlert, PasswordInput, TextArea } from 'components/ui/Form';
+import { apiRequest, ApiError } from '../../../lib/apiClient';
+import { isSoundEnabled, setSoundEnabled, useNotifications } from '../../../hooks/useNotifications';
 import {
+  DEFAULT_MAINTENANCE_MESSAGE,
   DEFAULT_PAYMENT_TOGGLES,
-  DEFAULT_PREFERENCES,
-  DEFAULT_PROFILE,
-  DEFAULT_STORE_SETTINGS,
-  EMPTY_PASSWORD,
+  PAYMENT_METHOD_TOGGLES,
   pickPaymentToggles,
-  type AdminPreferences,
-  type PasswordData,
+  validateNewPassword,
   type PaymentToggles,
-  type ProfileData,
-  type StoreSettings,
 } from './settingsTypes';
 
+type Tab = 'account' | 'store' | 'payments' | 'notifications';
 
+const TABS: Array<{ id: Tab; label: string; icon: typeof Store }> = [
+  { id: 'account', label: 'Compte', icon: UserRound },
+  { id: 'store', label: 'Boutique', icon: Store },
+  { id: 'payments', label: 'Paiements', icon: CreditCard },
+  { id: 'notifications', label: 'Notifications', icon: BellRing },
+];
 
-export default function AdminSettingsPage() {
-  const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuthStore();
-  const { showError, showSuccess, showInfo } = usePopup();
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [settingsTab, setSettingsTab] = useState('profile');
-  const [saving, setSaving] = useState(false);
-
-  const [profileData, setProfileData] = useState<ProfileData>(DEFAULT_PROFILE);
-
-  const [storeSettings, setStoreSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
-
-  const [preferences, setPreferences] = useState<AdminPreferences>(DEFAULT_PREFERENCES);
-
-  // État pour afficher l'UI une fois les préférences chargées
-  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
-
-  const [paymentSettings, setPaymentSettings] = useState<PaymentToggles>(DEFAULT_PAYMENT_TOGGLES);
-
-  const [passwordData, setPasswordData] = useState<PasswordData>(EMPTY_PASSWORD);
-
-  // Vérifier si l'utilisateur est admin
-  useEffect(() => {
-    const checkAdmin = async () => {
-      if (!user) {
-        navigate('/login');
-        return;
-      }
-
-      try {
-        // Vérification frontend uniquement - utiliser le rôle du user depuis le store
-        if (user.role !== 'admin') {
-          showError('Accès refusé', "Vous n'êtes pas administrateur");
-          navigate('/');
-          return;
-        }
-
-        setIsAdmin(true);
-        setLoading(false);
-      } catch (err) {
-        console.error('Erreur:', err);
-        navigate('/');
-      }
-    };
-
-    if (!authLoading) {
-      checkAdmin();
-    }
-  }, [user, authLoading, navigate]);
-
-  // Charger les données
-  useEffect(() => {
-    if (user && isAdmin) {
-      loadProfile();
-      loadPreferences();
-      loadStoreSettings();
-      loadPaymentSettings();
-    }
-  }, [user, isAdmin]);
-
-  // Client partagé : cookie de session, CSRF et rafraîchissement du token
-  const fetchSetting = async (key: string): Promise<string | null> => {
-    try {
-      const payload = await apiRequest<{ data?: { value?: string } }>(`/admin/settings/${key}`);
-      return payload?.data?.value ?? null;
-    } catch {
-      return null;
-    }
-  };
-
-  const saveSetting = async (key: string, value: unknown, description: string, category: string) => {
-    await apiRequest('/admin/settings', {
-      method: 'PUT',
-      body: JSON.stringify({ key, value: JSON.stringify(value), description, category }),
-    });
-  };
-
-  const loadProfile = async () => {
-    if (!user) return;
-
-    try {
-      const fullName = user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : '';
-      const [firstName, ...lastNameParts] = fullName.split(' ');
-
-      setProfileData({
-        firstName: firstName || '',
-        lastName: lastNameParts.join(' ') || '',
-        email: user.email || '',
-        phone: user.phone || '',
-        address: '',
-        city: '',
-        postalCode: '',
-        country: 'Sénégal'
-      });
-    } catch (err) {
-      console.error('Erreur:', err);
-    }
-  };
-
-  const loadPreferences = async () => {
-    try {
-      const serverValue = await fetchSetting('admin_preferences');
-      const saved = serverValue || localStorage.getItem('adminPreferences');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setPreferences(prev => ({
-          ...prev,
-          ...parsed,
-          notifications: { ...prev.notifications, ...parsed.notifications },
-          dashboard: { ...prev.dashboard, ...parsed.dashboard }
-        }));
-      }
-    } catch (err) {
-      console.error('Erreur lors du chargement des préférences:', err);
-    } finally {
-      setPreferencesLoaded(true);
-    }
-  };
-
-  const loadStoreSettings = async () => {
-    try {
-      const serverValue = await fetchSetting('store_settings');
-      const saved = serverValue || localStorage.getItem('storeSettings');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setStoreSettings(prev => ({ ...prev, ...parsed }));
-      }
-    } catch (err) {
-      console.error('Erreur lors du chargement des paramètres boutique:', err);
-    }
-  };
-
-  const loadPaymentSettings = async () => {
-    try {
-      // Nettoyage des anciennes données locales (pouvaient contenir des clés API)
-      localStorage.removeItem('paymentSettings');
-      const serverValue = await fetchSetting('payment_settings');
-      if (serverValue) {
-        setPaymentSettings(pickPaymentToggles(JSON.parse(serverValue)));
-      }
-    } catch (err) {
-      console.error('Erreur lors du chargement des paramètres paiement:', err);
-    }
-  };
-
-  const handleInputChange = (field: keyof ProfileData, value: string) => {
-    setProfileData(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleStoreChange = <K extends keyof StoreSettings>(field: K, value: StoreSettings[K]) => {
-    setStoreSettings(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handlePreferenceChange = <K extends keyof AdminPreferences>(field: K, value: AdminPreferences[K]) => {
-    setPreferences(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handlePaymentChange = (field: keyof PaymentToggles, value: boolean) => {
-    setPaymentSettings(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handlePasswordChange = (field: keyof PasswordData, value: string) => {
-    setPasswordData(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleNotificationChange = (type: keyof AdminPreferences['notifications'], value: boolean) => {
-    setPreferences(prev => ({
-      ...prev,
-      notifications: { ...prev.notifications, [type]: value }
-    }));
-  };
-
-  const handleSaveProfile = async () => {
-    setSaving(true);
-    try {
-      showInfo('Information', 'Mise à jour profil backend non implémentée pour le moment.');
-    } catch (err: any) {
-      console.error('Erreur:', err);
-      showError('Erreur', 'Erreur lors de la mise à jour du profil');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleSaveStore = async () => {
-    try {
-      await saveSetting(
-        'store_settings',
-        storeSettings,
-        'Paramètres boutique administrateur',
-        'store'
-      );
-      localStorage.setItem('storeSettings', JSON.stringify(storeSettings));
-      showSuccess('Succès', 'Paramètres boutique sauvegardés');
-    } catch (err) {
-      localStorage.setItem('storeSettings', JSON.stringify(storeSettings));
-      showError('Erreur', 'Sauvegarde backend échouée, sauvegarde locale effectuée');
-    }
-  };
-
-  const handleSavePreferences = async () => {
-    try {
-      await saveSetting(
-        'admin_preferences',
-        preferences,
-        'Préférences admin UI',
-        'preferences'
-      );
-      localStorage.setItem('adminPreferences', JSON.stringify(preferences));
-      showSuccess('Succès', 'Préférences sauvegardées');
-    } catch (err) {
-      localStorage.setItem('adminPreferences', JSON.stringify(preferences));
-      showError('Erreur', 'Sauvegarde backend échouée, sauvegarde locale effectuée');
-    }
-  };
-
-  const handleSavePayments = async () => {
-    try {
-      // N'enregistre que les booléens : écrase d'éventuelles anciennes clés API stockées
-      await saveSetting(
-        'payment_settings',
-        pickPaymentToggles(paymentSettings),
-        'Paramètres de paiement admin',
-        'payment'
-      );
-      showSuccess('Succès', 'Paramètres de paiement sauvegardés');
-    } catch (err) {
-      console.error('Erreur sauvegarde paramètres paiement:', err);
-      showError('Erreur', 'Impossible de sauvegarder les paramètres de paiement');
-    }
-  };
-
-  const handleChangePassword = async () => {
-    if (passwordData.newPassword !== passwordData.confirmPassword) {
-      showError('Erreur', 'Les mots de passe ne correspondent pas');
-      return;
-    }
-
-    if (passwordData.newPassword.length < 6) {
-      showError('Erreur', 'Le mot de passe doit contenir au moins 6 caractères');
-      return;
-    }
-
-    setSaving(true);
-    try {
-      showInfo('Information', 'Changement de mot de passe backend non implémenté pour le moment.');
-      setPasswordData(EMPTY_PASSWORD);
-    } catch (err: any) {
-      console.error('Erreur:', err);
-      showError('Erreur', 'Erreur lors de la mise à jour du mot de passe');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (authLoading || loading || !preferencesLoaded) {
-    return (
-      <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
-        <div className="text-center">
-          <i className="ri-loader-4-line text-4xl text-brand animate-spin"></i>
-          <p className="mt-4 text-gray-600 text-sm">Chargement des paramètres...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isAdmin) {
+async function fetchSetting<T>(key: string): Promise<T | null> {
+  try {
+    const payload = await apiRequest<{ data?: { value?: string } }>(`/admin/settings/${key}`);
+    return payload?.data?.value ? (JSON.parse(payload.data.value) as T) : null;
+  } catch {
     return null;
   }
+}
+
+async function saveSetting(key: string, value: unknown, description: string, category: string) {
+  await apiRequest('/admin/settings', {
+    method: 'PUT',
+    body: JSON.stringify({ key, value: JSON.stringify(value), description, category }),
+  });
+}
+
+function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-3xl bg-white p-6 ring-1 ring-gray-900/5 sm:p-8">
+      <h2 className="text-lg font-bold text-gray-900">{title}</h2>
+      {description && <p className="mt-1 text-sm text-gray-500">{description}</p>}
+      <div className="mt-6">{children}</div>
+    </section>
+  );
+}
+
+/* ---------- Compte ---------- */
+
+function AccountTab() {
+  const user = useAuthStore((s) => s.user);
+  const setTokens = useAuthStore((s) => s.setTokens);
+  const { addToast } = useToast();
+  const [form, setForm] = useState({ current: '', next: '', confirm: '' });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const found: Record<string, string> = {};
+    if (!form.current) found.current = 'Saisissez votre mot de passe actuel.';
+    const weak = validateNewPassword(form.next);
+    if (weak) found.next = weak;
+    if (form.next !== form.confirm) found.confirm = 'Les deux mots de passe ne correspondent pas.';
+    setErrors(found);
+    if (Object.keys(found).length) return;
+
+    setSaving(true);
+    try {
+      const res = await apiRequest<{ data?: { access_token?: string } }>('/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword: form.current, newPassword: form.next }),
+      });
+      const state = useAuthStore.getState();
+      if (res.data?.access_token) setTokens(res.data.access_token, state.refreshToken ?? '');
+      setForm({ current: '', next: '', confirm: '' });
+      addToast('Mot de passe modifié. Vos autres appareils ont été déconnectés.', 'success', 6000);
+    } catch (err) {
+      const fieldErrors = (err as ApiError & { fieldErrors?: Record<string, string> }).fieldErrors;
+      if (fieldErrors?.currentPassword) setErrors({ current: fieldErrors.currentPassword });
+      else if (fieldErrors?.newPassword) setErrors({ next: fieldErrors.newPassword });
+      else setErrors({ form: (err as Error).message || 'Modification impossible.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const fullName = `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim();
 
   return (
-    <div className="space-y-8">
-      {/* Section de bienvenue */}
-      <div className="bg-gradient-to-r from-brand to-brand-hover rounded-xl p-8 text-white shadow-lg">
-        <div className="flex items-center justify-between">
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Section title="Mes informations" description="Compte utilisé pour vous connecter à l’administration.">
+        <dl className="divide-y divide-gray-100 text-sm">
+          {[
+            { label: 'Nom', value: fullName || '—' },
+            { label: 'Téléphone', value: user?.phone || '—' },
+            { label: 'Email', value: user?.email || 'Non renseigné' },
+            { label: 'Rôle', value: 'Administrateur' },
+          ].map((row) => (
+            <div key={row.label} className="flex justify-between gap-4 py-3">
+              <dt className="text-gray-500">{row.label}</dt>
+              <dd className="text-right font-medium text-gray-900">{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
+
+      <Section title="Mot de passe" description="8 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial.">
+        <form onSubmit={submit} noValidate className="space-y-4">
+          {errors.form && <FormAlert>{errors.form}</FormAlert>}
+          <Field label="Mot de passe actuel" error={errors.current}>
+            {(ids) => <PasswordInput {...ids} autoComplete="current-password" value={form.current} onChange={(e) => setForm({ ...form, current: e.target.value })} />}
+          </Field>
+          <Field label="Nouveau mot de passe" error={errors.next}>
+            {(ids) => <PasswordInput {...ids} autoComplete="new-password" value={form.next} onChange={(e) => setForm({ ...form, next: e.target.value })} />}
+          </Field>
+          <Field label="Confirmer le nouveau mot de passe" error={errors.confirm}>
+            {(ids) => <PasswordInput {...ids} autoComplete="new-password" value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} />}
+          </Field>
+          <button type="submit" disabled={saving} className={adminButton.primary}>
+            {saving ? 'Modification…' : 'Changer le mot de passe'}
+          </button>
+        </form>
+      </Section>
+    </div>
+  );
+}
+
+/* ---------- Boutique ---------- */
+
+function StoreTab() {
+  const { addToast } = useToast();
+  const [stored, setStored] = useState<Record<string, unknown>>({});
+  const [maintenance, setMaintenance] = useState(false);
+  const [message, setMessage] = useState(DEFAULT_MAINTENANCE_MESSAGE);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    fetchSetting<Record<string, unknown>>('store_settings').then((value) => {
+      const v = value ?? {};
+      setStored(v);
+      setMaintenance(v.maintenance === true);
+      if (typeof v.maintenanceMessage === 'string' && v.maintenanceMessage.trim()) setMessage(v.maintenanceMessage);
+      setLoading(false);
+    });
+  }, []);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      // On conserve les autres clés éventuellement présentes dans le réglage
+      const next = { ...stored, maintenance, maintenanceMessage: message.trim() || DEFAULT_MAINTENANCE_MESSAGE };
+      await saveSetting('store_settings', next, 'Paramètres boutique administrateur', 'store');
+      setStored(next);
+      addToast(maintenance ? 'Mode maintenance activé : la boutique est fermée aux clients.' : 'Boutique ouverte aux clients.', maintenance ? 'warning' : 'success', 6000);
+    } catch (err) {
+      addToast((err as Error).message || 'Enregistrement impossible.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <div className="h-64 animate-pulse rounded-3xl bg-gray-100" />;
+
+  return (
+    <Section title="Mode maintenance" description="Ferme temporairement la boutique aux clients (inventaire, travaux…). L’administration reste accessible.">
+      <div className="space-y-5">
+        <div className={`flex items-center justify-between gap-4 rounded-2xl px-4 py-4 ${maintenance ? 'bg-amber-50' : 'bg-gray-50'}`}>
           <div>
-            <h1 className="text-3xl font-bold mb-2">Paramètres</h1>
-            <p className="text-orange-100 text-lg">Configurez votre boutique et vos préférences</p>
+            <p className="font-semibold text-gray-900">{maintenance ? 'Boutique fermée' : 'Boutique ouverte'}</p>
+            <p className="text-sm text-gray-600">
+              {maintenance ? 'Les visiteurs voient le message ci-dessous.' : 'Les clients peuvent commander normalement.'}
+            </p>
           </div>
-          <div className="hidden md:block">
-            <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center">
-              <i className="ri-settings-3-line text-4xl text-white"></i>
+          <Switch checked={maintenance} onChange={setMaintenance} label="Mode maintenance" />
+        </div>
+        <Field label="Message affiché aux visiteurs" hint={`${message.length}/300`}>
+          {(ids) => <TextArea {...ids} rows={3} maxLength={300} value={message} onChange={(e) => setMessage(e.target.value)} />}
+        </Field>
+        <button type="button" onClick={save} disabled={saving} className={adminButton.primary}>
+          {saving ? 'Enregistrement…' : 'Enregistrer'}
+        </button>
+      </div>
+    </Section>
+  );
+}
+
+/* ---------- Paiements ---------- */
+
+function PaymentsTab() {
+  const { addToast } = useToast();
+  const [toggles, setToggles] = useState<PaymentToggles>(DEFAULT_PAYMENT_TOGGLES);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    localStorage.removeItem('paymentSettings'); // anciennes données locales (pouvaient contenir des clés)
+    fetchSetting<Record<string, unknown>>('payment_settings').then((value) => {
+      if (value) setToggles(pickPaymentToggles(value));
+      setLoading(false);
+    });
+  }, []);
+
+  const noneEnabled = !toggles.orangeMoneyEnabled && !toggles.waveEnabled && !toggles.cashEnabled;
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await saveSetting('payment_settings', pickPaymentToggles(toggles), 'Paramètres de paiement admin', 'payment');
+      addToast('Moyens de paiement enregistrés.', 'success');
+    } catch (err) {
+      addToast((err as Error).message || 'Enregistrement impossible.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <div className="h-64 animate-pulse rounded-3xl bg-gray-100" />;
+
+  return (
+    <Section title="Moyens de paiement" description="Ce que les clients peuvent choisir au moment de commander. Les paiements en ligne passent par PayTech.">
+      <ul className="space-y-3">
+        {PAYMENT_METHOD_TOGGLES.map((m) => (
+          <li key={m.key} className="flex items-center justify-between gap-4 rounded-2xl bg-gray-50 px-4 py-3">
+            <div className="flex items-center gap-3">
+              {m.image ? (
+                <img src={m.image} alt="" className="h-9 w-9 rounded-xl bg-white object-contain p-1.5 ring-1 ring-gray-900/10" />
+              ) : (
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-white ring-1 ring-gray-900/10">
+                  <Store className="h-4 w-4 text-gray-600" aria-hidden="true" />
+                </span>
+              )}
+              <div>
+                <p className="font-medium text-gray-900">{m.label}</p>
+                <p className="text-xs text-gray-500">{m.description}</p>
+              </div>
+            </div>
+            <Switch checked={toggles[m.key]} onChange={(v) => setToggles({ ...toggles, [m.key]: v })} label={m.label} />
+          </li>
+        ))}
+      </ul>
+      {noneEnabled && (
+        <div className="mt-4">
+          <FormAlert>Aucun moyen de paiement actif : plus personne ne pourra commander.</FormAlert>
+        </div>
+      )}
+      <button type="button" onClick={save} disabled={saving || noneEnabled} className={`${adminButton.primary} mt-6`}>
+        {saving ? 'Enregistrement…' : 'Enregistrer'}
+      </button>
+    </Section>
+  );
+}
+
+/* ---------- Notifications ---------- */
+
+function NotificationsTab() {
+  const { isConnected, sendTestNotification, requestNotificationPermission } = useNotifications();
+  const { addToast } = useToast();
+  const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(() =>
+    'Notification' in window ? Notification.permission : 'unsupported'
+  );
+  const [sound, setSound] = useState(isSoundEnabled);
+
+  const enable = async () => {
+    await requestNotificationPermission();
+    setPermission('Notification' in window ? Notification.permission : 'unsupported');
+  };
+
+  const test = useCallback(async () => {
+    await sendTestNotification();
+    addToast('Notification de test envoyée : elle doit apparaître dans la cloche.', 'info');
+  }, [sendTestNotification, addToast]);
+
+  return (
+    <Section title="Notifications" description="Vous êtes prévenu en direct des nouvelles commandes, des paiements, des inscriptions et des ruptures de stock.">
+      <ul className="space-y-3">
+        <li className="flex items-center justify-between gap-4 rounded-2xl bg-gray-50 px-4 py-3">
+          <div>
+            <p className="font-medium text-gray-900">Connexion en direct</p>
+            <p className="text-xs text-gray-500">Reçoit les événements tant qu’une page de l’administration est ouverte.</p>
+          </div>
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${isConnected ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-200 text-gray-600'}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${isConnected ? 'bg-emerald-500' : 'bg-gray-400'}`} aria-hidden="true" />
+            {isConnected ? 'Connectée' : 'Reconnexion…'}
+          </span>
+        </li>
+        <li className="flex items-center justify-between gap-4 rounded-2xl bg-gray-50 px-4 py-3">
+          <div>
+            <p className="font-medium text-gray-900">Alertes du navigateur</p>
+            <p className="text-xs text-gray-500">
+              {permission === 'granted'
+                ? 'Activées sur ce navigateur, même onglet en arrière-plan.'
+                : permission === 'denied'
+                  ? 'Bloquées : autorisez les notifications pour ce site dans les réglages du navigateur.'
+                  : permission === 'unsupported'
+                    ? 'Non prises en charge par ce navigateur.'
+                    : 'Affiche une alerte système à chaque nouvelle commande.'}
+            </p>
+          </div>
+          {permission === 'default' ? (
+            <button type="button" onClick={enable} className={adminButton.secondary}>
+              Activer
+            </button>
+          ) : (
+            <span className="text-xs font-semibold text-gray-500">{permission === 'granted' ? 'Actives' : '—'}</span>
+          )}
+        </li>
+        <li className="flex items-center justify-between gap-4 rounded-2xl bg-gray-50 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Volume2 className="h-5 w-5 text-gray-400" aria-hidden="true" />
+            <div>
+              <p className="font-medium text-gray-900">Son</p>
+              <p className="text-xs text-gray-500">Un court signal sonore à chaque notification (sur cet appareil).</p>
             </div>
           </div>
-        </div>
-      </div>
+          <Switch
+            checked={sound}
+            onChange={(v) => {
+              setSound(v);
+              setSoundEnabled(v);
+            }}
+            label="Son des notifications"
+          />
+        </li>
+      </ul>
+      <button type="button" onClick={test} className={`${adminButton.secondary} mt-6`}>
+        Envoyer une notification de test
+      </button>
+    </Section>
+  );
+}
 
-      {/* Navigation des onglets */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="border-b border-gray-200">
-          <nav className="flex flex-wrap">
-            {[
-              { id: 'profile', label: 'Profil', icon: 'ri-user-settings-line' },
-              { id: 'store', label: 'Boutique', icon: 'ri-store-3-line' },
-              { id: 'payments', label: 'Paiements', icon: 'ri-money-dollar-circle-line' },
-              { id: 'preferences', label: 'Préférences', icon: 'ri-settings-2-line' },
-              { id: 'security', label: 'Sécurité', icon: 'ri-lock-line' }
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setSettingsTab(tab.id)}
-                className={`flex-1 min-w-0 px-4 py-4 text-center font-medium transition-colors ${
-                  settingsTab === tab.id
-                    ? 'text-brand border-b-2 border-brand bg-orange-50'
-                    : 'text-gray-600 hover:text-gray-800 hover:bg-gray-50'
-                }`}
-              >
-                <i className={`${tab.icon} mr-2 text-lg`}></i>
-                <span className="hidden sm:inline">{tab.label}</span>
-              </button>
-            ))}
-          </nav>
-        </div>
+export default function AdminSettingsPage() {
+  const [tab, setTab] = useState<Tab>('account');
 
-        {/* Contenu des onglets */}
-        <div className="p-6">
-          {settingsTab === 'profile' && (
-            <ProfileSettingsTab profile={profileData} saving={saving} onChange={handleInputChange} onSave={handleSaveProfile} />
-          )}
+  return (
+    <>
+      <AdminPageHeader title="Paramètres" subtitle="Votre compte, la boutique, les paiements et les notifications." />
 
-          {settingsTab === 'store' && (
-            <StoreSettingsTab settings={storeSettings} onChange={handleStoreChange} onSave={handleSaveStore} />
-          )}
+      <nav aria-label="Sections des paramètres" className="mb-6 flex gap-1 overflow-x-auto border-b border-gray-200">
+        {TABS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            aria-current={tab === id ? 'page' : undefined}
+            className={`-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-sm font-semibold transition ${
+              tab === id ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-900'
+            }`}
+          >
+            <Icon className="h-4 w-4" aria-hidden="true" />
+            {label}
+          </button>
+        ))}
+      </nav>
 
-          {settingsTab === 'payments' && (
-            <PaymentSettingsTab settings={paymentSettings} onChange={handlePaymentChange} onSave={handleSavePayments} />
-          )}
-
-          {settingsTab === 'preferences' && (
-            <PreferencesSettingsTab preferences={preferences} onChange={handlePreferenceChange} onNotificationChange={handleNotificationChange} onSave={handleSavePreferences} />
-          )}
-
-          {settingsTab === 'security' && (
-            <SecuritySettingsTab passwordData={passwordData} saving={saving} onChange={handlePasswordChange} onSave={handleChangePassword} />
-          )}
-
-        </div>
-      </div>
-    </div>
+      {tab === 'account' && <AccountTab />}
+      {tab === 'store' && <StoreTab />}
+      {tab === 'payments' && <PaymentsTab />}
+      {tab === 'notifications' && <NotificationsTab />}
+    </>
   );
 }

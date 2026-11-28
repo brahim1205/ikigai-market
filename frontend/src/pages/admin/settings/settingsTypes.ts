@@ -1,55 +1,8 @@
-// Types et valeurs par défaut des réglages admin.
+// Réglages admin réellement utilisés par la boutique.
 
-export const DEFAULT_PROFILE = {
-  firstName: '',
-  lastName: '',
-  email: '',
-  phone: '',
-  address: '',
-  city: '',
-  postalCode: '',
-  country: 'Sénégal'
-};
-export type ProfileData = typeof DEFAULT_PROFILE;
+export const DEFAULT_MAINTENANCE_MESSAGE = 'Le site est actuellement en mode maintenance. Nous revenons très bientôt.';
 
-export const DEFAULT_STORE_SETTINGS = {
-  storeName: 'Ikigai Market',
-  storeEmail: 'contact@ikigaimarket.com',
-  storePhone: '+221 77 123 45 67',
-  currency: 'FCFA',
-  timezone: 'Africa/Dakar',
-  maintenance: false,
-  maintenanceMessage:
-    'Le site est actuellement en mode maintenance. Nous revenons très bientôt.'
-};
-export type StoreSettings = typeof DEFAULT_STORE_SETTINGS;
-
-export const DEFAULT_PREFERENCES = {
-  language: 'fr',
-  notifications: {
-    email: true,
-    push: false,
-    sms: false,
-    orders: true,
-    marketing: false
-  },
-  theme: 'light',
-  dashboard: {
-    defaultView: 'analytics',
-    itemsPerPage: 20,
-    autoRefresh: true
-  }
-};
-export type AdminPreferences = typeof DEFAULT_PREFERENCES;
-
-export const EMPTY_PASSWORD = {
-  currentPassword: '',
-  newPassword: '',
-  confirmPassword: ''
-};
-export type PasswordData = typeof EMPTY_PASSWORD;
-
-/** Méthodes de paiement réellement gérées par le backend (PayTech + espèces). */
+/** Moyens de paiement gérés par le backend : PayTech (Orange Money, Wave) et retrait en boutique. */
 export type PaymentToggles = {
   orangeMoneyEnabled: boolean;
   waveEnabled: boolean;
@@ -62,16 +15,10 @@ export const DEFAULT_PAYMENT_TOGGLES: PaymentToggles = {
   cashEnabled: true,
 };
 
-export const PAYMENT_METHOD_TOGGLES: Array<{
-  key: keyof PaymentToggles;
-  label: string;
-  description: string;
-  icon: string;
-  color: string;
-}> = [
-  { key: 'orangeMoneyEnabled', label: 'Orange Money', description: 'Paiement mobile Orange (via PayTech)', icon: 'ri-mobile-line', color: 'bg-orange-500' },
-  { key: 'waveEnabled', label: 'Wave', description: 'Paiement mobile Wave (via PayTech)', icon: 'ri-pay-fill', color: 'bg-purple-500' },
-  { key: 'cashEnabled', label: 'Espèces', description: 'Paiement à la livraison', icon: 'ri-money-dollar-circle-line', color: 'bg-yellow-500' },
+export const PAYMENT_METHOD_TOGGLES: Array<{ key: keyof PaymentToggles; label: string; description: string; image?: string }> = [
+  { key: 'orangeMoneyEnabled', label: 'Orange Money', description: 'Paiement en ligne via PayTech, pour la livraison à domicile', image: '/images/om.png' },
+  { key: 'waveEnabled', label: 'Wave', description: 'Paiement en ligne via PayTech, pour la livraison à domicile', image: '/images/wave.png' },
+  { key: 'cashEnabled', label: 'Retrait en boutique', description: 'Le client commande en ligne et paie sur place à Guédiawaye' },
 ];
 
 export const pickPaymentToggles = (value: Record<string, unknown>): PaymentToggles => {
@@ -81,3 +28,13 @@ export const pickPaymentToggles = (value: Record<string, unknown>): PaymentToggl
   }
   return result;
 };
+
+/** Mêmes règles que l'API (validators/authValidators.ts) ; renvoie le premier problème trouvé. */
+export function validateNewPassword(password: string): string | null {
+  if (password.length < 8) return '8 caractères minimum.';
+  if (!/[A-Z]/.test(password)) return 'Ajoutez au moins une majuscule.';
+  if (!/[a-z]/.test(password)) return 'Ajoutez au moins une minuscule.';
+  if (!/[0-9]/.test(password)) return 'Ajoutez au moins un chiffre.';
+  if (!/[^A-Za-z0-9]/.test(password)) return 'Ajoutez au moins un caractère spécial.';
+  return null;
+}

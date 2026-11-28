@@ -1,50 +1,51 @@
-const highlights = [
-  {
-    id: 'delivery',
-    icon: 'ri-truck-line',
-    title: 'Livraison rapide',
-    description: 'Des produits livrés vite, frais et bien emballés, sous 24 à 48 h.',
-  },
-  {
-    id: 'quality',
-    icon: 'ri-leaf-line',
-    title: 'Qualité garantie',
-    description: 'Une sélection fraîche, locale et rigoureusement choisie.',
-  },
-  {
-    id: 'payment',
-    icon: 'ri-shield-check-line',
-    title: 'Paiement sécurisé',
-    description: 'Orange Money, Wave ou paiement au retrait, en toute sérénité.',
-  },
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import vanImage from '../../../assets/images/delivery-van.webp';
+
+const STEPS = [
+  { n: '1', title: 'Commandez en ligne', text: 'Parcourez les rayons et remplissez votre panier en quelques minutes.' },
+  { n: '2', title: 'Payez comme vous voulez', text: 'Wave, Orange Money, ou au moment du retrait.' },
+  { n: '3', title: 'Recevez chez vous', text: 'Livraison sous 24 à 48 h, produits frais et bien emballés.' },
 ];
 
-/** Engagements de la boutique : cartes sobres et homogènes, aux couleurs de la marque. */
+/** Encart « comment ça marche » avec la photo du véhicule de livraison. */
 export default function MarketingHighlights() {
   return (
-    <section className="mb-8 sm:mb-12" aria-labelledby="highlights-title">
-      <div className="mb-6 sm:mb-8">
-        <h2 id="highlights-title" className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-800 mb-1 sm:mb-2">
-          Pourquoi choisir IKIGAÏ Market
-        </h2>
-        <p className="text-sm sm:text-base text-gray-600">
-          Une expérience simple, sûre et de qualité pour vos achats du quotidien.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-        {highlights.map((item) => (
-          <article
-            key={item.id}
-            className="rounded-xl border border-gray-100 bg-white p-5 sm:p-6 shadow-sm hover:shadow-md transition-shadow"
+    <section aria-labelledby="how-title" className="mt-12 sm:mt-16">
+      <div className="grid overflow-hidden rounded-3xl bg-white ring-1 ring-gray-900/5 lg:grid-cols-2">
+        <img
+          src={vanImage}
+          alt="Camionnette de livraison IKIGAÏ Market"
+          width={1000}
+          height={667}
+          loading="lazy"
+          className="h-64 w-full object-cover sm:h-80 lg:h-full"
+        />
+        <div className="p-6 sm:p-10 lg:p-12">
+          <h2 id="how-title" className="text-2xl font-bold sm:text-3xl">
+            Vos courses, sans vous déplacer
+          </h2>
+          <ol className="mt-8 space-y-6">
+            {STEPS.map((step) => (
+              <li key={step.n} className="flex gap-4">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gray-900 text-sm font-bold text-white">
+                  {step.n}
+                </span>
+                <div>
+                  <h3 className="font-semibold">{step.title}</h3>
+                  <p className="mt-1 text-sm text-gray-600">{step.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <Link
+            to="/catalog"
+            className="group mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-hover"
           >
-            <div className="w-12 h-12 rounded-lg bg-brand-soft text-brand flex items-center justify-center mb-4">
-              <i className={`${item.icon} text-2xl`} aria-hidden="true"></i>
-            </div>
-            <h3 className="text-base sm:text-lg font-semibold text-gray-800 mb-2">{item.title}</h3>
-            <p className="text-sm text-gray-600 leading-6">{item.description}</p>
-          </article>
-        ))}
+            Commencer mes courses
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     </section>
   );

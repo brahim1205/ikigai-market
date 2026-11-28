@@ -330,11 +330,11 @@ class MarketingService {
 
   // Envoyer une campagne immédiatement
   async sendCampaign(id: string): Promise<{ message: string }> {
-    const response = await this.request<{ success: boolean; message?: string }>(`/campaigns/${id}/send`, {
+    const response = await this.request<{ success: boolean; message?: string; data?: { message?: string } }>(`/campaigns/${id}/send`, {
       method: 'POST',
     });
 
-    return { message: response.message || 'Campagne envoyée avec succès' };
+    return { message: response.data?.message || response.message || 'Campagne publiée' };
   }
 
   // Annuler une campagne programmée

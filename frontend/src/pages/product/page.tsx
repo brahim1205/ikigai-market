@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useCartStore } from '../../store/useCartStore';
 import { useWishlistStore } from '../../store/useWishlistStore';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -17,6 +17,7 @@ const siteUrl = import.meta.env.VITE_SITE_URL || 'https://ikigaimarketsn.com';
 
 export default function ProductPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { addItem } = useCartStore();
   const { isInWishlist, toggleItem } = useWishlistStore();
   const { user } = useAuthStore();
@@ -113,7 +114,7 @@ export default function ProductPage() {
 
   const handleBuyNow = async (selection: PurchaseSelection) => {
     if (await addToCart(selection)) {
-      window.location.href = '/checkout';
+      navigate('/checkout');
     }
   };
 
@@ -154,23 +155,18 @@ export default function ProductPage() {
   if (loading) {
     return (
       <>
-        <SEOHead
-          title="Chargement... - IKIGAÏ Market"
-          description="Chargement du produit..."
-          canonical={`${siteUrl}/product/${id}`}
-        />
-        <div className="min-h-screen bg-gray-50">
-          <CommonNavbar />
-          <div className="pt-16 sm:pt-20 lg:pt-24 max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6">
-            <div className="animate-pulse">
-              <div className="h-8 bg-gray-200 rounded w-1/3 mb-8"></div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <div className="bg-white rounded-lg h-96"></div>
-                <div className="bg-white rounded-lg h-96"></div>
-              </div>
+        <SEOHead title="Chargement… - IKIGAÏ Market" description="Chargement du produit" canonical={`${siteUrl}/product/${id}`} />
+        <CommonNavbar />
+        <main id="contenu" className="site-container pt-6 sm:pt-10" aria-busy="true">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-14">
+            <div className="aspect-square animate-pulse rounded-3xl bg-gray-100" />
+            <div className="space-y-4">
+              <div className="h-4 w-24 animate-pulse rounded bg-gray-100" />
+              <div className="h-10 w-2/3 animate-pulse rounded bg-gray-100" />
+              <div className="h-8 w-40 animate-pulse rounded bg-gray-100" />
             </div>
           </div>
-        </div>
+        </main>
       </>
     );
   }
@@ -179,24 +175,22 @@ export default function ProductPage() {
     return (
       <>
         <SEOHead
-          title="Produit non trouvé - IKIGAÏ Market"
+          title="Produit introuvable - IKIGAÏ Market"
           description="Le produit demandé n'existe pas ou n'est plus disponible."
           canonical={`${siteUrl}/product/${id}`}
         />
-        <div className="min-h-screen bg-gray-50">
-          <CommonNavbar />
-          <div className="pt-16 sm:pt-20 lg:pt-24 max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-10">
-            <div className="text-center">
-              <i className="ri-shopping-bag-3-line text-6xl text-gray-300 mb-4"></i>
-              <h1 className="text-2xl font-bold text-gray-800 mb-2">Produit non trouvé</h1>
-              <p className="text-gray-600 mb-6">Le produit que vous recherchez n'existe pas ou n'est plus disponible.</p>
-              <a href="/" className="inline-flex items-center gap-2 bg-brand text-white px-6 py-3 rounded-lg hover:bg-brand-hover transition-colors">
-                <i className="ri-arrow-left-line"></i>
-                Retour à l'accueil
-              </a>
-            </div>
-          </div>
-        </div>
+        <CommonNavbar />
+        <main id="contenu" className="site-container py-20 text-center">
+          <h1 className="text-2xl font-bold">Produit introuvable</h1>
+          <p className="mt-2 text-gray-500">Ce produit n'existe pas ou n'est plus en vente.</p>
+          <Link
+            to="/catalog"
+            className="mt-6 inline-flex h-11 items-center rounded-full bg-gray-900 px-6 text-sm font-semibold text-white hover:bg-gray-800"
+          >
+            Retour au catalogue
+          </Link>
+        </main>
+        <Footer />
       </>
     );
   }
@@ -204,66 +198,57 @@ export default function ProductPage() {
   return (
     <>
       <SEOHead
-        title={`${product.name} - IKIGAÏ Market | ${product.price.toLocaleString()} CFA`}
-        description={product.description || `Achetez ${product.name} en ligne sur IKIGAÏ Market. Produit frais de qualité à ${product.price.toLocaleString()} CFA. Livraison rapide à domicile.`}
-        keywords={`${product.name}, ${product.category?.name || ''}, produits frais, épicerie en ligne, acheter en ligne`}
+        title={`${product.name} - IKIGAÏ Market`}
+        description={product.description || `Achetez ${product.name} en ligne sur IKIGAÏ Market, livré chez vous à Dakar.`}
+        keywords={`${product.name}, ${product.category?.name || ''}, produits frais, épicerie en ligne`}
         canonical={`${siteUrl}/product/${id}`}
         ogType="product"
         ogImage={product.image}
         schema={productSchema}
       />
-      
-      <div className="min-h-screen bg-gray-50">
-        <CommonNavbar />
 
-        {notification && (
-          <div className="fixed top-20 sm:top-24 lg:top-28 right-3 sm:right-6 bg-brand text-white px-4 sm:px-6 py-2 sm:py-3 rounded-lg shadow-lg z-50 animate-slide-in-right max-w-xs sm:max-w-none">
-            <div className="flex items-center gap-2 sm:gap-3">
-              <i className="ri-check-line text-lg sm:text-xl"></i>
-              <span className="font-medium text-sm sm:text-base">{notification}</span>
-            </div>
-          </div>
-        )}
+      <CommonNavbar />
 
-        <main className="pt-14 sm:pt-18 pb-12">
-          <div className="px-3 sm:px-4 lg:px-8 max-w-7xl mx-auto py-5 sm:py-8">
-            <nav className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-gray-600 mb-5 sm:mb-8 overflow-x-auto">
-              <a href="/" className="hover:text-brand cursor-pointer whitespace-nowrap">Accueil</a>
-              <i className="ri-arrow-right-s-line"></i>
-              <a href={`/catalog?category=${product.category_id}`} className="hover:text-brand cursor-pointer whitespace-nowrap">{product.category?.name}</a>
-              <i className="ri-arrow-right-s-line"></i>
-              <span className="text-gray-800 font-medium whitespace-nowrap truncate">{product.name}</span>
-            </nav>
+      {notification && (
+        <div role="status" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-gray-900 px-5 py-3 text-sm font-medium text-white shadow-pop">
+          {notification}
+        </div>
+      )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12 mb-10 sm:mb-16">
-              <ProductGallery key={product.id} product={product} />
-              <PurchasePanel
-                key={`purchase-${product.id}`}
-                product={product}
-                reviews={reviews}
-                inWishlist={isInWishlist(product.id)}
-                stockError={stockError}
-                onToggleFavorite={toggleFavorite}
-                onAddToCart={handleAddToCart}
-                onBuyNow={handleBuyNow}
-              />
-            </div>
-          </div>
-        </main>
+      <main id="contenu" className="site-container pt-4 sm:pt-8">
+        <nav aria-label="Fil d'Ariane" className="mb-6 text-sm text-gray-500">
+          <ol className="flex flex-wrap items-center gap-1.5">
+            <li><Link to="/" className="hover:text-gray-900">Accueil</Link></li>
+            <li aria-hidden="true">/</li>
+            <li><Link to="/catalog" className="hover:text-gray-900">Catalogue</Link></li>
+            <li aria-hidden="true">/</li>
+            <li className="truncate font-medium text-gray-900" aria-current="page">{product.name}</li>
+          </ol>
+        </nav>
+
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-14">
+          <ProductGallery key={product.id} product={product} />
+          <PurchasePanel
+            key={`purchase-${product.id}`}
+            product={product}
+            reviews={reviews}
+            inWishlist={isInWishlist(product.id)}
+            stockError={stockError}
+            onToggleFavorite={toggleFavorite}
+            onAddToCart={handleAddToCart}
+            onBuyNow={handleBuyNow}
+          />
+        </div>
 
         <ProductDetails product={product} />
 
-        <div className="bg-white py-12 sm:py-16 border-t border-gray-100">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-10">
-              <ReviewList reviews={reviews} loading={reviewsLoading} />
-              {id && <ReviewForm productId={id} isLoggedIn={!!user} onPublished={loadReviews} />}
-            </div>
-          </div>
-        </div>
+        <section id="avis" aria-label="Avis clients" className="mt-16 grid gap-10 border-t border-gray-200 pt-12 sm:mt-24 lg:grid-cols-2">
+          <ReviewList reviews={reviews} loading={reviewsLoading} />
+          {id && <ReviewForm productId={id} isLoggedIn={!!user} onPublished={loadReviews} />}
+        </section>
+      </main>
 
-        <Footer />
-      </div>
+      <Footer />
     </>
   );
 }

@@ -1,36 +1,42 @@
+import { useEffect, useRef } from 'react';
+
 interface LogoutModalProps {
   onCancel: () => void;
   onConfirm: () => void;
 }
 
+/** Confirmation de déconnexion : <dialog> natif (focus piégé, fermeture avec Échap). */
 export default function LogoutModal({ onCancel, onConfirm }: LogoutModalProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4" role="dialog" aria-modal="true" aria-labelledby="logout-title">
-      <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 animate-fade-in">
-        <div className="flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mx-auto mb-4">
-          <i className="ri-logout-box-line text-3xl text-red-600"></i>
-        </div>
-
-        <h3 id="logout-title" className="text-xl font-bold text-gray-800 text-center mb-2">
-          Confirmer la déconnexion
-        </h3>
-        <p className="text-gray-600 text-center mb-6">Êtes-vous sûr de vouloir vous déconnecter de votre compte ?</p>
-
-        <div className="flex gap-3">
-          <button
-            onClick={onCancel}
-            className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium cursor-pointer whitespace-nowrap"
-          >
-            Annuler
-          </button>
-          <button
-            onClick={onConfirm}
-            className="flex-1 px-4 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium cursor-pointer whitespace-nowrap"
-          >
-            Se déconnecter
-          </button>
-        </div>
+    <dialog
+      ref={ref}
+      aria-labelledby="logout-title"
+      onClose={onCancel}
+      className="w-[min(26rem,calc(100%-2rem))] rounded-3xl bg-white p-6 shadow-pop backdrop:bg-gray-900/40 backdrop:backdrop-blur-sm"
+    >
+      <h2 id="logout-title" className="text-lg font-bold">
+        Se déconnecter ?
+      </h2>
+      <p className="mt-2 text-sm text-gray-600">Votre panier et vos favoris restent enregistrés sur cet appareil.</p>
+      <div className="mt-6 flex gap-3">
+        <button
+          type="button"
+          autoFocus
+          onClick={() => ref.current?.close()}
+          className="h-11 flex-1 rounded-full bg-white text-sm font-semibold text-gray-900 ring-1 ring-gray-900/15 hover:ring-gray-900/40"
+        >
+          Annuler
+        </button>
+        <button type="button" onClick={onConfirm} className="h-11 flex-1 rounded-full bg-gray-900 text-sm font-semibold text-white hover:bg-gray-800">
+          Se déconnecter
+        </button>
       </div>
-    </div>
+    </dialog>
   );
 }

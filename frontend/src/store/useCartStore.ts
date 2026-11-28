@@ -1,7 +1,6 @@
 import { sanitizePersistedItems } from './persistGuards';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { usePromoStore } from './usePromoStore';
 
 /**
  * Représente un article dans le panier
@@ -90,26 +89,12 @@ export const useCartStore = create<CartState>()(
       },
 
       /**
-       * Calcule le prix total du panier
-        * @returns Prix total en CFA
-        */
-       getTotalPrice: () => {
-         const subtotal = get().items.reduce(
-           (sum, item) => sum + item.product_price * item.quantity,
-           0
-         );
-
-         // Appliquer la remise du code promo si présent
-         const { appliedPromo } = usePromoStore.getState();
-         if (appliedPromo) {
-           const discount = appliedPromo.discount_type === 'percentage'
-             ? (subtotal * appliedPromo.discount_value) / 100
-             : appliedPromo.discount_value;
-           return Math.max(0, subtotal - discount);
-         }
-
-         return subtotal;
-       },
+       * Calcule le prix total des articles du panier (en CFA).
+       * Les codes promo sont validés par l'API au moment de la commande, pas ici.
+       */
+      getTotalPrice: () => {
+        return get().items.reduce((sum, item) => sum + item.product_price * item.quantity, 0);
+      },
 
        /**
         * Calcule le sous-total du panier (avant remise)

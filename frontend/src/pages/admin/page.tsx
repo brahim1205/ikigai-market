@@ -162,7 +162,7 @@ export default function AdminDashboard() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="text-center">
           <i className="ri-loader-4-line text-4xl text-brand animate-spin"></i>
           <p className="mt-4 text-gray-600 text-sm">Vérification de l'authentification...</p>
@@ -177,11 +177,11 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-8">
-      <div className="bg-gradient-to-r from-brand to-brand-hover rounded-xl p-8 text-white shadow-lg">
+      <div className="pb-2">
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Bienvenue, {user?.firstName || 'Admin'}</h1>
-            <p className="text-orange-100 text-lg">Voici un aperçu de votre boutique IKIGAÏ Market</p>
+            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Bienvenue, {user?.firstName || 'Admin'}</h1>
+            <p className="mt-1 text-gray-500">Voici un aperçu de votre boutique IKIGAÏ Market</p>
           </div>
           <MaintenanceToggle enabled={maintenanceEnabled} saving={maintenanceSaving} onToggle={toggleMaintenanceMode} />
         </div>
