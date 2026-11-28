@@ -1,0 +1,204 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "IKIGAÏ Market - E-commerce Dashboard",
+    "tags": ["ecommerce", "ikigai-market"],
+    "timezone": "Africa/Dakar",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Métriques Système - CPU & Mémoire",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(process_cpu_user_seconds_total[5m]) * 100",
+            "legendFormat": "CPU Usage %",
+            "refId": "A"
+          },
+          {
+            "expr": "process_resident_memory_bytes / 1024 / 1024",
+            "legendFormat": "Memory Usage (MB)",
+            "refId": "B"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 }
+      },
+      {
+        "id": 2,
+        "title": "Requêtes HTTP",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(http_requests_total[5m])",
+            "legendFormat": "{{method}} {{status_code}}",
+            "refId": "A"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 }
+      },
+      {
+        "id": 3,
+        "title": "Temps de Réponse par Endpoint",
+        "type": "heatmap",
+        "targets": [
+          {
+            "expr": "rate(response_time_by_endpoint_seconds_bucket[5m])",
+            "legendFormat": "{{endpoint}}",
+            "refId": "A"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 24, "x": 0, "y": 8 }
+      },
+      {
+        "id": 4,
+        "title": "Métriques Business - Commandes",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(rate(orders_created_total[1h]))",
+            "legendFormat": "Commandes/heure",
+            "refId": "A"
+          }
+        ],
+        "gridPos": { "h": 4, "w": 6, "x": 0, "y": 16 }
+      },
+      {
+        "id": 5,
+        "title": "Revenus",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(rate(revenue_total[1h]))",
+            "legendFormat": "Revenus (XOF)",
+            "refId": "A"
+          }
+        ],
+        "gridPos": { "h": 4, "w": 6, "x": 6, "y": 16 }
+      },
+      {
+        "id": 6,
+        "title": "Utilisateurs Actifs",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "users_registered_total",
+            "legendFormat": "Total utilisateurs",
+            "refId": "A"
+          }
+        ],
+        "gridPos": { "h": 4, "w": 6, "x": 12, "y": 16 }
+      },
+      {
+        "id": 7,
+        "title": "Taux de Conversion",
+        "type": "gauge",
+        "targets": [
+          {
+            "expr": "conversion_rate * 100",
+            "legendFormat": "Conversion %",
+            "refId": "A"
+          }
+        ],
+        "gridPos": { "h": 4, "w": 6, "x": 18, "y": 16 }
+      },
+      {
+        "id": 8,
+        "title": "Panier Abandonné",
+        "type": "bargauge",
+        "targets": [
+          {
+            "expr": "abandoned_cart_rate * 100",
+            "legendFormat": "Taux d'abandon %",
+            "refId": "A"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 8, "x": 0, "y": 20 }
+      },
+      {
+        "id": 9,
+        "title": "Recherches Populaires",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "topk(10, rate(search_queries_total[1h]))",
+            "legendFormat": "{{query}}",
+            "refId": "A"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 8, "x": 8, "y": 20 }
+      },
+      {
+        "id": 10,
+        "title": "Paiements par Méthode",
+        "type": "piechart",
+        "targets": [
+          {
+            "expr": "sum(rate(payment_method_usage_total[1h])) by (method)",
+            "legendFormat": "{{method}}",
+            "refId": "A"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 8, "x": 16, "y": 20 }
+      },
+      {
+        "id": 11,
+        "title": "Erreurs par Type",
+        "type": "barchart",
+        "targets": [
+          {
+            "expr": "rate(application_errors_total[5m])",
+            "legendFormat": "{{type}}",
+            "refId": "A"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 28 }
+      },
+      {
+        "id": 12,
+        "title": "Cache Performance",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "rate(cache_hits_total[5m]) / (rate(cache_hits_total[5m]) + rate(cache_misses_total[5m])) * 100",
+            "legendFormat": "Hit Rate %",
+            "refId": "A"
+          }
+        ],
+        "gridPos": { "h": 4, "w": 6, "x": 12, "y": 28 }
+      },
+      {
+        "id": 13,
+        "title": "Base de Données",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "database_connection_pool_used",
+            "legendFormat": "Connexions utilisées",
+            "refId": "A"
+          },
+          {
+            "expr": "rate(database_query_duration_seconds_sum[5m]) / rate(database_query_duration_seconds_count[5m])",
+            "legendFormat": "Temps requête moyen (s)",
+            "refId": "B"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 32 }
+      }
+    ],
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "timepicker": {},
+    "templating": {
+      "list": []
+    },
+    "annotations": {
+      "list": []
+    },
+    "refresh": "30s",
+    "schemaVersion": 27,
+    "version": 0,
+    "links": []
+  }
+}

@@ -1,0 +1,181 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "IKIGA Market Backend - Complete Monitoring",
+    "tags": ["ikigai", "backend", "ecommerce"],
+    "timezone": "Africa/Dakar",
+    "panels": [
+      {
+        "id": 1,
+        "title": "🚀 HTTP Request Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(http_requests_total[5m])",
+            "legendFormat": "{{method}} {{route}} - {{status_code}}"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 }
+      },
+      {
+        "id": 2,
+        "title": "⚡ Response Time Percentiles",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m]))",
+            "legendFormat": "95th percentile"
+          },
+          {
+            "expr": "histogram_quantile(0.50, rate(http_request_duration_seconds_bucket[5m]))",
+            "legendFormat": "50th percentile"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 }
+      },
+      {
+        "id": 3,
+        "title": "💰 Business KPIs",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "orders_completed_total",
+            "legendFormat": "Commandes complétées"
+          },
+          {
+            "expr": "revenue_total",
+            "legendFormat": "Revenus totaux (XOF)"
+          },
+          {
+            "expr": "users_registered_total",
+            "legendFormat": "Utilisateurs inscrits"
+          }
+        ],
+        "gridPos": { "h": 6, "w": 8, "x": 0, "y": 8 }
+      },
+      {
+        "id": 4,
+        "title": "🛒 E-commerce Metrics",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(orders_created_total[5m])",
+            "legendFormat": "Commandes créées/min"
+          },
+          {
+            "expr": "rate(products_created_total[5m])",
+            "legendFormat": "Produits créés/min"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 16, "x": 8, "y": 8 }
+      },
+      {
+        "id": 5,
+        "title": "💳 Payment Methods",
+        "type": "bargauge",
+        "targets": [
+          {
+            "expr": "payments_processed_total",
+            "legendFormat": "{{method}}"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 }
+      },
+      {
+        "id": 6,
+        "title": "🗄️ Database Performance",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(database_query_duration_seconds_bucket[5m]))",
+            "legendFormat": "95th percentile queries"
+          },
+          {
+            "expr": "database_connection_pool_used / database_connection_pool_size * 100",
+            "legendFormat": "Pool usage %"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 }
+      },
+      {
+        "id": 7,
+        "title": "🚀 Cache Performance",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(cache_hits_total[5m]) / (rate(cache_hits_total[5m]) + rate(cache_misses_total[5m])) * 100",
+            "legendFormat": "Cache hit rate %"
+          },
+          {
+            "expr": "redis_connections_active",
+            "legendFormat": "Redis connections"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 }
+      },
+      {
+        "id": 8,
+        "title": "🛡️ Security & Errors",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(application_errors_total[5m])",
+            "legendFormat": "Application errors"
+          },
+          {
+            "expr": "rate(rate_limit_exceeded_total[5m])",
+            "legendFormat": "Rate limit exceeded"
+          },
+          {
+            "expr": "rate(authentication_attempts_total{result=\"failed\"}[5m])",
+            "legendFormat": "Failed auth attempts"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 }
+      },
+      {
+        "id": 9,
+        "title": "📊 System Resources",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "process_resident_memory_bytes / 1024 / 1024",
+            "legendFormat": "Memory usage (MB)"
+          },
+          {
+            "expr": "rate(process_cpu_user_seconds_total[5m]) * 100",
+            "legendFormat": "CPU usage %"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 32 }
+      },
+      {
+        "id": 10,
+        "title": "🔄 Active Connections",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "active_connections",
+            "legendFormat": "Active connections"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 32 }
+      }
+    ],
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "timepicker": {},
+    "templating": {
+      "list": []
+    },
+    "annotations": {
+      "list": []
+    },
+    "refresh": "30s",
+    "schemaVersion": 27,
+    "version": 0,
+    "links": []
+  }
+}

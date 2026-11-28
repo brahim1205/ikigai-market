@@ -1,0 +1,451 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  client
+  admin
+}
+
+enum OrderStatus {
+  pending
+  processing
+  shipped
+  delivered
+  cancelled
+}
+
+enum PaymentMethod {
+  orange_money
+  wave
+  cash_on_delivery
+}
+
+enum PaymentStatus {
+  pending
+  processing
+  completed
+  failed
+  cancelled
+  refunded
+}
+
+enum DiscountType {
+  percentage
+  fixed
+}
+
+model User {
+  id              String    @id
+  phone           String    @unique
+  full_name       String?
+  email           String?   @unique
+  encrypted_email String? // Email chiffré pour protection
+  email_hash      String? // Hash pour recherche (non réversible)
+  password        String
+  role            UserRole  @default(client)
+  is_active       Boolean   @default(true)
+  deleted_at      DateTime?
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+
+  // Relations
+  orders         Order[]
+  cart_items     CartItem[]
+  user_roles     UserRoleEntity[]
+  refresh_tokens RefreshToken[]
+  wishlists      Wishlist[]
+  productReviews ProductReview[]
+
+  // Index pour les requêtes fréquentes
+  @@index([role])
+  @@index([created_at])
+  @@index([phone])
+  @@index([email_hash])
+  @@index([deleted_at])
+  @@map("users")
+}
+
+model Category {
+  id            Int       @id @default(autoincrement())
+  name          String
+  slug          String?   @unique
+  description   String?
+  icon          String?
+  color         String?
+  image         String?
+  parent_id     Int?
+  display_order Int       @default(0)
+  is_active     Boolean   @default(true)
+  deleted_at    DateTime?
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+
+  // Relations
+  products Product[]
+  parent   Category?  @relation("CategoryHierarchy", fields: [parent_id], references: [id])
+  children Category[] @relation("CategoryHierarchy")
+
+  @@map("categories")
+}
+
+model Product {
+  id             Int       @id @default(autoincrement())
+  name           String
+  description    String?
+  price          Decimal   @db.Decimal(10, 2)
+  original_price Decimal?  @db.Decimal(10, 2)
+  discount       Decimal?  @db.Decimal(5, 2)
+  image          String?
+  category_id    Int?
+  unit           String    @default("pièce")
+  stock          Int       @default(0)
+  is_active      Boolean   @default(true)
+  is_featured    Boolean   @default(false)
+  views          Int       @default(0)
+  has_variants   Boolean   @default(false)
+  colors         String?   // JSON string: ["Rouge", "Bleu"]
+  sizes          String?   // JSON string: ["S", "M", "L"]
+  weights        String?   // JSON string: ["500g", "1kg"]
+  deleted_at     DateTime?
+  created_at     DateTime  @default(now())
+  updated_at     DateTime  @updatedAt
+
+  // Relations
+  category       Category?       @relation(fields: [category_id], references: [id])
+  order_items    OrderItem[]
+  cart_items     CartItem[]
+  product_images ProductImage[]
+  wishlists      Wishlist[]
+  productReviews ProductReview[]
+  variants       ProductVariant[]
+
+  // Index pour les requêtes fréquentes
+  @@index([category_id])
+  @@index([is_active])
+  @@index([price])
+  @@index([stock])
+  @@index([created_at])
+  @@index([name])
+  @@index([category_id, is_active])
+  @@index([is_active, created_at])
+  @@map("products")
+}
+
+model Order {
+  id                 String        @id
+  user_id            String
+  total              Decimal       @db.Decimal(10, 2)
+  status             OrderStatus   @default(pending)
+  payment_method     PaymentMethod
+  payment_status     PaymentStatus @default(pending)
+  payment_reference  String?
+  transaction_id     String?
+  delivery_fee       Decimal       @default(0) @db.Decimal(10, 2)
+  delivery_latitude  Float?
+  delivery_longitude Float?
+  delivery_address   String?
+  delivery_notes     String?
+  promo_code         String?
+  discount_amount    Decimal?      @db.Decimal(10, 2)
+  is_active         Boolean       @default(true)
+  deleted_at        DateTime?
+  created_at        DateTime      @default(now())
+  updated_at        DateTime      @updatedAt
+
+  // Relations
+  user        User        @relation(fields: [user_id], references: [id])
+  order_items OrderItem[]
+
+  // Index pour les requêtes fréquentes
+  @@index([user_id])
+  @@index([status])
+  @@index([payment_status])
+  @@index([created_at])
+  @@index([user_id, status])
+  @@index([status, created_at])
+  @@index([deleted_at])
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String  @id
+  order_id     String
+  product_id   Int
+  product_name String
+  quantity     Int
+  price        Decimal @db.Decimal(10, 2)
+  total        Decimal @db.Decimal(10, 2)
+  
+  // Variant information
+  variant_color   String?
+  variant_size    String?
+  variant_weight  String?
+
+  // Relations
+  order   Order   @relation(fields: [order_id], references: [id])
+  product Product @relation(fields: [product_id], references: [id])
+
+  @@map("order_items")
+}
+
+model CartItem {
+  id               Int      @id @default(autoincrement())
+  user_id          String
+  product_id       Int
+  product_name     String
+  product_price    Decimal  @db.Decimal(10, 2)
+  product_image    String?
+  product_category String?
+  product_unit     String?
+  quantity         Int
+  original_price   Decimal? @db.Decimal(10, 2)
+  discount         Decimal? @db.Decimal(5, 2)
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+  
+  // Variant information
+  variant_color   String?
+  variant_size    String?
+  variant_weight  String?
+
+  // Relations
+  user    User    @relation(fields: [user_id], references: [id])
+  product Product @relation(fields: [product_id], references: [id])
+
+  @@map("cart_items")
+}
+
+model PromoCode {
+  id               Int          @id @default(autoincrement())
+  code             String       @unique
+  discount_type    DiscountType
+  discount_value   Decimal      @db.Decimal(10, 2)
+  minimum_amount   Decimal?     @db.Decimal(10, 2)
+  maximum_discount Decimal?     @db.Decimal(10, 2)
+  usage_limit      Int?
+  used_count       Int          @default(0)
+  valid_from       DateTime
+  valid_until      DateTime
+  is_active        Boolean      @default(true)
+  created_at       DateTime     @default(now())
+
+  @@map("promo_codes")
+}
+
+model UserRoleEntity {
+  id         String   @id
+  user_id    String
+  role       String   @default("client")
+  created_at DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [user_id], references: [id])
+
+  @@unique([user_id])
+  @@map("user_roles")
+}
+
+model ProductImage {
+  id            Int      @id @default(autoincrement())
+  product_id    Int
+  filename      String
+  original_name String
+  mime_type     String?
+  size          Int?
+  path          String
+  is_main       Boolean  @default(false)
+  created_at    DateTime @default(now())
+
+  // Relations
+  product Product @relation(fields: [product_id], references: [id])
+
+  @@map("product_images")
+}
+
+model ProductVariant {
+  id            Int       @id @default(autoincrement())
+  product_id    Int
+  color         String?
+  size          String?
+  weight        String?
+  sku           String?   @unique
+  price         Decimal   @db.Decimal(10, 2)
+  original_price Decimal? @db.Decimal(10, 2)
+  stock         Int       @default(0)
+  image         String?
+  is_active     Boolean   @default(true)
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+
+  // Relations
+  product Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, color, size, weight])
+  @@index([product_id])
+  @@map("product_variants")
+}
+
+model RefreshToken {
+  id         String   @id
+  user_id    String
+  token_hash String   @unique
+  expires_at DateTime
+  created_at DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [user_id], references: [id])
+
+  @@map("refresh_tokens")
+}
+
+// Modèle pour les codes de vérification de mot de passe
+model PasswordResetCode {
+  id          String   @id @default(cuid())
+  phone       String
+  codeHash    String   // Hash du code de vérification (SHA-256)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime @default(now())
+
+  // Index pour les requêtes fréquentes
+  @@index([phone])
+  @@index([expiresAt]) // Pour nettoyer les codes expirés
+  @@index([usedAt]) // Pour nettoyer les codes utilisés anciens
+  @@map("password_reset_codes")
+}
+
+// Modèle pour suivre les tentatives de réinitialisation échouées
+model PasswordResetAttempt {
+  id          String   @id @default(cuid())
+  phone       String   @unique // Contrainte unique pour permettre l'upsert
+  ip          String?
+  attempts    Int      @default(1)
+  lockedUntil DateTime?
+  lastAttempt DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  // Index pour les requêtes
+  @@index([phone])
+  @@index([lockedUntil]) // Pour nettoyer les verrouillages expirés
+  @@map("password_reset_attempts")
+}
+
+model Wishlist {
+  id         String   @id @default(cuid())
+  user_id    String
+  product_id Int
+  created_at DateTime @default(now())
+
+  user    User    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, product_id])
+  @@map("wishlists")
+}
+
+model ProductReview {
+  id          String   @id @default(cuid())
+  user_id     String
+  product_id  Int
+  rating      Int // 1-5 étoiles
+  title       String?
+  comment     String?
+  is_verified Boolean  @default(false) // Achat vérifié
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  user    User    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@map("product_reviews")
+}
+
+model AdminSettings {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String   // Stocké comme JSON string
+  description String?
+  category    String   @default("general")
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  @@map("admin_settings")
+}
+
+enum CampaignType {
+  email
+  sms
+  push
+  social
+}
+
+enum CampaignStatus {
+  draft
+  scheduled
+  sent
+  cancelled
+}
+
+model Campaign {
+  id              String         @id @default(cuid())
+  name            String
+  type            CampaignType
+  status          CampaignStatus @default(draft)
+  subject         String?
+  content         String?
+  product_id      Int?          // Produit associé à la promotion
+  pack_id         Int?          // Pack associé à la promotion
+  link_url        String?       // URL personnalisée
+  sent_count      Int            @default(0)
+  opened_count    Int            @default(0)
+  clicked_count   Int            @default(0)
+  target_audience String? // JSON string pour les critères de ciblage
+  scheduled_at    DateTime?
+  sent_at         DateTime?
+  created_at      DateTime       @default(now())
+  updated_at      DateTime       @updatedAt
+
+  @@map("campaigns")
+}
+
+model NewsletterSubscriber {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  source          String?   @default("home_popup")
+  is_active       Boolean   @default(true)
+  subscribed_at   DateTime  @default(now())
+  unsubscribed_at DateTime?
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+
+  @@index([email])
+  @@index([is_active])
+  @@index([subscribed_at])
+  @@map("newsletter_subscribers")
+}
+
+// Modèle pour les notifications persistées
+model AdminNotification {
+  id          String   @id @default(cuid())
+  type        String   // 'order', 'payment', 'user', 'system'
+  title       String
+  message     String
+  data        Json?    // Données supplémentaires (orderId, etc.)
+  is_read     Boolean  @default(false)
+  created_at  DateTime @default(now())
+
+  @@index([type])
+  @@index([is_read])
+  @@index([created_at])
+  @@map("admin_notifications")
+}

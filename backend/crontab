@@ -1,0 +1,25 @@
+# ==============================================
+# Crontab pour IKIGAÏ Market - Tâches automatisées
+# ==============================================
+# Installation: crontab -e
+# Puis coller ce contenu
+# ==============================================
+
+# Backup quotidien à 3h00 du matin
+0 3 * * * /home/cherif/Bureau/Bakary/IKIGA-Market-BACKEND/scripts/backup-automatic.sh >> /home/cherif/Bureau/Bakary/IKIGA-Market-BACKEND/logs/backup.log 2>&1
+
+# Backup hebdomadaire le dimanche à 4h00
+0 4 * * 0 /home/cherif/Bureau/Bakary/IKIGA-Market-BACKEND/scripts/backup-automatic.sh >> /home/cherif/Bureau/Bakary/IKIGA-Market-BACKEND/logs/backup-weekly.log 2>&1
+
+# Nettoyage des logs anciens (chaque semaine)
+0 5 * * 0 find /home/cherif/Bureau/Bakary/IKIGA-Market-BACKEND/logs -name "*.log" -mtime +30 -delete
+
+# Nettoyage des codes de réinitialisation de mot de passe expirés (chaque heure)
+0 * * * * cd /home/cherif/Bureau/Bakary/IKIGA-Market-BACKEND && npx ts-node scripts/clean-expired-password-codes.ts >> logs/cleanup.log 2>&1
+
+# ==============================================
+# Pour installer ce crontab:
+# 1. crontab -e
+# 2. Coller les lignes ci-dessus
+# 3. Sauvegarder
+# ==============================================
