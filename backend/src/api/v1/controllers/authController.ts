@@ -94,6 +94,29 @@ export class AuthController {
     }
   };
 
+  changePassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user?.id) {
+        throw new ValidationError('Utilisateur non authentifié', []);
+      }
+      const tokens = await this.authService.changePassword(req.user.id, {
+        ...req.body,
+        ip: req.ip || req.socket?.remoteAddress || 'unknown',
+      });
+
+      // Nouvelle session pour cet appareil, les autres sont déconnectés
+      res.cookie('refreshToken', tokens.refreshToken, this.getRefreshCookieOptions());
+      res.cookie('accessToken', tokens.accessToken, this.getAccessCookieOptions());
+      res.json({
+        success: true,
+        message: 'Mot de passe modifié',
+        data: { access_token: tokens.accessToken },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   refreshToken = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       // Accepter refreshToken depuis les cookies OU depuis le body

@@ -120,6 +120,12 @@ export const config = {
     key: process.env.ENCRYPTION_KEY!,
     salt: process.env.ENCRYPTION_SALT || 'default-salt-change-in-development',
   },
+  brevo: {
+    apiKey: process.env.BREVO_API_KEY || '',
+    senderEmail: process.env.BREVO_SENDER_EMAIL || 'ikigaimarket01@gmail.com',
+    senderName: process.env.BREVO_SENDER_NAME || 'IKIGAÏ Market',
+    smsSender: process.env.BREVO_SMS_SENDER || 'IKIGAI',
+  },
   paytech: {
     apiKey: process.env.PAYTECH_API_KEY || '',
     secretKey: process.env.PAYTECH_SECRET_KEY || '',
@@ -128,7 +134,7 @@ export const config = {
   rateLimiting: {
     auth: {
       windowMs: 15 * 60 * 1000, // 15 minutes
-      max: 5, // 5 tentatives max
+      max: 20, // 20 échecs max par IP (les réussites ne comptent pas)
     },
     api: {
       windowMs: 15 * 60 * 1000,

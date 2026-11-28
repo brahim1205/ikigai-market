@@ -161,6 +161,9 @@ export class OrderService {
   }
 
   async createOrder(data: CreateOrderData) {
+    // Le moyen de paiement doit être activé dans Paramètres > Paiements
+    await this.assertPaymentMethodEnabled(data);
+
     // 🚨 SÉCURITÉ: Vérifier les prix depuis la base de données
     const productMap = await this.verifyProductPrices(data.cart_items);
 
@@ -252,6 +255,34 @@ export class OrderService {
   /**
    * Applique un code promo si fourni
    */
+  /**
+   * Refuse une commande dont le mode de paiement a été désactivé par l'admin :
+   * retrait en boutique (cashEnabled), Orange Money, Wave.
+   */
+  private async assertPaymentMethodEnabled(data: CreateOrderData) {
+    const setting = await prisma.adminSettings.findFirst({ where: { key: 'payment_settings' } });
+    let flags: Record<string, unknown> = {};
+    try {
+      flags = setting?.value ? JSON.parse(setting.value) : {};
+    } catch {
+      flags = {};
+    }
+    const method = data.payment_method || 'cash_on_delivery';
+    const flagFor: Record<string, string> = {
+      cash_on_delivery: 'cashEnabled',
+      orange_money: 'orangeMoneyEnabled',
+      wave: 'waveEnabled',
+    };
+    const flag = flagFor[method];
+    if (flag && flags[flag] === false) {
+      throw new AppError(
+        'Ce mode de paiement n’est pas disponible pour le moment.',
+        ResponseCodes.BAD_REQUEST,
+        400
+      );
+    }
+  }
+
   private async applyPromoCodeIfProvided(
     promoCode: string | undefined,
     subtotal: number,

@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { AuthController } from '../controllers/authController';
 import { authenticate } from '../../../core/middlewares/auth';
 import { validateRequest } from '../../../core/middlewares/validation';
-import { registerSchema, loginSchema, refreshTokenSchema, forgotPasswordSchema, resetPasswordSchema } from '../validators/authValidators';
+import { registerSchema, loginSchema, refreshTokenSchema, forgotPasswordSchema, resetPasswordSchema, changePasswordSchema } from '../validators/authValidators';
 
  
 const router = Router();
@@ -13,7 +13,10 @@ const authController = new AuthController();
 // Rate limiter spécifique pour les tentatives de connexion (brute-force protection)
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // 10 tentatives max par IP (protection brute-force)
+  max: 10, // 10 échecs max par IP (protection brute-force)
+  // Seuls les échecs comptent : beaucoup de clients mobiles partagent la même IP (CGNAT
+  // des opérateurs), et des connexions réussies ne doivent pas bloquer les autres.
+  skipSuccessfulRequests: true,
   message: {
     success: false,
     code: 'RATE_LIMIT_EXCEEDED',
@@ -311,6 +314,18 @@ router.post('/refresh', validateRequest(refreshTokenSchema), authController.refr
  *         description: Token manquant ou invalide
  */
 router.post('/logout', authenticate, authController.logout);
+
+// Changement de mot de passe d'un utilisateur connecté (mot de passe actuel exigé)
+const changePasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10, // 10 échecs par compte : freine la recherche du mot de passe actuel
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `change-password:${req.user?.id ?? req.ip}`,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, code: 'RATE_LIMIT_EXCEEDED', message: 'Trop de tentatives. Réessayez dans 15 minutes.' },
+});
+router.post('/change-password', authenticate, changePasswordLimiter, validateRequest(changePasswordSchema), authController.changePassword);
 
 /**
  * @swagger

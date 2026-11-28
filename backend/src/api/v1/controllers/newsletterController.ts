@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../../../core/prisma/client';
 import { successResponse } from '../../../core/utils/responseFormatter';
+import { isValidUnsubscribeToken } from '../../../core/utils/unsubscribe';
 
 function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -47,6 +48,24 @@ export class NewsletterController {
           'Inscription newsletter enregistrée avec succès'
         )
       );
+    } catch (error) {
+      return this.handleError(error, res);
+    }
+  };
+
+  /** POST /newsletter/unsubscribe { email, token } : lien signé reçu dans chaque email. */
+  unsubscribe = async (req: Request, res: Response) => {
+    try {
+      const email = String(req.body.email || '').trim().toLowerCase();
+      const token = String(req.body.token || '');
+      if (!email || !token || !isValidUnsubscribeToken(email, token)) {
+        return res.status(400).json({ success: false, message: 'Lien de désinscription invalide.' });
+      }
+      await prisma.newsletterSubscriber.updateMany({
+        where: { email, is_active: true },
+        data: { is_active: false, unsubscribed_at: new Date() },
+      });
+      return res.json(successResponse({ email }, undefined, 'Désinscription enregistrée'));
     } catch (error) {
       return this.handleError(error, res);
     }

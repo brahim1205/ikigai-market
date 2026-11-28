@@ -1,4 +1,7 @@
 import { Request, Response } from 'express';
+import { BrevoService } from '../../../core/services/brevoService';
+import { absoluteUrl, campaignEmail } from '../../../core/services/emailTemplates';
+import { unsubscribeUrl } from '../../../core/utils/unsubscribe';
 import { prisma } from '../../../core/prisma/client';
 import { successResponse } from '../../../core/utils/responseFormatter';
 
@@ -36,58 +39,41 @@ export class CampaignController {
       const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 10) : 5;
       const now = new Date();
 
-      let campaigns = await prisma.campaign.findMany({
+      const select = {
+        id: true,
+        name: true,
+        type: true,
+        status: true,
+        subject: true,
+        content: true,
+        product_id: true,
+        pack_id: true,
+        link_url: true,
+        scheduled_at: true,
+        sent_at: true,
+        created_at: true,
+      } as const;
+
+      // Seules les campagnes publiées (ou programmées et arrivées à échéance) sont visibles :
+      // les brouillons restent privés. Un public cible vide (NULL) ne doit pas exclure la campagne.
+      const campaigns = await prisma.campaign.findMany({
         where: {
-          NOT: [{ target_audience: 'home_promo' }, { target_audience: '"home_promo"' }],
-          OR: [
-            { status: 'sent' },
-            { status: 'scheduled', scheduled_at: { lte: now } },
-            { status: 'draft' },
+          AND: [
+            {
+              OR: [
+                { target_audience: null },
+                { target_audience: { notIn: ['home_promo', '"home_promo"'] } },
+              ],
+            },
+            {
+              OR: [{ status: 'sent' }, { status: 'scheduled', scheduled_at: { lte: now } }],
+            },
           ],
         },
         orderBy: [{ sent_at: 'desc' }, { scheduled_at: 'desc' }, { created_at: 'desc' }],
         take: limit,
-        select: {
-          id: true,
-          name: true,
-          type: true,
-          status: true,
-          subject: true,
-          content: true,
-          product_id: true,
-          pack_id: true,
-          link_url: true,
-          scheduled_at: true,
-          sent_at: true,
-          created_at: true,
-        },
+        select,
       });
-
-      // Fallback: si aucun résultat, on expose les dernières campagnes non annulées
-      if (campaigns.length === 0) {
-        campaigns = await prisma.campaign.findMany({
-          where: {
-            NOT: [{ target_audience: 'home_promo' }, { target_audience: '"home_promo"' }],
-            status: { not: 'cancelled' },
-          },
-          orderBy: [{ created_at: 'desc' }],
-          take: limit,
-          select: {
-            id: true,
-            name: true,
-            type: true,
-            status: true,
-            subject: true,
-            content: true,
-            product_id: true,
-            pack_id: true,
-            link_url: true,
-            scheduled_at: true,
-            sent_at: true,
-            created_at: true,
-          },
-        });
-      }
 
       res.json(successResponse({ campaigns }));
     } catch (error) {
@@ -103,7 +89,8 @@ export class CampaignController {
       const campaign = await prisma.campaign.findFirst({
         where: {
           target_audience: { in: ['home_promo', '"home_promo"'] },
-          status: { in: ['draft', 'scheduled', 'sent'] },
+          // Publiée uniquement (bouton « Publier » de l'admin) ; scheduled_at sert ici de date de fin
+          status: { in: ['scheduled', 'sent'] },
           OR: [{ scheduled_at: null }, { scheduled_at: { gte: now } }],
         },
         orderBy: [{ updated_at: 'desc' }, { created_at: 'desc' }],
@@ -314,34 +301,79 @@ export class CampaignController {
     }
   };
 
-  // POST /api/v1/campaigns/:id/send - Envoyer une campagne
+  // POST /api/v1/campaigns/:id/send - Publier une campagne
+  // - type « email » : envoi réel aux abonnés actifs de la newsletter (Brevo), puis publication
+  // - autres types : publication sur la page d'accueil uniquement
   sendCampaign = async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
+      const campaign = await prisma.campaign.findUnique({ where: { id } });
+      if (!campaign) {
+        return res.status(404).json({ success: false, message: 'Campagne introuvable' });
+      }
 
-      // Mettre à jour le statut et les dates
-      const campaign = await prisma.campaign.update({
+      const isEmail = campaign.type === 'email' && !String(campaign.target_audience ?? '').includes('home_promo');
+      let sentCount = campaign.sent_count;
+      let failed = 0;
+
+      if (isEmail) {
+        if (!BrevoService.isConfigured()) {
+          return res.status(503).json({
+            success: false,
+            message: 'Envoi d’emails indisponible : la clé Brevo (BREVO_API_KEY) n’est pas configurée sur le serveur.',
+          });
+        }
+        if (!campaign.subject?.trim() || !campaign.content?.trim()) {
+          return res.status(400).json({ success: false, message: 'Un objet et un message sont nécessaires pour envoyer un email.' });
+        }
+        const subscribers = await prisma.newsletterSubscriber.findMany({
+          where: { is_active: true },
+          select: { email: true },
+        });
+        if (subscribers.length === 0) {
+          return res.status(400).json({ success: false, message: 'Aucun abonné actif à la newsletter.' });
+        }
+        const ctaUrl = absoluteUrl(campaign.link_url);
+        const result = await BrevoService.sendPersonalizedEmails({
+          subject: campaign.subject,
+          tags: ['newsletter', `campaign-${campaign.id}`],
+          recipients: subscribers.map(({ email }) => ({
+            email,
+            htmlContent: campaignEmail({
+              title: campaign.subject!,
+              content: campaign.content!,
+              ctaUrl,
+              unsubscribeUrl: unsubscribeUrl(email),
+            }),
+          })),
+        });
+        sentCount = result.sent;
+        failed = result.failed;
+        if (result.sent === 0) {
+          return res.status(502).json({ success: false, message: 'Brevo a refusé l’envoi. Vérifiez la clé API et l’expéditeur validé.' });
+        }
+      }
+
+      const updated = await prisma.campaign.update({
         where: { id },
-        data: {
-          status: 'sent',
-          sent_at: new Date(),
-          // Ici on simulerait l'envoi réel et mettrait à jour les compteurs
-          sent_count: 100, // Simulation
-          opened_count: 70, // Simulation
-          clicked_count: 25, // Simulation
-        },
+        data: { status: 'sent', sent_at: new Date(), sent_count: sentCount },
       });
 
       res.json(
         successResponse({
-          ...campaign,
-          message: 'Campagne envoyée avec succès',
+          ...updated,
+          emails_sent: isEmail ? sentCount : 0,
+          emails_failed: failed,
+          message: isEmail
+            ? `Email envoyé à ${sentCount} abonné(s)${failed ? `, ${failed} échec(s)` : ''}`
+            : 'Campagne publiée sur l’accueil',
         })
       );
     } catch (error) {
       this.handleError(error, res);
     }
   };
+
 
   private handleError = (error: any, res: Response) => {
     console.error('CampaignController error:', error);

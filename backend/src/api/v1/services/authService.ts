@@ -5,11 +5,14 @@ import { RefreshTokenRepository } from '../repositories/refreshTokenRepository';
 import { config } from '../../../core/config';
 import { AuthenticationError, NotFoundError, ValidationError, AppError } from '../../../core/errors/AppError';
 import { ResponseCodes } from '../../../core/enums/responseCodes';
-import { RegisterInput, LoginInput, ForgotPasswordInput, ResetPasswordInput } from '../validators/authValidators';
+import { RegisterInput, LoginInput, ForgotPasswordInput, ResetPasswordInput, ChangePasswordInput } from '../validators/authValidators';
 import { prisma } from '../../../core/prisma/client';
 import { Encryption } from '../../../core/utils/encryption';
 import { AuditLogger } from '../../../core/utils/auditLogger';
 import crypto from 'crypto';
+import { NotificationService } from './notificationService';
+import { BrevoService } from '../../../core/services/brevoService';
+import { resetCodeEmail } from '../../../core/services/emailTemplates';
 
 // Configuration for brute force protection
 const MAX_FAILED_ATTEMPTS = 5;
@@ -150,6 +153,13 @@ export class AuthService {
     // Create user
 
     const user = await this.userRepository.create(userData);
+
+    // Prévenir les admins connectés (sans bloquer l'inscription si la notification échoue)
+    if (user.role === 'client') {
+      NotificationService.notifyNewUser(input.full_name, input.phone).catch((error) =>
+        console.error('Notification nouvel utilisateur:', error)
+      );
+    }
 
     // Generate tokens
 
@@ -361,9 +371,9 @@ export class AuthService {
         throw new AppError('Erreur de traitement. Réessayez plus tard.', ResponseCodes.INTERNAL_SERVER_ERROR);
       }
       
-      // TODO: Implémenter l'envoi SMS via le provider (Twilio, etc.)
-      // En attendant, on pourrait utiliser un service de logging en production
-      // console.log(`[SMS] Code de vérification pour ${input.phone}: ${code}`);
+      // Envoi du code par SMS (et par email si le compte en a un), via Brevo.
+      // La réponse reste identique quoi qu'il arrive, pour ne pas révéler l'existence du compte.
+      await this.sendResetCode(user, input.phone, code);
       
       // Audit log avec l'IP du client
       AuditLogger.logSecurityIncident('PASSWORD_RESET_REQUESTED', 'low', {
@@ -510,6 +520,72 @@ export class AuthService {
     });
     
     return { message: 'Mot de passe réinitialisé avec succès' };
+  }
+
+  /** Envoie le code de réinitialisation ; un échec d'envoi est journalisé sans bloquer la demande. */
+  private async sendResetCode(user: { encrypted_email?: string | null; full_name?: string | null }, phone: string, code: string) {
+    // Texte sans accents : reste en encodage GSM (1 SMS = 160 caractères, moins cher)
+    const sms = `IKIGAI Market : votre code de reinitialisation est ${code}. Valable 10 minutes. Ne le partagez avec personne.`;
+    try {
+      await BrevoService.sendSms({ phone, content: sms, tag: 'password-reset' });
+    } catch (error) {
+      console.error('[Auth] Envoi SMS du code impossible :', BrevoService.describeError(error));
+    }
+
+    let email: string | null = null;
+    try {
+      email = user.encrypted_email ? Encryption.decrypt(user.encrypted_email) : null;
+    } catch {
+      email = null;
+    }
+    if (!email) return;
+    try {
+      await BrevoService.sendEmail({
+        to: [{ email, name: user.full_name ?? undefined }],
+        subject: 'Votre code de réinitialisation IKIGAÏ Market',
+        htmlContent: resetCodeEmail(user.full_name ?? '', code),
+        textContent: `Bonjour,\n\nVotre code de réinitialisation est ${code}. Il est valable 10 minutes.\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n\nIKIGAÏ Market`,
+        tags: ['password-reset'],
+      });
+    } catch (error) {
+      console.error('[Auth] Envoi email du code impossible :', BrevoService.describeError(error));
+    }
+  }
+
+  /**
+   * Change le mot de passe d'un utilisateur connecté après vérification de l'actuel.
+   * Toutes les sessions existantes sont révoquées ; de nouveaux jetons sont émis pour la session en cours.
+   */
+  async changePassword(userId: string, input: ChangePasswordInput & { ip?: string }) {
+    const user = await this.userRepository.findById(userId);
+    if (!user) {
+      throw new NotFoundError('Utilisateur introuvable', ResponseCodes.AUTH_USER_NOT_FOUND);
+    }
+
+    const isValid = await bcrypt.compare(input.currentPassword, user.password);
+    if (!isValid) {
+      // 400 et non 401 : le client ne doit pas croire que sa session a expiré
+      throw new ValidationError('Le mot de passe actuel est incorrect', [
+        { field: 'currentPassword', message: 'Le mot de passe actuel est incorrect' },
+      ]);
+    }
+    if (input.newPassword === input.currentPassword) {
+      throw new ValidationError('Le nouveau mot de passe doit être différent de l’actuel', [
+        { field: 'newPassword', message: 'Le nouveau mot de passe doit être différent de l’actuel' },
+      ]);
+    }
+
+    const hashedPassword = await bcrypt.hash(input.newPassword, config.bcryptRounds);
+    await this.userRepository.update(user.id, { password: hashedPassword });
+    await this.refreshTokenRepository.deleteByUserId(user.id);
+
+    AuditLogger.logSecurityIncident('PASSWORD_CHANGED', 'low', {
+      ip: input.ip ?? 'unknown',
+      userId: user.id,
+      description: 'Mot de passe modifié depuis le compte',
+    });
+
+    return this.generateTokens(user.id, user.role);
   }
 
   private async generateTokens(userId: string, role: string) {

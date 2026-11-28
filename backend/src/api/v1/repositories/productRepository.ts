@@ -259,7 +259,8 @@ export class ProductRepository {
         this.prisma.product.count({ where: { is_active: true } }),
         this.prisma.product.count({ where: { stock: 0 } }),
         this.prisma.product.count({ where: { stock: { gt: 0, lte: 10 } } }),
-        this.prisma.category.count(),
+        // Rayons visibles uniquement : les catégories supprimées (soft delete) ne comptent pas
+        this.prisma.category.count({ where: { deleted_at: null, is_active: true } }),
         this.prisma.product.count({
           where: {
             created_at: {
@@ -326,21 +327,40 @@ export class ProductRepository {
       });
     }
 
-    return this.prisma.productImage.create({
+    const created = await this.prisma.productImage.create({
       data: {
         product_id: productId,
         ...imageData,
       },
     });
+    // La boutique affiche products.image : il doit suivre l'image principale
+    if (imageData.is_main) {
+      await this.prisma.product.update({ where: { id: productId }, data: { image: imageData.path } });
+    }
+    return created;
   }
 
   async removeProductImage(productId: number, imageId: number) {
-    return this.prisma.productImage.delete({
+    const removed = await this.prisma.productImage.delete({
       where: {
         id: imageId,
         product_id: productId,
       },
     });
+
+    // Si l'image retirée était la principale, la suivante prend sa place (ou aucune)
+    const product = await this.prisma.product.findUnique({ where: { id: productId }, select: { image: true } });
+    if (removed.is_main || product?.image === removed.path) {
+      const next = await this.prisma.productImage.findFirst({
+        where: { product_id: productId },
+        orderBy: { created_at: 'asc' },
+      });
+      if (next) {
+        await this.prisma.productImage.update({ where: { id: next.id }, data: { is_main: true } });
+      }
+      await this.prisma.product.update({ where: { id: productId }, data: { image: next?.path ?? null } });
+    }
+    return removed;
   }
 
   async setMainImage(productId: number, imageId: number) {
@@ -350,14 +370,16 @@ export class ProductRepository {
       data: { is_main: false },
     });
 
-    // Activer la nouvelle image principale
-    return this.prisma.productImage.update({
+    // Activer la nouvelle image principale et l'afficher en boutique
+    const main = await this.prisma.productImage.update({
       where: {
         id: imageId,
         product_id: productId,
       },
       data: { is_main: true },
     });
+    await this.prisma.product.update({ where: { id: productId }, data: { image: main.path } });
+    return main;
   }
 
   /**

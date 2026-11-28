@@ -167,8 +167,21 @@ export class NotificationService {
       })}\n\n`
     );
 
+    // Battement toutes les 25 s : garde la connexion ouverte derrière Nginx et
+    // révèle les clients disparus (l'écriture échoue et le client est retiré).
+    const heartbeat = setInterval(() => {
+      try {
+        res.write(': ping\n\n');
+      } catch {
+        clearInterval(heartbeat);
+        this.clients.delete(clientId);
+      }
+    }, 25_000);
+    heartbeat.unref?.();
+
     // Supprimer le client quand il se déconnecte
     res.on('close', () => {
+      clearInterval(heartbeat);
       this.clients.delete(clientId);
       console.log(`👋 Client SSE déconnecté: ${clientId}`);
     });
@@ -216,10 +229,10 @@ export class NotificationService {
    * Notification pour un nouvel utilisateur
    */
   static notifyNewUser(userName: string, phone: string) {
-    this.sendToAdmins({
+    return this.sendToAdmins({
       type: 'user',
-      title: 'Nouvel utilisateur',
-      message: `${userName} s'est inscrit (${phone})`,
+      title: 'Nouveau client',
+      message: `${userName} a créé un compte (${phone})`,
       data: { userName, phone },
     });
   }

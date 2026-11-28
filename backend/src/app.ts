@@ -85,6 +85,9 @@ const authLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skipSuccessfulRequests: true, // Ne pas compter les login réussis
+  // Le renouvellement de session n'est pas une tentative de mot de passe : le bloquer
+  // déconnecterait des clients légitimes partageant la même IP (CGNAT des opérateurs).
+  skip: (req) => req.path === '/refresh' || req.path === '/logout',
 });
 
 // Rate limiting modéré pour les paiements
