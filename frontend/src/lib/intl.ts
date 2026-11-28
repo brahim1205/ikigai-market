@@ -69,7 +69,12 @@ export const getCurrentLocale = (): string => {
   return 'fr-FR'; // Par défaut français
 };
 
-// Formatage des unités (poids, volume, etc.)
+// Formatage des quantités (poids, volume, etc.)
 export const formatUnit = (value: number, unit: string, locale: string = 'fr-FR'): string => {
-  return `${formatNumber(value, locale)} CFA/${unit}`;
+  return `${formatNumber(value, locale)} ${unit}`;
+};
+
+// Formatage des prix par unité (ex: 500 FCFA/kg)
+export const formatPricePerUnit = (value: number, unit: string, locale: string = 'fr-FR'): string => {
+  return `${formatNumber(value, locale)} FCFA/${unit}`;
 };

@@ -1,6 +1,5 @@
-import { PrismaClient, AdminSettings } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import { AdminSettings } from '@prisma/client';
+import { prisma } from '../../../core/prisma/client';
 
 export const adminSettingsRepository = {
   async findByKey(key: string): Promise<AdminSettings | null> {

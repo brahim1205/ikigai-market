@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { API_CONFIG } from '../../../lib/apiConfig';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3000/api/v1';
+const API_BASE = API_CONFIG.BASE_URL;
 
 const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
   const response = await fetch(`${API_BASE}${endpoint}`, {

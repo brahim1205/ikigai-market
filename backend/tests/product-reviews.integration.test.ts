@@ -14,8 +14,10 @@ const clientPhone = `+22179123${String(Math.floor(Math.random() * 9000) + 1000)}
 const generateToken = (userId: string, role: string): string => {
   return jwt.sign({ userId, role }, config.jwt.accessTokenSecret, { expiresIn: '1h' });
 };
+const describeIntegration =
+  process.env.RUN_INTEGRATION_TESTS === 'true' ? describe : describe.skip;
 
-describe('Product Reviews API Integration Tests', () => {
+describeIntegration('Product Reviews API Integration Tests', () => {
   let clientToken: string;
   let clientUserId: string;
   let productId: number;

@@ -2,9 +2,9 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/useAuthStore';
 import { usePopup } from '@/hooks/usePopup';
+import { API_CONFIG } from '../../../lib/apiConfig';
 
-const API_BASE =
-  import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
+const API_BASE = API_CONFIG.BASE_URL;
 
 export default function AdminSettingsPage() {
   const navigate = useNavigate();
@@ -32,7 +32,9 @@ export default function AdminSettingsPage() {
     storePhone: '+221 77 123 45 67',
     currency: 'FCFA',
     timezone: 'Africa/Dakar',
-    maintenance: false
+    maintenance: false,
+    maintenanceMessage:
+      'Le site est actuellement en mode maintenance. Nous revenons très bientôt.'
   });
 
   const [preferences, setPreferences] = useState({
@@ -194,7 +196,8 @@ export default function AdminSettingsPage() {
       const serverValue = await fetchSetting('store_settings');
       const saved = serverValue || localStorage.getItem('storeSettings');
       if (saved) {
-        setStoreSettings(JSON.parse(saved));
+        const parsed = JSON.parse(saved);
+        setStoreSettings(prev => ({ ...prev, ...parsed }));
       }
     } catch (err) {
       console.error('Erreur lors du chargement des paramètres boutique:', err);
@@ -534,7 +537,7 @@ export default function AdminSettingsPage() {
                     <i className="ri-tools-line text-xl text-yellow-600"></i>
                     <div>
                       <p className="text-sm font-medium text-yellow-800">Mode maintenance</p>
-                      <p className="text-xs text-yellow-700">Désactive temporairement la boutique pour les clients</p>
+                      <p className="text-xs text-yellow-700">Affiche temporairement un message aux visiteurs du site public</p>
                     </div>
                   </div>
                   <label className="relative inline-flex items-center cursor-pointer">
@@ -546,6 +549,16 @@ export default function AdminSettingsPage() {
                     />
                     <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-yellow-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-yellow-500"></div>
                   </label>
+                </div>
+                <div className="mt-4 space-y-2">
+                  <label className="block text-sm font-medium text-yellow-800">Message affiché aux visiteurs</label>
+                  <textarea
+                    value={storeSettings.maintenanceMessage}
+                    onChange={(e) => handleStoreChange('maintenanceMessage', e.target.value)}
+                    rows={3}
+                    className="w-full px-4 py-3 border border-yellow-200 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent text-sm text-gray-800"
+                    placeholder="Le site est actuellement en mode maintenance. Nous revenons très bientôt."
+                  />
                 </div>
               </div>
 

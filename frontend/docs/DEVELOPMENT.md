@@ -584,7 +584,7 @@ export class ApiClient {
 
 // Instance globale
 export const apiClient = new ApiClient(
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api/v1",
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api/v1",
 );
 ```
 

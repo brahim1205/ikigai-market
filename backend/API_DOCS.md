@@ -4,7 +4,7 @@
 
 API REST pour l'application IKIGAÏ Market, développée avec Node.js, TypeScript et Express.
 
-**Base URL** : `http://localhost:3001/api/v1`
+**Base URL** : `http://localhost:3000/api/v1`
 
 **Version** : v1
 
@@ -279,7 +279,7 @@ Content-Type: application/json
 
 ```bash
 # 1. Inscription
-curl -X POST http://localhost:3001/api/v1/auth/register \
+curl -X POST http://localhost:3000/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "phone": "771234567",
@@ -289,7 +289,7 @@ curl -X POST http://localhost:3001/api/v1/auth/register \
   }'
 
 # 2. Connexion
-curl -X POST http://localhost:3001/api/v1/auth/login \
+curl -X POST http://localhost:3000/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "phone": "771234567",
@@ -297,7 +297,7 @@ curl -X POST http://localhost:3001/api/v1/auth/login \
   }'
 
 # 3. Utiliser l'access token pour une requête protégée
-curl -X POST http://localhost:3001/api/v1/auth/logout \
+curl -X POST http://localhost:3000/api/v1/auth/logout \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
 
@@ -306,7 +306,7 @@ curl -X POST http://localhost:3001/api/v1/auth/logout \
 ```javascript
 // Inscription
 const register = async () => {
-  const response = await fetch('http://localhost:3001/api/v1/auth/register', {
+  const response = await fetch('http://localhost:3000/api/v1/auth/register', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -325,7 +325,7 @@ const register = async () => {
 
 // Connexion
 const login = async () => {
-  const response = await fetch('http://localhost:3001/api/v1/auth/login', {
+  const response = await fetch('http://localhost:3000/api/v1/auth/login', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -390,7 +390,7 @@ npm run db:push
 npm run dev
 ```
 
-**Serveur** : http://localhost:3001
+**Serveur** : http://localhost:3000
 
 ---
 

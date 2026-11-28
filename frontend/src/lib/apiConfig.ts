@@ -5,9 +5,11 @@
 
 export const API_CONFIG = {
   // URL de base de l'API
-  BASE_URL: import.meta.env?.VITE_API_BASE_URL || 
-            (typeof process !== 'undefined' ? (process as any).env?.VITE_API_BASE_URL : null) ||
-            'https://api.ikigaimarketsn.com/api/v1',
+  BASE_URL:
+    import.meta.env?.VITE_API_BASE_URL ||
+    (import.meta.env?.PROD
+      ? 'https://api.ikigaimarketsn.com/api/v1'
+      : 'http://localhost:3000/api/v1'),
   
   // Version de l'API
   VERSION: 'v1',

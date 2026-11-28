@@ -229,7 +229,7 @@ export class RollbackService {
       const checks = [];
       for (let i = 0; i < 3; i++) {
         const response = await fetch(
-          `${process.env.HEALTH_CHECK_URL || 'http://localhost:3001'}/api/v1/health`
+          `${process.env.HEALTH_CHECK_URL || 'http://localhost:3000'}/api/v1/health`
         );
         checks.push(response.ok);
         await new Promise((resolve) => setTimeout(resolve, 2000));

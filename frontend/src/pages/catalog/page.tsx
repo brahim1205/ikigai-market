@@ -4,7 +4,8 @@ import { useSearchParams } from 'react-router-dom';
 import CommonNavbar from '../../components/CommonNavbar';
 import Footer from '../home/components/Footer';
 import SEOHead from '../../components/SEOHead';
-import { formatUnit } from '../../lib/intl';
+import { formatPricePerUnit } from '../../lib/intl';
+import { API_CONFIG } from '../../lib/apiConfig';
 
 import { useCartStore } from '../../store/useCartStore';
 import { useWishlistStore } from '../../store/useWishlistStore';
@@ -12,7 +13,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { mockProducts, mockCategories, type Product } from '../../lib/data';
 
 // API utility functions
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3000/api/v1';
+const API_BASE = API_CONFIG.BASE_URL;
 
 const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
   const response = await fetch(`${API_BASE}${endpoint}`, {
@@ -448,11 +449,11 @@ export default function CatalogPage() {
                             <span className={`font-bold text-[#FE7C04] ${
                               viewMode === 'grid' ? 'text-base sm:text-lg lg:text-2xl' : 'text-xl sm:text-2xl'
                             }`}>
-                              {formatUnit(product.price, product.unit)}
+                              {formatPricePerUnit(product.price, product.unit)}
                             </span>
                             {product.original_price && (
                               <span className="text-[10px] sm:text-xs text-gray-400 line-through">
-                                {formatUnit(product.original_price, product.unit)}
+                                {formatPricePerUnit(product.original_price, product.unit)}
                               </span>
                             )}
                           </div>

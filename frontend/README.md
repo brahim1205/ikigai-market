@@ -42,7 +42,7 @@ Une plateforme e-commerce moderne et élégante pour l'achat de produits frais, 
 - **RTL support** : Prêt pour les langues de droite à gauche
 
 ### 🔧 Architecture Technique
-- **Frontend-only** : Fonctionne avec données mockées (pas de backend requis pour le développement)
+- **API backend** : Consomme l'API IKIGAÏ Market avec fallback mocké sur certaines pages publiques si l'API est indisponible
 - **TypeScript strict** : Sécurité des types et autocomplétion
 - **State management** : Zustand avec persistance automatique
 - **Routing avancé** : React Router avec protection des routes
@@ -83,11 +83,11 @@ Une plateforme e-commerce moderne et élégante pour l'achat de produits frais, 
     Variables disponibles dans `.env` :
 
     ```env
-    # URL de l'API backend (optionnel - mock data par défaut)
-    VITE_API_BASE_URL=http://localhost:5000/api/v1
+    # URL de l'API backend
+    VITE_API_BASE_URL=http://localhost:3000/api/v1
 
     # URL du site pour le SEO et les métadonnées
-    VITE_SITE_URL=http://localhost:3000
+    VITE_SITE_URL=http://localhost:3001
 
     # Clés de paiement (pour intégration future)
     # VITE_STRIPE_PUBLISHABLE_KEY=pk_test_your_key_here
@@ -101,7 +101,7 @@ Une plateforme e-commerce moderne et élégante pour l'achat de produits frais, 
     yarn dev
     ```
 
-    L'application sera disponible sur `http://localhost:3000`
+    L'application sera disponible sur `http://localhost:3001`
 
 ### 🧪 Comptes de test
 
@@ -142,7 +142,7 @@ Pour les fonctionnalités complètes, configurez le backend :
     npm run dev
     ```
 
-Le backend sera disponible sur `http://localhost:5000`
+Le backend sera disponible sur `http://localhost:3000`
 
 ## 📜 Scripts disponibles
 
@@ -295,10 +295,10 @@ Créer un fichier `.env` basé sur `.env.example` :
 
 ```env
 # 🌐 Configuration générale
-VITE_SITE_URL=http://localhost:3000
+VITE_SITE_URL=http://localhost:3001
 
-# 🔗 API Backend (optionnel - mock data par défaut)
-VITE_API_BASE_URL=http://localhost:5000/api/v1
+# 🔗 API Backend
+VITE_API_BASE_URL=http://localhost:3000/api/v1
 
 # 💳 Paiements (pour intégration future)
 # VITE_STRIPE_PUBLISHABLE_KEY=pk_test_your_key_here

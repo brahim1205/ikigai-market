@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore as useAuth } from 'store/useAuthStore';
 import { usePopup } from '@/hooks/usePopup';
 import { AdminTable } from 'components/admin';
+import { API_CONFIG } from '../../../lib/apiConfig';
 
-const API_BASE =
-  import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
+const API_BASE = API_CONFIG.BASE_URL;
 
 interface Payment {
   id: string;

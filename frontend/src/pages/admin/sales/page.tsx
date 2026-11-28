@@ -4,6 +4,7 @@ import { useAuthStore } from 'store/useAuthStore';
 import { usePopup } from '../../../hooks/usePopup';
 import { AdminLoadingState, AdminTable, AdminPagination } from 'components/admin';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { API_CONFIG } from '../../../lib/apiConfig';
 
 interface Order {
   id: string;
@@ -34,7 +35,7 @@ interface SalesStats {
 
 export default function AdminSalesPage() {
   const API_BASE =
-    import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
+    API_CONFIG.BASE_URL;
   const { isAdmin, loading } = useAdminCheck();
   const { showSuccess, showError } = usePopup();
   const [stats, setStats] = useState<SalesStats>({

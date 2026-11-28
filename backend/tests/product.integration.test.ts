@@ -16,8 +16,10 @@ const generateTestToken = (userId: string, role: string): string => {
 // Generate unique phone numbers for each test run
 const uniquePhone = `+22177123${String(Math.floor(Math.random() * 9000) + 1000)}`;
 const testId = randomUUID().substring(0, 8);
+const describeIntegration =
+  process.env.RUN_INTEGRATION_TESTS === 'true' ? describe : describe.skip;
 
-describe('Product API Integration Tests', () => {
+describeIntegration('Product API Integration Tests', () => {
   let adminToken: string;
   let categoryId: number;
   let productId: number;

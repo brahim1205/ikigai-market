@@ -4,9 +4,10 @@ import { useAdminCheck } from 'lib/useAdminCheck';
 import { useAuthStore } from 'store/useAuthStore';
 import { AdminLoadingState, AdminTable } from 'components/admin';
 import Modal, { ConfirmDialog, SuccessDialog, ErrorDialog } from 'components/ui/Modal';
+import { API_CONFIG } from '../../../lib/apiConfig';
 
 // API utility functions
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
+const API_BASE = API_CONFIG.BASE_URL;
 
 interface ProductVariant {
   id?: number;
@@ -37,9 +38,9 @@ interface Product {
   created_at: string;
   updated_at?: string;
   variants?: ProductVariant[];
-  colors?: string[];
-  sizes?: string[];
-  weights?: string[];
+  colors?: string[] | string | null;
+  sizes?: string[] | string | null;
+  weights?: string[] | string | null;
 }
 
 interface Category {
@@ -129,7 +130,6 @@ export default function AdminCatalogPage() {
   // API utility function inside component
   const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
     const token = useAuthStore.getState().accessToken;
-    const url = `${API_BASE}${endpoint}`;
     
     const response = await fetch(`${API_BASE}${endpoint}`, {
       headers: {
@@ -149,6 +149,21 @@ export default function AdminCatalogPage() {
     const data = await response.json();
     // Debug log
     return data;
+  };
+
+  const encodeVariantOptions = (values: string[]) => (
+    values.length > 0 ? JSON.stringify(values) : null
+  );
+
+  const parseVariantOptions = (value: Product['colors']): string[] => {
+    if (!value) return [];
+    if (Array.isArray(value)) return value;
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
+    } catch {
+      return [];
+    }
   };
 
   // Charger les catégories et les produits
@@ -299,6 +314,85 @@ export default function AdminCatalogPage() {
       // Error silently ignored;
       setErrorTitle('Erreur de désactivation');
       setErrorMessage(err.message || 'Une erreur s\'est produite lors de la désactivation.');
+      setShowErrorDialog(true);
+    }
+  };
+
+  const handleStockUpdateResult = (
+    response: any,
+    successTitleText: string,
+    successMessageText: (count: number) => string
+  ) => {
+    const { success_count, error_count, results } = response.data;
+
+    if (error_count > 0) {
+      const failedProducts = results.filter((r: any) => !r.success);
+      const errorMessages = failedProducts.map((r: any) => `Produit ${r.product_id}: ${r.error}`).join('\n');
+
+      if (success_count > 0) {
+        setErrorTitle('Mise à jour partielle');
+        setErrorMessage(`Certains produits n'ont pas pu être mis à jour:\n${errorMessages}\n\n${success_count} produit(s) mis à jour avec succès.`);
+      } else {
+        setErrorTitle('Erreur de stock');
+        setErrorMessage(`Aucun produit n'a pu être mis à jour:\n${errorMessages}`);
+      }
+      setShowErrorDialog(true);
+    } else {
+      setSuccessTitle(successTitleText);
+      setSuccessMessage(successMessageText(success_count));
+      setShowSuccessDialog(true);
+    }
+
+    return results.filter((r: any) => r.success).map((r: any) => r.product_id);
+  };
+
+  const markProductOutOfStock = async (product: Product) => {
+    if (product.stock === 0) return;
+
+    try {
+      const response = await apiRequest('/products/bulk/update-stock', {
+        method: 'POST',
+        body: JSON.stringify({ product_ids: [product.id], stock: 0 }),
+      });
+
+      const successfulIds = handleStockUpdateResult(
+        response,
+        'Stock mis à jour',
+        () => 'Le produit est maintenant marqué en rupture de stock.'
+      );
+
+      setProducts(prev => prev.map(p =>
+        successfulIds.includes(p.id) ? { ...p, stock: 0 } : p
+      ));
+    } catch (err: any) {
+      setErrorTitle('Erreur de stock');
+      setErrorMessage(err.message || 'Une erreur s\'est produite lors de la mise à jour du stock.');
+      setShowErrorDialog(true);
+    }
+  };
+
+  const handleBulkMarkOutOfStock = async () => {
+    if (selectedProducts.length === 0) return;
+
+    try {
+      const response = await apiRequest('/products/bulk/update-stock', {
+        method: 'POST',
+        body: JSON.stringify({ product_ids: selectedProducts, stock: 0 }),
+      });
+
+      const successfulIds = handleStockUpdateResult(
+        response,
+        'Stock mis à jour',
+        (count) => `${count} produit(s) marqué(s) en rupture de stock.`
+      );
+
+      setProducts(prev => prev.map(p =>
+        successfulIds.includes(p.id) ? { ...p, stock: 0 } : p
+      ));
+      setSelectedProducts([]);
+    } catch (err: any) {
+      setErrorTitle('Erreur de stock');
+      setErrorMessage(err.message || 'Une erreur s\'est produite lors de la mise à jour du stock.');
       setShowErrorDialog(true);
     }
   };
@@ -457,23 +551,16 @@ export default function AdminCatalogPage() {
               ? null
               : parseFrenchNumber(productFormData.discount),
           category_id: productFormData.category_id ? Number.parseInt(productFormData.category_id) : undefined,
-          unit: productFormData.unit,
+          unit: productFormData.unit.trim(),
           stock: Number.parseInt(productFormData.stock),
           is_active: productFormData.is_active,
           is_featured: productFormData.is_featured,
           has_variants: productFormData.hasVariants
         };
         
-        // Add variant options only if they have values
-        if (productFormData.colors.length > 0) {
-          productData.colors = productFormData.colors;
-        }
-        if (productFormData.sizes.length > 0) {
-          productData.sizes = productFormData.sizes;
-        }
-        if (productFormData.weights.length > 0) {
-          productData.weights = productFormData.weights;
-        }
+        productData.colors = encodeVariantOptions(productFormData.colors);
+        productData.sizes = encodeVariantOptions(productFormData.sizes);
+        productData.weights = encodeVariantOptions(productFormData.weights);
 
         await apiRequest(`/products/${editingProduct.id}`, {
           method: 'PUT',
@@ -505,7 +592,7 @@ export default function AdminCatalogPage() {
           }
           formData.append('category_id', catId);
         }
-        formData.append('unit', productFormData.unit);
+        formData.append('unit', productFormData.unit.trim());
         formData.append('stock', productFormData.stock);
         formData.append('is_active', productFormData.is_active.toString());
         formData.append('is_featured', productFormData.is_featured.toString());
@@ -550,12 +637,12 @@ export default function AdminCatalogPage() {
         console.log('[DEBUG] Response data full:', JSON.stringify(responseData, null, 2));
 
         if (!response.ok) {
-          const error = await response.json().catch(() => ({ message: 'Erreur réseau', details: {} }));
+          const error = responseData?.error || responseData || { message: 'Erreur réseau', details: {} };
           // DEBUG: Log full error
           console.log('[DEBUG] Error response:', error);
           
           // Format error message for display
-          let errorMessage = error.message || `Erreur ${response.status}`;
+          let errorMessage = error.message || error?.error?.message || `Erreur ${response.status}`;
           if (error.details && typeof error.details === 'object') {
             const detailsList = Object.entries(error.details)
               .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(', ')}`)
@@ -612,11 +699,11 @@ export default function AdminCatalogPage() {
       is_active: product.is_active,
       is_featured: product.is_featured || false,
       // Charger les variantes existantes
-      colors: product.colors || [],
-      sizes: product.sizes || [],
-      weights: product.weights || [],
+      colors: parseVariantOptions(product.colors),
+      sizes: parseVariantOptions(product.sizes),
+      weights: parseVariantOptions(product.weights),
       variants: product.variants || [],
-      hasVariants: !!(product.variants && product.variants.length > 0) || !!(product.colors && product.colors.length > 0) || !!(product.sizes && product.sizes.length > 0) || !!(product.weights && product.weights.length > 0)
+      hasVariants: !!(product.variants && product.variants.length > 0) || parseVariantOptions(product.colors).length > 0 || parseVariantOptions(product.sizes).length > 0 || parseVariantOptions(product.weights).length > 0
     });
     openProductModal();
   };
@@ -1034,6 +1121,12 @@ export default function AdminCatalogPage() {
                   Changer cat.
                 </button>
                 <button
+                  onClick={handleBulkMarkOutOfStock}
+                  className="px-3 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700 transition-colors"
+                >
+                  Rupture
+                </button>
+                <button
                   onClick={handleBulkDelete}
                   className="px-3 py-1 bg-red-500 text-white rounded text-sm hover:bg-red-600 transition-colors"
                 >
@@ -1120,7 +1213,7 @@ export default function AdminCatalogPage() {
                   item.stock === 0 ? 'text-red-600' :
                   item.stock <= 10 ? 'text-yellow-600' : 'text-green-600'
                 }`}>
-                  {item.stock}
+                  {item.stock === 0 ? 'Rupture' : item.stock}
                 </span>
               )},
               { key: 'status', header: 'Statut', render: (_: any, item: any) => (
@@ -1136,13 +1229,23 @@ export default function AdminCatalogPage() {
                 </button>
               )},
               { key: 'actions', header: '', render: (_: any, item: any) => (
-                <button
-                  onClick={() => handleEditProduct(item)}
-                  className="w-8 h-8 flex items-center justify-center hover:bg-blue-100 text-blue-600 rounded transition-colors cursor-pointer"
-                  title="Modifier le produit"
-                >
-                  <i className="ri-edit-line"></i>
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => handleEditProduct(item)}
+                    className="w-8 h-8 flex items-center justify-center hover:bg-blue-100 text-blue-600 rounded transition-colors cursor-pointer"
+                    title="Modifier le produit"
+                  >
+                    <i className="ri-edit-line"></i>
+                  </button>
+                  <button
+                    onClick={() => markProductOutOfStock(item)}
+                    disabled={item.stock === 0}
+                    className="w-8 h-8 flex items-center justify-center hover:bg-red-100 text-red-600 rounded transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    title="Marquer en rupture de stock"
+                  >
+                    <i className="ri-alert-line"></i>
+                  </button>
+                </div>
               )}
             ]}
             data={paginatedProducts}
@@ -1182,15 +1285,26 @@ export default function AdminCatalogPage() {
                             <i className="ri-star-fill mr-1"></i>Vedette
                           </span>
                         )}
-                        <span className="text-gray-500">{product.stock}</span>
+                        <span className={product.stock === 0 ? 'text-red-600 font-medium' : 'text-gray-500'}>
+                          {product.stock === 0 ? 'Rupture' : product.stock}
+                        </span>
                       </div>
                     </div>
-                    <button
-                      onClick={() => handleEditProduct(product)}
-                      className="w-full px-4 py-2 bg-white hover:bg-gray-50 text-gray-700 rounded-lg transition-colors text-sm font-medium cursor-pointer border border-gray-200"
-                    >
-                      Modifier
-                    </button>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => handleEditProduct(product)}
+                        className="px-4 py-2 bg-white hover:bg-gray-50 text-gray-700 rounded-lg transition-colors text-sm font-medium cursor-pointer border border-gray-200"
+                      >
+                        Modifier
+                      </button>
+                      <button
+                        onClick={() => markProductOutOfStock(product)}
+                        disabled={product.stock === 0}
+                        className="px-4 py-2 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg transition-colors text-sm font-medium cursor-pointer border border-red-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Rupture
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -1366,16 +1480,27 @@ export default function AdminCatalogPage() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">Unité de mesure</label>
-                      <select
+                      <input
+                        type="text"
+                        list="product-unit-options"
                         value={productFormData.unit}
                         onChange={(e) => handleProductInputChange('unit', e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm cursor-pointer"
-                      >
-                        <option value="pièce">Pièce</option>
-                        <option value="kg">Kilogramme</option>
-                        <option value="litre">Litre</option>
-                        <option value="pack">Pack</option>
-                      </select>
+                        placeholder="Ex: pièce, kg, 5kg, litre, pack"
+                        maxLength={20}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
+                        required
+                      />
+                      <datalist id="product-unit-options">
+                        <option value="pièce" />
+                        <option value="kg" />
+                        <option value="5kg" />
+                        <option value="litre" />
+                        <option value="5L" />
+                        <option value="pack" />
+                      </datalist>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Exemple: pour afficher 10000 FCFA/5kg, mettez 5kg.
+                      </p>
                     </div>
                   </div>
                 </div>

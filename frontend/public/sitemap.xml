@@ -50,6 +50,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://ikigaimarketsn.com/catalog?category=i-saloum</loc>
+    <lastmod>2026-07-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://ikigaimarketsn.com/catalog?category=fruits-de-mer</loc>
     <lastmod>2026-03-26</lastmod>
     <changefreq>weekly</changefreq>
@@ -57,13 +63,13 @@
   </url>
   <url>
     <loc>https://ikigaimarketsn.com/catalog?category=epices-condiments</loc>
-    <lastmod>2026-03-26</lastmod>
+    <lastmod>2026-04-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ikigaimarketsn.com/catalog?category=fruits</loc>
-    <lastmod>2026-03-26</lastmod>
+    <lastmod>2026-05-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

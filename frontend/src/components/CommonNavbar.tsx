@@ -18,6 +18,7 @@ import {
   ShoppingBag
 } from 'lucide-react';
 import SearchModal from './SearchModal';
+import { API_CONFIG } from '../lib/apiConfig';
 import LanguageSwitcher from './LanguageSwitcher';
 
 interface CommonNavbarProps {
@@ -60,7 +61,7 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
       }
 
       try {
-        const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3000/api/v1';
+        const API_BASE = API_CONFIG.BASE_URL;
         const response = await fetch(`${API_BASE}/products/public?search=${encodeURIComponent(searchQuery.trim())}&limit=5`);
         const data = await response.json();
         setSuggestions(data.data || []);

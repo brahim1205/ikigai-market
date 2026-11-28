@@ -4,6 +4,9 @@ import { authenticate, authorize } from '../../../core/middlewares/auth';
 
 const router = Router();
 
+// Lecture publique strictement limitée au mode maintenance.
+router.get('/public/maintenance', adminSettingsController.getPublicMaintenanceStatus);
+
 // Toutes les routes admin settings nécessitent l'authentification et le rôle admin
 router.use(authenticate);
 router.use(authorize('admin'));

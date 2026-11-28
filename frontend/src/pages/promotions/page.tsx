@@ -4,14 +4,15 @@ import CommonNavbar from '../../components/CommonNavbar';
 import Footer from '../home/components/Footer';
 import SEOHead from '../../components/SEOHead';
 import { AdminPagination } from '../../components/admin';
-import { formatUnit } from '../../lib/intl';
+import { formatPricePerUnit } from '../../lib/intl';
+import { API_CONFIG } from '../../lib/apiConfig';
 import { useCartStore } from '../../store/useCartStore';
 import { useWishlistStore } from '../../store/useWishlistStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { mockProducts, mockCategories, type Product } from '../../lib/data';
 import { Heart, ShoppingCart, Filter, SlidersHorizontal } from 'lucide-react';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
+const API_BASE = API_CONFIG.BASE_URL;
 
 const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
   const response = await fetch(`${API_BASE}${endpoint}`, {
@@ -148,8 +149,8 @@ export default function Promotions() {
           <span className="text-xs text-gray-500">{(product.category as any)?.name || product.category}</span>
           <h3 className="text-sm font-semibold text-gray-800 line-clamp-2">{product.name}</h3>
           <div className="flex flex-col">
-            <span className="text-lg lg:text-2xl font-bold text-[#FE7C04]">{formatUnit(product.price, product.unit)}</span>
-            {product.original_price && <span className="text-xs text-gray-400 line-through">{formatUnit(product.original_price, product.unit)}</span>}
+            <span className="text-lg lg:text-2xl font-bold text-[#FE7C04]">{formatPricePerUnit(product.price, product.unit)}</span>
+            {product.original_price && <span className="text-xs text-gray-400 line-through">{formatPricePerUnit(product.original_price, product.unit)}</span>}
           </div>
         </div>
       </Link>

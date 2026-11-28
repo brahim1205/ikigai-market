@@ -7,9 +7,10 @@ import { ApiResponse } from '../../services/authService';
 import SEOHead from '../../components/SEOHead';
 import CommonNavbar from '../../components/CommonNavbar';
 import Footer from '../home/components/Footer';
+import { API_CONFIG } from '../../lib/apiConfig';
 
 // API Base URL
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
+const API_BASE = API_CONFIG.BASE_URL;
 
 interface Order {
   id: string;

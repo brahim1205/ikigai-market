@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useWishlistStore } from '../../store/useWishlistStore';
 import { useCartStore } from '../../store/useCartStore';
-import { formatUnit } from '../../lib/intl';
+import { formatPricePerUnit } from '../../lib/intl';
 import SEOHead from '../../components/SEOHead';
 import CommonNavbar from '../../components/CommonNavbar';
 
@@ -112,7 +112,7 @@ export default function WishlistPage() {
                       <h3 className="text-xs sm:text-sm font-semibold text-gray-800 mb-1 line-clamp-1">{product.product_name}</h3>
                       
                       <div className="flex items-center gap-1 sm:gap-2">
-                        <span className="text-sm sm:text-base font-bold text-orange-600">{formatUnit(product.product_price || 0, product.product_unit || 'unité')}</span>
+                        <span className="text-sm sm:text-base font-bold text-orange-600">{formatPricePerUnit(product.product_price || 0, product.product_unit || 'unité')}</span>
                       </div>
                     </div>
                   </a>

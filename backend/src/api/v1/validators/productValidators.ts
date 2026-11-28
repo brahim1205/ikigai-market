@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
 // Schéma de base pour les produits
+const variantOptionsSchema = z
+  .union([z.string(), z.array(z.string())])
+  .optional()
+  .nullable()
+  .transform((value) => {
+    if (Array.isArray(value)) return value.length > 0 ? JSON.stringify(value) : null;
+    return value ?? null;
+  });
  
 const baseProductSchema = z.object({
   name: z
@@ -22,12 +30,14 @@ const baseProductSchema = z.object({
     .number()
     .positive('Le prix original doit être positif')
     .max(999999.99, 'Le prix original ne peut pas dépasser 999999.99')
+    .nullable()
     .optional(),
 
   discount: z
     .number()
     .min(0, 'La remise ne peut pas être négative')
     .max(100, 'La remise ne peut pas dépasser 100%')
+    .nullable()
     .optional(),
 
   category_id: z
@@ -54,11 +64,11 @@ const baseProductSchema = z.object({
 
   has_variants: z.boolean().optional().default(false),
   
-  colors: z.string().optional().nullable(),
+  colors: variantOptionsSchema,
   
-  sizes: z.string().optional().nullable(),
+  sizes: variantOptionsSchema,
   
-  weights: z.string().optional().nullable(),
+  weights: variantOptionsSchema,
 
   images: z.array(z.any()).optional(), // Images uploadées
 });

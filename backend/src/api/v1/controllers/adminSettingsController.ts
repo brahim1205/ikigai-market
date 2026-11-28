@@ -2,6 +2,41 @@ import { Request, Response } from 'express';
 import { adminSettingsRepository } from '../repositories/adminSettingsRepository';
 
 export const adminSettingsController = {
+  async getPublicMaintenanceStatus(req: Request, res: Response) {
+    try {
+      const setting = await adminSettingsRepository.findByKey('store_settings');
+      let parsed: Record<string, unknown> = {};
+
+      if (setting?.value) {
+        try {
+          parsed = JSON.parse(setting.value);
+        } catch {
+          parsed = {};
+        }
+      }
+
+      res.status(200).json({
+        success: true,
+        data: {
+          maintenance: parsed.maintenance === true,
+          message:
+            typeof parsed.maintenanceMessage === 'string' && parsed.maintenanceMessage.trim()
+              ? parsed.maintenanceMessage
+              : 'Le site est actuellement en mode maintenance. Nous revenons très bientôt.',
+        },
+      });
+    } catch (error) {
+      console.error('Error fetching maintenance status:', error);
+      res.status(200).json({
+        success: true,
+        data: {
+          maintenance: false,
+          message: 'Le site est actuellement en mode maintenance. Nous revenons très bientôt.',
+        },
+      });
+    }
+  },
+
   async getAllSettings(req: Request, res: Response) {
     try {
       const settings = await adminSettingsRepository.findAll();

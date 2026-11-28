@@ -192,6 +192,11 @@ export class ProductRepository {
       unit: string;
       stock: number;
       is_active: boolean;
+      is_featured: boolean;
+      has_variants: boolean;
+      colors: string | null;
+      sizes: string | null;
+      weights: string | null;
       deleted_at: Date;
     }>
   ) {

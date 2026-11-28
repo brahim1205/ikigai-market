@@ -7,9 +7,11 @@ import SEOHead from '../../components/SEOHead';
 import CommonNavbar from '../../components/CommonNavbar';
 import Footer from '../home/components/Footer';
 import { reviewSchema } from '../../lib/validations';
+import { API_CONFIG } from '../../lib/apiConfig';
+import { formatPricePerUnit } from '../../lib/intl';
 
 // API utility functions
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
+const API_BASE = API_CONFIG.BASE_URL;
 
 const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
   const response = await fetch(`${API_BASE}${endpoint}`, {
@@ -484,12 +486,11 @@ export default function ProductPage() {
 
                 <div className="border-t border-b border-gray-200 py-3 sm:py-4 mb-4 sm:mb-6">
                   <div className="flex items-baseline gap-2 sm:gap-3 mb-1 sm:mb-2">
-                    <span className="text-2xl sm:text-4xl font-bold text-[#FF6B35]">{Math.round(product.price * 100) / 100} CFA</span>
+                    <span className="text-2xl sm:text-4xl font-bold text-[#FF6B35]">{formatPricePerUnit(product.price, product.unit)}</span>
                     {product.original_price && product.original_price > product.price && (
-                      <span className="text-base sm:text-xl text-gray-400 line-through">{Math.round(product.original_price * 100) / 100} CFA</span>
+                      <span className="text-base sm:text-xl text-gray-400 line-through">{formatPricePerUnit(product.original_price, product.unit)}</span>
                     )}
                   </div>
-                  <p className="text-xs sm:text-sm text-gray-600">Prix au {product.unit}</p>
                 </div>
 
                 <div className="mb-4 sm:mb-6 bg-amber-50 border border-amber-100 rounded-xl p-3 sm:p-4">
@@ -758,7 +759,7 @@ export default function ProductPage() {
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Prix unitaire</span>
-                    <span className="font-semibold text-[#FF6B35]">{product.price.toLocaleString()} CFA</span>
+                    <span className="font-semibold text-[#FF6B35]">{formatPricePerUnit(product.price, product.unit)}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Stock disponible</span>

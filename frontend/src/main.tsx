@@ -10,6 +10,7 @@ import i18n from 'i18n'
 import { ErrorBoundary } from 'components/ErrorBoundary'
 import { ToastProvider } from 'components/ui/Toast'
 import { PopupManager } from 'components/PopupManager'
+import { MaintenanceGate } from 'components/MaintenanceGate'
 import { initializeAuth, useAuthStore } from 'store/useAuthStore'
 import { initializeAuthService } from './services/authService'
 import { initializeCategoryService } from './services/categoryService'
@@ -98,7 +99,9 @@ function AppWithProviders() {
               <I18nextProvider i18n={i18n}>
                 {/* Routes de l'application définies dans router/config.tsx */}
                 <Suspense fallback={<LoadingFallback />}>
-                  <AppRoutes />
+                  <MaintenanceGate>
+                    <AppRoutes />
+                  </MaintenanceGate>
                 </Suspense>
                 {/* Gestionnaire centralisé des popups */}
                 <PopupManager />

@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = process.env.API_URL || 'http://localhost:5000';
+const API_URL = process.env.API_URL || 'http://localhost:3000';
 const INTERVAL = 5 * 60 * 1000; // 5 minutes in milliseconds
 
 async function keepAlive() {

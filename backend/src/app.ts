@@ -35,6 +35,7 @@ import redisService from './core/services/redisService';
 import { FeatureFlagService } from './core/services/featureFlagService';
 import { TracingService } from './core/services/tracingService';
 import { config } from './core/config';
+import { adminSettingsController } from './api/v1/controllers/adminSettingsController';
 
 const app = express();
 const isProduction = config.nodeEnv === 'production';
@@ -285,9 +286,10 @@ app.get('/health', async (req, res) => {
 app.use('/api/v1', healthRoutes);
 
 // Routes
+app.get('/api/v1/maintenance', adminSettingsController.getPublicMaintenanceStatus);
+app.use('/api/v1/admin/settings', adminSettingsRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/admin', adminRoutes);
-app.use('/api/v1/admin/settings', adminSettingsRoutes);
 app.use('/api/v1/client', clientRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/campaigns', campaignRoutes);

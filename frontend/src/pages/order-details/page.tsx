@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuthStore as useAuth } from 'store/useAuthStore';
 import Navbar from 'pages/home/components/Navbar';
 import Footer from 'pages/home/components/Footer';
+import { API_CONFIG } from '../../lib/apiConfig';
 
 interface OrderItem {
   id: string;
@@ -88,7 +89,7 @@ export default function OrderDetailsPage() {
         return;
       }
 
-      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
+      const API_BASE = API_CONFIG.BASE_URL;
       const response = await fetch(`${API_BASE}/orders/${id}`, {
         headers: {
           'Authorization': `Bearer ${token}`,

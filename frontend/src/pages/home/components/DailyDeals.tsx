@@ -4,11 +4,12 @@ import { useWishlistStore } from '../../../store/useWishlistStore';
 import { useCartStore } from '../../../store/useCartStore';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { SkeletonProductCard } from '../../../components/ui/Skeleton';
-import { formatUnit } from '../../../lib/intl';
+import { formatPricePerUnit } from '../../../lib/intl';
+import { API_CONFIG } from '../../../lib/apiConfig';
 import { Clock, Tag, Heart, ShoppingCart } from 'lucide-react';
 
 // API utility functions
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3000/api/v1';
+const API_BASE = API_CONFIG.BASE_URL;
 
 const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
   const response = await fetch(`${API_BASE}${endpoint}`, {
@@ -214,7 +215,7 @@ export default function DailyDeals() {
   
                       <div className="flex items-center gap-1 sm:gap-2 mb-1 sm:mb-3">
                         <span className="text-sm sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
-                          {formatUnit(product.price, product.unit)}
+                          {formatPricePerUnit(product.price, product.unit)}
                         </span>
                       </div>
   
@@ -342,11 +343,11 @@ export default function DailyDeals() {
                     {/* Prix */}
                     <div className="flex flex-col mb-2 sm:mb-3">
                       <span className="text-base sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
-                        {formatUnit(product.price, product.unit)}
+                        {formatPricePerUnit(product.price, product.unit)}
                       </span>
                       {product.original_price && (
                         <span className="text-[10px] sm:text-xs text-gray-400 line-through">
-                          {formatUnit(product.original_price, product.unit)}
+                          {formatPricePerUnit(product.original_price, product.unit)}
                         </span>
                       )}
                     </div>
@@ -469,7 +470,7 @@ export default function DailyDeals() {
 
                     <div className="flex items-center gap-1 sm:gap-2 mb-1 sm:mb-3">
                       <span className="text-sm sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
-                        {formatUnit(product.price, product.unit)}
+                        {formatPricePerUnit(product.price, product.unit)}
                       </span>
                     </div>
 

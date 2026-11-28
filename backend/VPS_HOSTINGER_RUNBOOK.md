@@ -16,7 +16,7 @@ npm install -g pm2
 
 Backend (`IKIGA-Market-BACKEND/.env`):
 - `NODE_ENV=production`
-- `PORT=3001`
+- `PORT=3000`
 - `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `ENCRYPTION_KEY` obligatoires
 - `FRONTEND_URL=https://ikigaimarketsn.com`
 - `CORS_ORIGINS=https://ikigaimarketsn.com,https://www.ikigaimarketsn.com,https://api.ikigaimarketsn.com`
@@ -55,8 +55,8 @@ cd ~/Bureau/Bakary/ikigaifrontend
 
 ```bash
 pm2 list
-curl -s http://127.0.0.1:3001/health
-curl -s "http://127.0.0.1:3001/api/v1/campaigns/public/home?limit=6"
+curl -s http://127.0.0.1:3000/health
+curl -s "http://127.0.0.1:3000/api/v1/campaigns/public/home?limit=6"
 curl -I http://127.0.0.1:4173
 npm run smoke:prod
 ```
@@ -83,7 +83,7 @@ server {
   server_name api.ikigaimarketsn.com;
 
   location / {
-    proxy_pass http://127.0.0.1:3001;
+    proxy_pass http://127.0.0.1:3000;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;

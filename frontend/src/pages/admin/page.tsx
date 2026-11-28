@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from 'store/useAuthStore';
 import { usePopup } from '../../hooks/usePopup';
+import { API_CONFIG } from '../../lib/apiConfig';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 interface DashboardStats {
@@ -21,9 +22,11 @@ const COLORS = ['#FE7C04', '#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const { user, accessToken, loading: authLoading } = useAuthStore();
-  const { showError } = usePopup();
+  const { showError, showSuccess } = usePopup();
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [maintenanceEnabled, setMaintenanceEnabled] = useState(false);
+  const [maintenanceSaving, setMaintenanceSaving] = useState(false);
   const [stats, setStats] = useState<DashboardStats>({
     totalProducts: 0,
     activeProducts: 0,
@@ -68,7 +71,7 @@ export default function AdminDashboard() {
     if (!isAdmin || !accessToken) return;
 
     try {
-      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
+      const API_BASE = API_CONFIG.BASE_URL;
       
       // Créer un AbortController pour gérer les timeouts
       const controller = new AbortController();
@@ -176,11 +179,91 @@ export default function AdminDashboard() {
     }
   }, [isAdmin, accessToken]);
 
+  const loadMaintenanceStatus = useCallback(async () => {
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/maintenance`);
+      if (!response.ok) return;
+
+      const payload = await response.json();
+      setMaintenanceEnabled(payload?.data?.maintenance === true);
+    } catch {
+      // Ne bloque pas le dashboard si le statut est indisponible.
+    }
+  }, []);
+
+  const toggleMaintenanceMode = async () => {
+    if (!accessToken || maintenanceSaving) return;
+
+    const nextValue = !maintenanceEnabled;
+    setMaintenanceSaving(true);
+
+    try {
+      const headers = {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      };
+
+      const currentResponse = await fetch(`${API_CONFIG.BASE_URL}/admin/settings/store_settings`, {
+        headers,
+      });
+
+      let storeSettings: Record<string, unknown> = {
+        storeName: 'Ikigai Market',
+        maintenance: false,
+        maintenanceMessage:
+          'Le site est actuellement en mode maintenance. Nous revenons très bientôt.',
+      };
+
+      if (currentResponse.ok) {
+        const payload = await currentResponse.json();
+        const rawValue = payload?.data?.value;
+        if (typeof rawValue === 'string') {
+          try {
+            storeSettings = { ...storeSettings, ...JSON.parse(rawValue) };
+          } catch {
+            // Garde les valeurs par défaut si le paramètre existant est invalide.
+          }
+        }
+      }
+
+      const updatedSettings = {
+        ...storeSettings,
+        maintenance: nextValue,
+      };
+
+      const saveResponse = await fetch(`${API_CONFIG.BASE_URL}/admin/settings`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({
+          key: 'store_settings',
+          value: JSON.stringify(updatedSettings),
+          description: 'Paramètres boutique administrateur',
+          category: 'store',
+        }),
+      });
+
+      if (!saveResponse.ok) {
+        throw new Error('Échec de sauvegarde');
+      }
+
+      setMaintenanceEnabled(nextValue);
+      showSuccess(
+        'Mode maintenance',
+        nextValue ? 'Le site public affiche maintenant le message de maintenance.' : 'Le site public est de nouveau accessible.'
+      );
+    } catch (error) {
+      showError('Erreur', "Impossible de modifier le mode maintenance.");
+    } finally {
+      setMaintenanceSaving(false);
+    }
+  };
+
   useEffect(() => {
     if (isAdmin && !authLoading) {
       loadDashboardStats();
+      loadMaintenanceStatus();
     }
-  }, [isAdmin, authLoading, loadDashboardStats]);
+  }, [isAdmin, authLoading, loadDashboardStats, loadMaintenanceStatus]);
 
   const generateSalesData = (ordersStats: any) => {
     const last7Days = Array.from({ length: 7 }, (_, i) => {
@@ -216,15 +299,36 @@ export default function AdminDashboard() {
     <div className="space-y-8">
       {/* Welcome Section */}
       <div className="bg-gradient-to-r from-[#FE7C04] to-[#E56D03] rounded-xl p-8 text-white shadow-lg">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div>
             <h1 className="text-3xl font-bold mb-2">Bienvenue, {user?.firstName || 'Admin'} ! 👋</h1>
             <p className="text-orange-100 text-lg">Voici un aperçu de votre boutique IKIGAÏ Market</p>
           </div>
-          <div className="hidden md:block">
-            <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center">
-              <i className="ri-dashboard-line text-4xl text-white"></i>
+          <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row gap-3 sm:items-center">
+            <div className="rounded-lg bg-white/15 px-4 py-3">
+              <div className="text-xs uppercase tracking-wide text-orange-100">Mode maintenance</div>
+              <div className="mt-1 flex items-center gap-2 text-sm font-semibold">
+                <span className={`h-2.5 w-2.5 rounded-full ${maintenanceEnabled ? 'bg-yellow-200' : 'bg-green-200'}`}></span>
+                {maintenanceEnabled ? 'Actif' : 'Désactivé'}
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={toggleMaintenanceMode}
+              disabled={maintenanceSaving}
+              className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition-colors disabled:opacity-60 ${
+                maintenanceEnabled
+                  ? 'bg-white text-[#E56D03] hover:bg-orange-50'
+                  : 'bg-gray-900 text-white hover:bg-gray-800'
+              }`}
+            >
+              <i className={maintenanceSaving ? 'ri-loader-4-line animate-spin' : 'ri-tools-line'}></i>
+              {maintenanceSaving
+                ? 'Sauvegarde...'
+                : maintenanceEnabled
+                  ? 'Désactiver'
+                  : 'Activer'}
+            </button>
           </div>
         </div>
       </div>
@@ -486,4 +590,3 @@ export default function AdminDashboard() {
     </div>
   );
 }
-

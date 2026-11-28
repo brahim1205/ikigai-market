@@ -1,9 +1,9 @@
 /// <reference types="jest" />
 
-import request from 'supertest';
 import jwt from 'jsonwebtoken';
-import app from '../src/app';
+import type { Request, Response } from 'express';
 import { config } from '../src/core/config';
+import { authenticate } from '../src/core/middlewares/auth';
 import { redactSensitiveUrl } from '../src/core/utils/correlation';
 
 const generateToken = (userId: string, role: string): string => {
@@ -13,11 +13,20 @@ const generateToken = (userId: string, role: string): string => {
 describe('Security hardening', () => {
   it('rejects access tokens passed through query strings', async () => {
     const token = generateToken('security-test-user', 'client');
+    const req = {
+      headers: {},
+      cookies: {},
+      query: { token },
+      method: 'GET',
+    } as unknown as Request;
+    const res = {} as Response;
+    const next = jest.fn();
 
-    const response = await request(app).get(`/api/v1/wishlist?token=${token}`);
+    authenticate(req, res, next);
 
-    expect(response.status).toBe(401);
-    expect(response.body.message).toContain('query string');
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(next.mock.calls[0][0].statusCode).toBe(401);
+    expect(next.mock.calls[0][0].message).toContain('query string');
   });
 
   it('redacts sensitive query parameters before request URLs are logged', () => {
@@ -34,13 +43,25 @@ describe('Security hardening', () => {
 
   it('rejects mutating cookie-authenticated requests without CSRF token', async () => {
     const token = generateToken('security-test-user', 'client');
+    const req = {
+      headers: {},
+      cookies: { accessToken: token },
+      query: {},
+      method: 'POST',
+    } as unknown as Request;
+    const json = jest.fn();
+    const status = jest.fn(() => ({ json }));
+    const res = { status } as unknown as Response;
+    const next = jest.fn();
 
-    const response = await request(app)
-      .post('/api/v1/wishlist')
-      .set('Cookie', [`accessToken=${token}`])
-      .send({ product_id: 1 });
+    authenticate(req, res, next);
 
-    expect(response.status).toBe(403);
-    expect(response.body.code).toBe('CSRF_INVALID_TOKEN');
+    expect(status).toHaveBeenCalledWith(403);
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: 'CSRF_INVALID_TOKEN',
+      })
+    );
+    expect(next).not.toHaveBeenCalled();
   });
 });

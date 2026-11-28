@@ -4,10 +4,10 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { usePopup } from '@/hooks/usePopup';
 import SEOHead from '../../components/SEOHead';
 import CommonNavbar from '../../components/CommonNavbar';
+import { API_CONFIG } from '../../lib/apiConfig';
 
 export default function AccountPage() {
-  const API_BASE =
-    import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
+  const API_BASE = API_CONFIG.BASE_URL;
   const { user, signOut, loading: authLoading, initialized } = useAuthStore();
   const { showInfo, showError } = usePopup();
   const navigate = useNavigate();

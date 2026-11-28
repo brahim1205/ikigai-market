@@ -95,6 +95,19 @@ npm run build
 npm start
 ```
 
+**Tests**
+
+```bash
+# Tests rapides sans base externe
+npm test
+
+# Tests d'intégration avec une base isolée
+cp .env.test.example .env.test
+export DATABASE_URL="postgresql://username:password@localhost:5432/ikigai_market_test"
+npm run db:migrate:deploy
+npm run test:integration
+```
+
 ## 📚 API Endpoints
 
 ### Authentification

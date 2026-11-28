@@ -17,8 +17,8 @@ export interface CreateProductData {
   name: string;
   description?: string;
   price: number;
-  original_price?: number;
-  discount?: number;
+  original_price?: number | null;
+  discount?: number | null;
   category_id?: number;
   unit: string;
   stock: number;
@@ -40,6 +40,11 @@ export interface UpdateProductData {
   unit?: string;
   stock?: number;
   is_active?: boolean;
+  is_featured?: boolean;
+  has_variants?: boolean;
+  colors?: string | null;
+  sizes?: string | null;
+  weights?: string | null;
   deleted_at?: Date;
 }
 
@@ -134,7 +139,15 @@ export class ProductService {
    */
   private async invalidateProductCache(productId: number) {
     await smartCacheService.invalidateEntity('product', productId);
-    await smartCacheService.invalidateByTags(['product:stats', 'products:popular']);
+    await smartCacheService.invalidateByTags([
+      'product',
+      'product:list',
+      'product:stats',
+      'product:featured',
+      'product:top',
+      'product:by-category',
+      'products:popular',
+    ]);
   }
 
   async createProduct(data: CreateProductData) {
@@ -461,9 +474,14 @@ export class ProductService {
   }
 
   async bulkUpdateStock(productIds: number[], stock: number) {
-    return this.executeBulkOperation(productIds, async (product, id) => {
+    const result = await this.executeBulkOperation(productIds, async (product, id) => {
       await this.productRepository.bulkUpdateStock([id], stock);
     });
+
+    await smartCacheService.invalidateByTags(['product', 'product:list', 'product:stats']);
+    await Promise.all(productIds.map((id) => smartCacheService.invalidateEntity('product', id)));
+
+    return result;
   }
 
    

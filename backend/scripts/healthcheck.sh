@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-API_BASE_URL="${API_BASE_URL:-http://127.0.0.1:3001}"
+API_BASE_URL="${API_BASE_URL:-http://127.0.0.1:3000}"
 FRONTEND_URL="${FRONTEND_URL:-http://127.0.0.1:3000}"
 
 ok() { printf "\033[0;32m%s\033[0m\n" "$1"; }

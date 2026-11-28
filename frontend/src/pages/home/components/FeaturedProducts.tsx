@@ -5,10 +5,11 @@ import { useWishlistStore } from '../../../store/useWishlistStore';
 import { useCartStore } from '../../../store/useCartStore';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { SkeletonProductCard } from '../../../components/ui/Skeleton';
-import { formatUnit } from '../../../lib/intl';
+import { formatPricePerUnit } from '../../../lib/intl';
+import { API_CONFIG } from '../../../lib/apiConfig';
 import { Star, Heart, ShoppingCart } from 'lucide-react';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3000/api/v1';
+const API_BASE = API_CONFIG.BASE_URL;
 
 const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
   const response = await fetch(`${API_BASE}${endpoint}`, {
@@ -187,11 +188,11 @@ export default function FeaturedProducts() {
                 </h3>
                 <div className="flex flex-col">
                   <span className="font-bold text-orange-600 text-sm sm:text-base">
-                    {formatUnit(parseFloat(product.price?.toString() || '0'), product.unit)}
+                    {formatPricePerUnit(parseFloat(product.price?.toString() || '0'), product.unit)}
                   </span>
                   {product.original_price && (
                     <span className="text-xs text-gray-400 line-through">
-                      {formatUnit(parseFloat(product.original_price.toString()), product.unit)}
+                      {formatPricePerUnit(parseFloat(product.original_price.toString()), product.unit)}
                     </span>
                   )}
                 </div>

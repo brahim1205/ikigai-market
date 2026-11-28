@@ -47,7 +47,7 @@ Protection automatique contre les pannes de services externes :
 
 ```bash
 # Vérifier l'état des circuit breakers
-curl http://localhost:3001/api/v1/admin/circuit-breakers
+curl http://localhost:3000/api/v1/admin/circuit-breakers
 ```
 
 ### Tracing Distribué
@@ -64,7 +64,7 @@ curl http://localhost:3001/api/v1/admin/circuit-breakers
 
 ```bash
 # Vérifier le statut du rollback
-curl http://localhost:3001/api/v1/admin/system/status
+curl http://localhost:3000/api/v1/admin/system/status
 ```
 
 ### Feature Flags Dynamiques
@@ -75,7 +75,7 @@ curl http://localhost:3001/api/v1/admin/system/status
 
 ```bash
 # Gérer les feature flags
-curl http://localhost:3001/api/v1/admin/feature-flags
+curl http://localhost:3000/api/v1/admin/feature-flags
 ```
 
 ---
@@ -87,14 +87,14 @@ curl http://localhost:3001/api/v1/admin/feature-flags
 #### Health Check Simple
 
 ```bash
-curl http://localhost:3001/api/v1/health
+curl http://localhost:3000/api/v1/health
 # {"status":"ok","timestamp":"2024-01-01T00:00:00.000Z","service":"ikigai-market-backend"}
 ```
 
 #### Health Check Détaillé
 
 ```bash
-curl http://localhost:3001/api/v1/health/detailed
+curl http://localhost:3000/api/v1/health/detailed
 ```
 
 Vérifications :
@@ -109,10 +109,10 @@ Vérifications :
 
 ```bash
 # Liveness probe
-curl http://localhost:3001/api/v1/health/live
+curl http://localhost:3000/api/v1/health/live
 
 # Readiness probe
-curl http://localhost:3001/api/v1/health/ready
+curl http://localhost:3000/api/v1/health/ready
 ```
 
 ---

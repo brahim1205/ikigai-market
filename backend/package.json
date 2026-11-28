@@ -49,6 +49,7 @@
     "format:check": "prettier --check src/**/*.{ts,js,json}",
     "typecheck": "tsc --noEmit",
     "test": "jest --config jest.config.cjs --runInBand",
+    "test:integration": "RUN_INTEGRATION_TESTS=true jest --config jest.config.cjs --runInBand",
     "test:coverage": "jest --config jest.config.cjs --coverage --runInBand"
   },
   "prisma": {

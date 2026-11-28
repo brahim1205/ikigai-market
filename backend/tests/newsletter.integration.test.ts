@@ -15,8 +15,10 @@ const subscriberEmail = `newsletter-${testId}@example.com`;
 const generateToken = (userId: string, role: string): string => {
   return jwt.sign({ userId, role }, config.jwt.accessTokenSecret, { expiresIn: '1h' });
 };
+const describeIntegration =
+  process.env.RUN_INTEGRATION_TESTS === 'true' ? describe : describe.skip;
 
-describe('Newsletter API Integration Tests', () => {
+describeIntegration('Newsletter API Integration Tests', () => {
   let adminToken: string;
 
   beforeAll(async () => {

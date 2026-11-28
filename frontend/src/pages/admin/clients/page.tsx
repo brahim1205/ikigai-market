@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from 'store/useAuthStore';
 import { usePopup } from '@/hooks/usePopup';
+import { API_CONFIG } from '../../../lib/apiConfig';
 
 interface Client {
   id: string;
@@ -95,7 +96,7 @@ export default function ClientsPage() {
         ...(status !== 'all' && { status })
       });
 
-      const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
+      const API_BASE = API_CONFIG.BASE_URL;
       const response = await fetch(`${API_BASE}/users?${params}`, {
         headers: {
           'Authorization': `Bearer ${useAuthStore.getState().accessToken}`,
