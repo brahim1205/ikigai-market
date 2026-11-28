@@ -1,0 +1,28 @@
+# Robots.txt for IKIGAÏ Market
+# https://ikigaimarketsn.com/robots.txt
+
+User-agent: *
+Allow: /
+
+# Allow crawling of main pages
+Allow: /catalog
+Allow: /promotions
+Allow: /contact
+Allow: /login
+Allow: /register
+
+# Disallow admin and private areas
+Disallow: /admin
+Disallow: /account
+Disallow: /cart
+Disallow: /checkout
+Disallow: /order/
+
+# Disallow API endpoints
+Disallow: /api/
+
+# Sitemap
+Sitemap: https://ikigaimarketsn.com/sitemap.xml
+
+# Crawl delay (optional)
+Crawl-delay: 1

@@ -1,0 +1,223 @@
+{
+  "common": {
+    "loading": "Chargement...",
+    "error": "Erreur",
+    "success": "Succès",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "search": "Rechercher",
+    "filter": "Filtrer",
+    "sort": "Trier",
+    "back": "Retour",
+    "next": "Suivant",
+    "previous": "Précédent",
+    "close": "Fermer",
+    "open": "Ouvrir",
+    "yes": "Oui",
+    "no": "Non",
+    "ok": "OK",
+    "submit": "Soumettre",
+    "reset": "Réinitialiser"
+  },
+  "navigation": {
+    "home": "Accueil",
+    "catalog": "Catalogue",
+    "categories": "Catégories",
+    "promotions": "Promotions",
+    "cart": "Panier",
+    "account": "Mon compte",
+    "login": "Connexion",
+    "register": "Inscription",
+    "logout": "Déconnexion",
+    "contact": "Contact",
+    "about": "À propos",
+    "help": "Aide"
+  },
+  "auth": {
+    "login": {
+      "title": "Connexion",
+      "subtitle": "Connectez-vous à votre compte",
+      "email": "Email",
+      "phone": "Téléphone",
+      "password": "Mot de passe",
+      "rememberMe": "Se souvenir de moi",
+      "forgotPassword": "Mot de passe oublié ?",
+      "submit": "Se connecter",
+      "noAccount": "Pas de compte ?",
+      "createAccount": "Créer un compte",
+      "errors": {
+        "invalidCredentials": "Identifiants invalides",
+        "accountLocked": "Compte temporairement bloqué",
+        "networkError": "Erreur de connexion"
+      }
+    },
+    "register": {
+      "title": "Inscription",
+      "subtitle": "Créez votre compte IKIGAÏ Market",
+      "fullName": "Nom complet",
+      "email": "Email (optionnel)",
+      "phone": "Numéro de téléphone",
+      "password": "Mot de passe",
+      "confirmPassword": "Confirmer le mot de passe",
+      "terms": "J'accepte les conditions générales",
+      "privacy": "J'accepte la politique de confidentialité",
+      "submit": "S'inscrire",
+      "haveAccount": "Déjà un compte ?",
+      "signIn": "Se connecter",
+      "errors": {
+        "passwordMismatch": "Les mots de passe ne correspondent pas",
+        "invalidPhone": "Numéro de téléphone invalide",
+        "emailExists": "Cet email est déjà utilisé",
+        "phoneExists": "Ce numéro est déjà utilisé",
+        "weakPassword": "Mot de passe trop faible"
+      }
+    },
+    "errors": {
+      "sessionExpired": "Votre session a expiré. Veuillez vous reconnecter.",
+      "unauthorized": "Accès non autorisé",
+      "forbidden": "Accès interdit"
+    }
+  },
+  "products": {
+    "addToCart": "Ajouter au panier",
+    "removeFromCart": "Retirer du panier",
+    "addToWishlist": "Ajouter aux favoris",
+    "removeFromWishlist": "Retirer des favoris",
+    "outOfStock": "Rupture de stock",
+    "inStock": "En stock",
+    "price": "Prix",
+    "originalPrice": "Prix original",
+    "discount": "Remise",
+    "quantity": "Quantité",
+    "total": "Total",
+    "subtotal": "Sous-total",
+    "unit": "unité",
+    "kg": "kg",
+    "piece": "pièce",
+    "liter": "litre",
+    "reviews": "avis",
+    "rating": "note",
+    "noRating": "Pas encore noté",
+    "categories": "Catégories",
+    "allProducts": "Tous les produits",
+    "featuredProducts": "Produits phares",
+    "newProducts": "Nouveaux produits",
+    "onSale": "En promotion"
+  },
+  "cart": {
+    "title": "Votre panier",
+    "empty": "Votre panier est vide",
+    "emptyMessage": "Ajoutez des produits à votre panier pour commencer vos achats",
+    "continueShopping": "Continuer mes achats",
+    "checkout": "Passer commande",
+    "removeItem": "Retirer cet article",
+    "updateQuantity": "Modifier la quantité",
+    "clearCart": "Vider le panier",
+    "items": "article(s)",
+    "shipping": "Frais de livraison",
+    "tax": "TVA",
+    "discount": "Remise",
+    "total": "Total",
+    "freeShipping": "Livraison gratuite",
+    "minimumOrder": "Commande minimum",
+    "estimatedDelivery": "Livraison estimée",
+    "orderSummary": "Récapitulatif de commande"
+  },
+  "checkout": {
+    "title": "Finaliser ma commande",
+    "deliveryAddress": "Adresse de livraison",
+    "billingAddress": "Adresse de facturation",
+    "paymentMethod": "Mode de paiement",
+    "orangeMoney": "Orange Money",
+    "wave": "Wave",
+    "cashOnDelivery": "Paiement à la livraison",
+    "card": "Carte bancaire",
+    "orderNotes": "Notes de commande",
+    "placeOrder": "Passer commande",
+    "processing": "Traitement en cours...",
+    "success": "Commande passée avec succès !",
+    "error": "Erreur lors de la commande",
+    "validation": {
+      "required": "Ce champ est requis",
+      "invalidPhone": "Numéro de téléphone invalide",
+      "invalidEmail": "Email invalide"
+    }
+  },
+  "account": {
+    "title": "Mon compte",
+    "personalInfo": "Informations personnelles",
+    "orders": "Mes commandes",
+    "addresses": "Mes adresses",
+    "paymentMethods": "Moyens de paiement",
+    "preferences": "Préférences",
+    "security": "Sécurité",
+    "notifications": "Notifications",
+    "language": "Langue",
+    "currency": "Devise",
+    "updateProfile": "Mettre à jour le profil",
+    "changePassword": "Changer le mot de passe"
+  },
+  "admin": {
+    "dashboard": "Tableau de bord",
+    "products": "Produits",
+    "categories": "Catégories",
+    "orders": "Commandes",
+    "customers": "Clients",
+    "analytics": "Analyses",
+    "settings": "Paramètres",
+    "reports": "Rapports",
+    "inventory": "Inventaire",
+    "promotions": "Promotions",
+    "users": "Utilisateurs",
+    "roles": "Rôles",
+    "permissions": "Permissions"
+  },
+  "errors": {
+    "network": "Erreur de connexion réseau",
+    "server": "Erreur du serveur",
+    "validation": "Erreur de validation",
+    "unauthorized": "Non autorisé",
+    "forbidden": "Accès interdit",
+    "notFound": "Page non trouvée",
+    "timeout": "Délai d'attente dépassé",
+    "unknown": "Erreur inconnue"
+  },
+  "messages": {
+    "welcome": "Bienvenue sur IKIGAÏ Market",
+    "thankYou": "Merci pour votre confiance",
+    "orderConfirmed": "Votre commande a été confirmée",
+    "paymentSuccessful": "Paiement effectué avec succès",
+    "itemAdded": "Article ajouté au panier",
+    "itemRemoved": "Article retiré du panier",
+    "profileUpdated": "Profil mis à jour",
+    "passwordChanged": "Mot de passe changé"
+  },
+  "validation": {
+    "required": "Ce champ est requis",
+    "minLength": "Minimum {{count}} caractères",
+    "maxLength": "Maximum {{count}} caractères",
+    "email": "Email invalide",
+    "phone": "Numéro de téléphone invalide",
+    "password": "Mot de passe trop faible",
+    "confirmPassword": "Les mots de passe ne correspondent pas"
+  },
+  "seo": {
+    "home": {
+      "title": "IKIGAÏ Market - Épicerie en ligne de produits frais et bio",
+      "description": "IKIGAÏ Market propose une large sélection de produits frais, bio et locaux livrés chez vous. Fruits, légumes, viandes, fromages et plus encore."
+    },
+    "catalog": {
+      "title": "Catalogue - Produits frais | IKIGAÏ Market",
+      "description": "Découvrez notre catalogue complet de produits frais, bio et locaux. Livraison rapide à domicile."
+    },
+    "contact": {
+      "title": "Contact - IKIGAÏ Market",
+      "description": "Contactez-nous pour toute question sur nos produits frais et notre service de livraison."
+    }
+  }
+}

@@ -1,0 +1,223 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "remove": "Remove",
+    "search": "Search",
+    "filter": "Filter",
+    "sort": "Sort",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "close": "Close",
+    "open": "Open",
+    "yes": "Yes",
+    "no": "No",
+    "ok": "OK",
+    "submit": "Submit",
+    "reset": "Reset"
+  },
+  "navigation": {
+    "home": "Home",
+    "catalog": "Catalog",
+    "categories": "Categories",
+    "promotions": "Promotions",
+    "cart": "Cart",
+    "account": "My Account",
+    "login": "Login",
+    "register": "Register",
+    "logout": "Logout",
+    "contact": "Contact",
+    "about": "About",
+    "help": "Help"
+  },
+  "auth": {
+    "login": {
+      "title": "Login",
+      "subtitle": "Sign in to your account",
+      "email": "Email",
+      "phone": "Phone",
+      "password": "Password",
+      "rememberMe": "Remember me",
+      "forgotPassword": "Forgot password?",
+      "submit": "Sign in",
+      "noAccount": "Don't have an account?",
+      "createAccount": "Create account",
+      "errors": {
+        "invalidCredentials": "Invalid credentials",
+        "accountLocked": "Account temporarily locked",
+        "networkError": "Network connection error"
+      }
+    },
+    "register": {
+      "title": "Register",
+      "subtitle": "Create your IKIGAÏ Market account",
+      "fullName": "Full name",
+      "email": "Email (optional)",
+      "phone": "Phone number",
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "terms": "I accept the terms and conditions",
+      "privacy": "I accept the privacy policy",
+      "submit": "Sign up",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "errors": {
+        "passwordMismatch": "Passwords do not match",
+        "invalidPhone": "Invalid phone number",
+        "emailExists": "This email is already in use",
+        "phoneExists": "This phone number is already in use",
+        "weakPassword": "Password too weak"
+      }
+    },
+    "errors": {
+      "sessionExpired": "Your session has expired. Please log in again.",
+      "unauthorized": "Unauthorized access",
+      "forbidden": "Access forbidden"
+    }
+  },
+  "products": {
+    "addToCart": "Add to cart",
+    "removeFromCart": "Remove from cart",
+    "addToWishlist": "Add to favorites",
+    "removeFromWishlist": "Remove from favorites",
+    "outOfStock": "Out of stock",
+    "inStock": "In stock",
+    "price": "Price",
+    "originalPrice": "Original price",
+    "discount": "Discount",
+    "quantity": "Quantity",
+    "total": "Total",
+    "subtotal": "Subtotal",
+    "unit": "unit",
+    "kg": "kg",
+    "piece": "piece",
+    "liter": "liter",
+    "reviews": "reviews",
+    "rating": "rating",
+    "noRating": "Not rated yet",
+    "categories": "Categories",
+    "allProducts": "All products",
+    "featuredProducts": "Featured products",
+    "newProducts": "New products",
+    "onSale": "On sale"
+  },
+  "cart": {
+    "title": "Your cart",
+    "empty": "Your cart is empty",
+    "emptyMessage": "Add products to your cart to start shopping",
+    "continueShopping": "Continue shopping",
+    "checkout": "Checkout",
+    "removeItem": "Remove this item",
+    "updateQuantity": "Update quantity",
+    "clearCart": "Clear cart",
+    "items": "item(s)",
+    "shipping": "Shipping",
+    "tax": "Tax",
+    "discount": "Discount",
+    "total": "Total",
+    "freeShipping": "Free shipping",
+    "minimumOrder": "Minimum order",
+    "estimatedDelivery": "Estimated delivery",
+    "orderSummary": "Order summary"
+  },
+  "checkout": {
+    "title": "Complete your order",
+    "deliveryAddress": "Delivery address",
+    "billingAddress": "Billing address",
+    "paymentMethod": "Payment method",
+    "orangeMoney": "Orange Money",
+    "wave": "Wave",
+    "cashOnDelivery": "Cash on delivery",
+    "card": "Credit card",
+    "orderNotes": "Order notes",
+    "placeOrder": "Place order",
+    "processing": "Processing...",
+    "success": "Order placed successfully!",
+    "error": "Error placing order",
+    "validation": {
+      "required": "This field is required",
+      "invalidPhone": "Invalid phone number",
+      "invalidEmail": "Invalid email"
+    }
+  },
+  "account": {
+    "title": "My account",
+    "personalInfo": "Personal information",
+    "orders": "My orders",
+    "addresses": "My addresses",
+    "paymentMethods": "Payment methods",
+    "preferences": "Preferences",
+    "security": "Security",
+    "notifications": "Notifications",
+    "language": "Language",
+    "currency": "Currency",
+    "updateProfile": "Update profile",
+    "changePassword": "Change password"
+  },
+  "admin": {
+    "dashboard": "Dashboard",
+    "products": "Products",
+    "categories": "Categories",
+    "orders": "Orders",
+    "customers": "Customers",
+    "analytics": "Analytics",
+    "settings": "Settings",
+    "reports": "Reports",
+    "inventory": "Inventory",
+    "promotions": "Promotions",
+    "users": "Users",
+    "roles": "Roles",
+    "permissions": "Permissions"
+  },
+  "errors": {
+    "network": "Network connection error",
+    "server": "Server error",
+    "validation": "Validation error",
+    "unauthorized": "Unauthorized",
+    "forbidden": "Forbidden",
+    "notFound": "Page not found",
+    "timeout": "Request timeout",
+    "unknown": "Unknown error"
+  },
+  "messages": {
+    "welcome": "Welcome to IKIGAÏ Market",
+    "thankYou": "Thank you for your trust",
+    "orderConfirmed": "Your order has been confirmed",
+    "paymentSuccessful": "Payment successful",
+    "itemAdded": "Item added to cart",
+    "itemRemoved": "Item removed from cart",
+    "profileUpdated": "Profile updated",
+    "passwordChanged": "Password changed"
+  },
+  "validation": {
+    "required": "This field is required",
+    "minLength": "Minimum {{count}} characters",
+    "maxLength": "Maximum {{count}} characters",
+    "email": "Invalid email",
+    "phone": "Invalid phone number",
+    "password": "Password too weak",
+    "confirmPassword": "Passwords do not match"
+  },
+  "seo": {
+    "home": {
+      "title": "IKIGAÏ Market - Online Grocery Store for Fresh and Organic Products",
+      "description": "IKIGAÏ Market offers a wide selection of fresh, organic and local products delivered to your home. Fruits, vegetables, meats, cheeses and more."
+    },
+    "catalog": {
+      "title": "Catalog - Fresh Products | IKIGAÏ Market",
+      "description": "Discover our complete catalog of fresh, organic and local products. Fast home delivery."
+    },
+    "contact": {
+      "title": "Contact - IKIGAÏ Market",
+      "description": "Contact us for any questions about our fresh products and delivery service."
+    }
+  }
+}
