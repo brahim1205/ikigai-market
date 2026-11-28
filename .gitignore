@@ -1,0 +1,20 @@
+# Dépendances et builds
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Secrets : uniquement les modèles .env.example sont versionnés
+.env
+.env.*
+!.env.example
+!.env.test.example
+*.pem
+*.key
+
+# Divers
+logs/
+*.log
+.DS_Store
+.vscode/
+.idea/
