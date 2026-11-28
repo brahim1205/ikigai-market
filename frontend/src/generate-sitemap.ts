@@ -1,7 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import { getCategoryService } from './services/categoryService';
-import { initializeCategoryService } from './services/categoryService';
 
 interface SitemapUrl {
   loc: string;
@@ -66,18 +64,16 @@ async function generateSitemap() {
   try {
     // Essayer d'initialiser le service de catégories et récupérer les données dynamiques
     try {
-      // Initialiser le service de catégories
-      initializeCategoryService(
-        () => null, // getAccessToken - pas besoin pour les données publiques
-        () => null, // getRefreshToken
-        () => Promise.resolve({ error: null }) // refreshAccessToken
-      );
-
-      // Récupérer toutes les catégories
-      const categoriesResponse = await getCategoryService().getPublicCategories({
-        limit: 1000, // Récupérer toutes les catégories
-        is_active: true,
+      // Appel direct à l'API : sous tsx, import.meta.env n'existe pas (le service du front
+      // pointerait sur localhost). En CI, VITE_API_BASE_URL vise l'API de production.
+      const apiBaseUrl = process.env.VITE_API_BASE_URL || 'https://api.ikigaimarketsn.com/api/v1';
+      const response = await fetch(`${apiBaseUrl}/categories/public?limit=1000&is_active=true`, {
+        signal: AbortSignal.timeout(15000),
       });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const categoriesResponse = (await response.json()) as {
+        data: Array<{ slug: string; updated_at: string }>;
+      };
 
       // Ajouter les URLs des catégories
       categoriesResponse.data.forEach(category => {
@@ -89,7 +85,7 @@ async function generateSitemap() {
         });
       });
     } catch (apiError) {
-      console.warn('⚠️ Impossible de récupérer les catégories depuis l\'API. Génération du sitemap avec les URLs statiques uniquement.');
+      console.warn('⚠️ Impossible de récupérer les catégories depuis l\'API (' + String(apiError) + '). Génération du sitemap avec les URLs statiques uniquement.');
       console.warn('Pour inclure les catégories dynamiques, assurez-vous que le backend est démarré.');
     }
 
