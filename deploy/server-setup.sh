@@ -29,14 +29,20 @@ systemctl enable "pm2-$DEPLOY_USER" >/dev/null
 # Sauvegarde quotidienne de la base (03:15), 14 jours conservés
 install -m 755 "$HERE/backup-db.sh" /usr/local/bin/ikigai-backup-db
 install -d -o "$DEPLOY_USER" -g "$DEPLOY_USER" -m 700 "$APP_ROOT/shared/backups"
-( crontab -u "$DEPLOY_USER" -l 2>/dev/null | grep -v ikigai-backup-db; echo "15 3 * * * /usr/local/bin/ikigai-backup-db >> $APP_ROOT/shared/logs/backup.log 2>&1" ) | crontab -u "$DEPLOY_USER" -
+( { crontab -u "$DEPLOY_USER" -l 2>/dev/null || true; } | { grep -v ikigai-backup-db || true; }; echo "15 3 * * * /usr/local/bin/ikigai-backup-db >> $APP_ROOT/shared/logs/backup.log 2>&1" ) | crontab -u "$DEPLOY_USER" -
 
-# Nginx
-for site in ikigaimarketsn.com api.ikigaimarketsn.com; do
-  install -m 644 "$HERE/nginx/$site.conf" "/etc/nginx/sites-available/$site"
-  ln -sfn "/etc/nginx/sites-available/$site" "/etc/nginx/sites-enabled/$site"
-done
-nginx -t
-systemctl reload nginx
+# deploy n'a besoin d'aucun droit sudo : il pilote son propre PM2
+rm -f /etc/sudoers.d/ikigai-deploy
 
-echo "Serveur prêt. Le premier déploiement se fait depuis GitHub Actions (workflow CI/CD)."
+# Nginx : uniquement quand une release existe, sinon le site pointerait sur un dossier vide
+if [ -e "$APP_ROOT/current/frontend/index.html" ]; then
+  for site in ikigaimarketsn.com api.ikigaimarketsn.com; do
+    install -m 644 "$HERE/nginx/$site.conf" "/etc/nginx/sites-available/$site"
+    ln -sfn "/etc/nginx/sites-available/$site" "/etc/nginx/sites-enabled/$site"
+  done
+  nginx -t
+  systemctl reload nginx
+  echo "Serveur prêt."
+else
+  echo "Aucune release encore : lancez un premier déploiement puis relancez ce script pour Nginx."
+fi
