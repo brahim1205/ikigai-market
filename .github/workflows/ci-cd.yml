@@ -148,7 +148,7 @@ jobs:
 
       - name: Vérification publique
         run: |
-          for url in https://api.ikigaimarketsn.com/health https://ikigaimarketsn.com/ https://ikigaimarketsn.com/api/v1/products?limit=1; do
+          for url in https://api.ikigaimarketsn.com/health https://ikigaimarketsn.com/ https://api.ikigaimarketsn.com/api/v1/products/public?limit=1; do
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$url")
             echo "$url -> $code"
             [ "$code" = 200 ] || exit 1
