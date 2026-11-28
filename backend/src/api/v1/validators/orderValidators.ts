@@ -41,6 +41,8 @@ export const createOrderSchema = z
     payment_method: z.enum(['orange_money', 'wave', 'cash_on_delivery']).optional(),
     delivery_option: z.boolean().optional().default(false),
     delivery_address: z.string().max(255).optional(),
+    // Zone choisie dans la liste (clé de DELIVERY_PRICING) : fait foi pour les frais de livraison
+    delivery_zone: z.string().max(50).optional(),
     delivery_notes: z.string().max(500).optional(),
     promo_code: z.string().optional(),
     cart_items: z

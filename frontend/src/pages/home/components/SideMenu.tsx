@@ -91,20 +91,20 @@ export default function SideMenu({ isOpen, onClose }: SideMenuProps) {
           {/* Footer */}
           <div className="p-4 sm:p-6 border-t border-gray-200">
             <div className="flex items-center gap-3 text-sm text-gray-600 mb-3">
-              <Headphones className="text-xl text-[#FE7C04]" />
+              <Headphones className="text-xl text-brand" />
               <div>
                 <p className="font-medium text-gray-800">Service client</p>
                 <p className="text-xs">Lun-Sam: 8h-20h</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <a href="#" className="w-9 h-9 bg-gray-100 hover:bg-[#FEF1E1] rounded-lg flex items-center justify-center transition-colors cursor-pointer">
+              <a href="#" className="w-9 h-9 bg-gray-100 hover:bg-brand-soft rounded-lg flex items-center justify-center transition-colors cursor-pointer">
                 <Facebook className="text-lg text-gray-700" />
               </a>
-              <a href="#" className="w-9 h-9 bg-gray-100 hover:bg-[#FEF1E1] rounded-lg flex items-center justify-center transition-colors cursor-pointer">
+              <a href="#" className="w-9 h-9 bg-gray-100 hover:bg-brand-soft rounded-lg flex items-center justify-center transition-colors cursor-pointer">
                 <Instagram className="text-lg text-gray-700" />
               </a>
-              <a href="#" className="w-9 h-9 bg-gray-100 hover:bg-[#FEF1E1] rounded-lg flex items-center justify-center transition-colors cursor-pointer">
+              <a href="#" className="w-9 h-9 bg-gray-100 hover:bg-brand-soft rounded-lg flex items-center justify-center transition-colors cursor-pointer">
                 <Twitter className="text-lg text-gray-700" />
               </a>
             </div>

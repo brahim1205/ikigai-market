@@ -93,34 +93,34 @@ export default function ContactPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
               <div className="bg-white rounded-xl shadow-md p-6 text-center">
-                <div className="w-16 h-16 bg-orange-100 text-[#FF6B35] rounded-full flex items-center justify-center mx-auto mb-4">
+                <div className="w-16 h-16 bg-orange-100 text-brand rounded-full flex items-center justify-center mx-auto mb-4">
                   <i className="ri-phone-line text-3xl"></i>
                 </div>
                 <h3 className="text-xl font-bold text-gray-800 mb-2">Téléphone</h3>
                 <p className="text-gray-600 mb-2">Lun - Sam: 8h - 20h</p>
-                <a href="tel:+221787152818" className="text-[#FF6B35] font-semibold hover:text-[#E55A24] cursor-pointer">
+                <a href="tel:+221787152818" className="text-brand font-semibold hover:text-brand-hover cursor-pointer">
                   +221 78 715 28 18
                 </a>
               </div>
 
               <div className="bg-white rounded-xl shadow-md p-6 text-center">
-                <div className="w-16 h-16 bg-orange-100 text-[#FF6B35] rounded-full flex items-center justify-center mx-auto mb-4">
+                <div className="w-16 h-16 bg-orange-100 text-brand rounded-full flex items-center justify-center mx-auto mb-4">
                   <i className="ri-mail-line text-3xl"></i>
                 </div>
                 <h3 className="text-xl font-bold text-gray-800 mb-2">Email</h3>
                 <p className="text-gray-600 mb-2">Réponse sous 24h</p>
-                <a href="mailto:ikigaimarket01@gmail.com" className="text-[#FF6B35] font-semibold hover:text-[#E55A24] cursor-pointer break-all">
+                <a href="mailto:ikigaimarket01@gmail.com" className="text-brand font-semibold hover:text-brand-hover cursor-pointer break-all">
                   ikigaimarket01@gmail.com
                 </a>
               </div>
 
               <div className="bg-white rounded-xl shadow-md p-6 text-center">
-                <div className="w-16 h-16 bg-orange-100 text-[#FF6B35] rounded-full flex items-center justify-center mx-auto mb-4">
+                <div className="w-16 h-16 bg-orange-100 text-brand rounded-full flex items-center justify-center mx-auto mb-4">
                   <i className="ri-map-pin-line text-3xl"></i>
                 </div>
                 <h3 className="text-xl font-bold text-gray-800 mb-2">Adresse</h3>
                 <p className="text-gray-600 mb-2">Visitez notre magasin</p>
-                <p className="text-[#FF6B35] font-semibold">
+                <p className="text-brand font-semibold">
                   Guediawaye<br />Cité Serigne Saliou<br />Villa n°47
                 </p>
               </div>
@@ -155,7 +155,7 @@ export default function ContactPage() {
                       value={formData.name}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FF6B35]"
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                       placeholder="Votre nom"
                     />
                   </div>
@@ -170,7 +170,7 @@ export default function ContactPage() {
                       value={formData.email}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FF6B35]"
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                       placeholder="votre@email.com"
                     />
                   </div>
@@ -184,7 +184,7 @@ export default function ContactPage() {
                       name="phone"
                       value={formData.phone}
                       onChange={handleChange}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FF6B35]"
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                       placeholder="+221 78 715 28 18"
                     />
                   </div>
@@ -198,7 +198,7 @@ export default function ContactPage() {
                       value={formData.subject}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FF6B35] cursor-pointer"
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand cursor-pointer"
                     >
                       <option value="">Sélectionnez un sujet</option>
                       <option value="commande">Question sur une commande</option>
@@ -220,7 +220,7 @@ export default function ContactPage() {
                       required
                       rows={5}
                       maxLength={500}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FF6B35] resize-none"
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand resize-none"
                       placeholder="Décrivez votre demande..."
                     ></textarea>
                     <p className="text-xs text-gray-500 mt-1">{formData.message.length}/500 caractères</p>
@@ -229,7 +229,7 @@ export default function ContactPage() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full bg-[#FF6B35] text-white py-3 rounded-lg hover:text-[#E55A24] transition-colors font-medium cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full bg-brand text-white py-3 rounded-lg hover:text-brand-hover transition-colors font-medium cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isSubmitting ? (
                       <span className="flex items-center justify-center gap-2">

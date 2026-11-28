@@ -38,7 +38,7 @@ export function EmptyState({
         {action && (
           <button
             onClick={action.onClick}
-            className="px-6 py-3 bg-[#FF6B35] text-white rounded-lg font-medium hover:bg-[#E56F03] transition-colors cursor-pointer"
+            className="px-6 py-3 bg-brand text-white rounded-lg font-medium hover:bg-brand-hover transition-colors cursor-pointer"
           >
             {action.label}
           </button>

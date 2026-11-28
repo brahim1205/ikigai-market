@@ -1,5 +1,6 @@
 // @ts-ignore
 import { Decimal } from '@prisma/client/runtime/library';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../../core/prisma/client';
 import { OrderRepository, OrderFilters } from '../repositories/orderRepository';
 import { PromoCodeService } from './promoCodeService';
@@ -21,6 +22,7 @@ export interface CreateOrderData {
   delivery_latitude?: number;
   delivery_longitude?: number;
   delivery_address?: string;
+  delivery_zone?: string;
   delivery_notes?: string;
   promo_code?: string;
   cart_items: Array<{
@@ -239,6 +241,11 @@ export class OrderService {
     if (!data.delivery_option) {
       return new Decimal(0);
     }
+    // Zone explicite prioritaire : l'adresse libre peut citer une autre zone ou aucune.
+    const zone = data.delivery_zone?.toLowerCase().trim();
+    if (zone && zone in this.DELIVERY_PRICING) {
+      return new Decimal(this.DELIVERY_PRICING[zone]);
+    }
     return new Decimal(this.calculateDeliveryPrice(data.delivery_address || ''));
   }
 
@@ -308,104 +315,120 @@ export class OrderService {
     paymentReference?: string,
     transactionId?: string
   ) {
-    // Vérifier que la commande existe
-     
     const existingOrder = await this.orderRepository.findById(id);
     if (!existingOrder) {
       throw new AppError("La commande demandée n'existe pas", ResponseCodes.ORDER_NOT_FOUND, 404);
     }
 
-    // Si le paiement est confirmé, automatiquement confirmer la commande
-    if (paymentStatus === 'completed' && existingOrder.status === 'pending') {
-      // Automatically set order status to 'processing' when payment is completed
-      await this.orderRepository.update(id, { status: 'processing' });
-      console.log(`[OrderService] Auto-updating order ${id} status to 'processing' due to payment completion`);
+    // Une commande déjà payée ne repasse jamais à un autre statut via ce chemin
+    // (callbacks rejoués, polling, double clic admin...). Le remboursement reste possible.
+    if (
+      existingOrder.payment_status === 'completed' &&
+      paymentStatus !== 'completed' &&
+      paymentStatus !== 'refunded'
+    ) {
+      return successResponse(existingOrder, generateOrderLinks(existingOrder));
     }
 
-     
-    const updatedOrder = await this.orderRepository.updatePaymentStatus(
-      id,
-      paymentStatus,
-      paymentReference,
-      transactionId
-    );
+    if (paymentStatus !== 'completed') {
+      const updatedOrder = await this.orderRepository.updatePaymentStatus(
+        id,
+        paymentStatus,
+        paymentReference,
+        transactionId
+      );
+      return successResponse(updatedOrder, generateOrderLinks(updatedOrder));
+    }
 
-    // Décrémenter le stock si le paiement est confirmé
-    if (paymentStatus === 'completed') {
-      await this.decrementStock(id);
-      
-      // 📢 Envoyer notification de paiement réussi aux admins
-      console.log('[OrderService] Sending payment notification for order:', id);
+    // Passage à "completed" : transition atomique + décrément du stock dans la même transaction.
+    const { transitioned, outOfStock, insufficient } = await prisma.$transaction(async (tx) => {
+      const transition = await tx.order.updateMany({
+        where: { id, payment_status: { not: 'completed' } },
+        data: {
+          payment_status: 'completed',
+          ...(paymentReference !== undefined && { payment_reference: paymentReference }),
+          ...(transactionId !== undefined && { transaction_id: transactionId }),
+        },
+      });
+
+      if (transition.count === 0) {
+        return { transitioned: false, outOfStock: [] as string[], insufficient: [] as string[] };
+      }
+
+      if (existingOrder.status === 'pending') {
+        await tx.order.update({ where: { id }, data: { status: 'processing' } });
+      }
+
+      return { transitioned: true, ...(await this.decrementStock(tx, id)) };
+    });
+
+    const updatedOrder = await this.orderRepository.findById(id);
+
+    if (transitioned) {
       NotificationService.notifyPaymentSuccess(
         id,
         Number(existingOrder.total),
         existingOrder.payment_method || 'unknown'
       );
-      
-      // TODO: Envoyer email/SMS au client pour confirmer la validation
-      // Pour l'instant, on log simplement
-      console.log(`[OrderService] Notification client: Votre commande ${id} a été validée!`);
+
+      if (outOfStock.length > 0) {
+        NotificationService.notifyStockAlert(
+          `Rupture de stock: ${outOfStock.join(', ')}`,
+          outOfStock.map((name) => ({ name }))
+        );
+      }
+
+      if (insufficient.length > 0) {
+        // Le client a payé mais le stock ne suffisait plus : l'admin doit intervenir.
+        NotificationService.notifyStockAlert(
+          `⚠️ Commande ${id} payée avec stock insuffisant: ${insufficient.join(', ')}`,
+          insufficient.map((name) => ({ name }))
+        );
+      }
     }
 
     return successResponse(updatedOrder, generateOrderLinks(updatedOrder));
   }
 
   /**
-   * Décrémente le stock des produits après confirmation du paiement
+   * Décrémente le stock des articles d'une commande, sans jamais passer sous zéro.
+   * Doit être appelée dans une transaction.
    */
-  private async decrementStock(orderId: string): Promise<void> {
-    try {
-      // Récupérer les articles de la commande
-      const orderItems = await prisma.orderItem.findMany({
-        where: { order_id: orderId },
-        select: { product_id: true, quantity: true, product_name: true },
+  private async decrementStock(
+    tx: Prisma.TransactionClient,
+    orderId: string
+  ): Promise<{ outOfStock: string[]; insufficient: string[] }> {
+    const orderItems = await tx.orderItem.findMany({
+      where: { order_id: orderId },
+      select: { product_id: true, quantity: true, product_name: true },
+    });
+
+    const outOfStock: string[] = [];
+    const insufficient: string[] = [];
+
+    for (const item of orderItems) {
+      // Décrément conditionnel : atomique côté base, impossible de survendre.
+      const result = await tx.product.updateMany({
+        where: { id: item.product_id, stock: { gte: item.quantity } },
+        data: { stock: { decrement: item.quantity } },
       });
 
-      // Stocker les produits qui deviennent en rupture de stock
-      const outOfStockProducts: string[] = [];
-
-      // Vérifier le stock avant décrémentation
-      for (const item of orderItems) {
-        const product = await prisma.product.findUnique({
-          where: { id: item.product_id },
-          select: { stock: true, name: true },
-        });
-        
-        if (product && product.stock <= item.quantity) {
-          outOfStockProducts.push(product.name);
-        }
+      if (result.count === 0) {
+        insufficient.push(item.product_name);
+        await tx.product.updateMany({ where: { id: item.product_id }, data: { stock: 0 } });
+        continue;
       }
 
-      // Utiliser une transaction pour décrémenter le stock atomiquement
-      await prisma.$transaction(
-        orderItems.map((item) =>
-          prisma.product.update({
-            where: { id: item.product_id },
-            data: {
-              stock: {
-                decrement: item.quantity,
-              },
-            },
-          })
-        )
-      );
-
-      // Envoyer une notification si un produit est en rupture de stock
-      if (outOfStockProducts.length > 0) {
-        const productList = outOfStockProducts.join(', ');
-        NotificationService.notifyStockAlert(
-          `Rupture de stock: ${productList}`,
-          outOfStockProducts.map(name => ({ name }))
-        );
-        console.log(`⚠️ Alerte stock: ${productList}`);
+      const product = await tx.product.findUnique({
+        where: { id: item.product_id },
+        select: { stock: true },
+      });
+      if (product && product.stock <= 0) {
+        outOfStock.push(item.product_name);
       }
-
-      console.log(`Stock décrémenté pour la commande ${orderId}`);
-    } catch (error) {
-      console.error('Erreur lors de la décrémentation du stock:', error);
-      // Ne pas bloquer la mise à jour du statut si le stock échoue
-      throw error;
     }
+
+    return { outOfStock, insufficient };
   }
 
   async updateDeliveryInfo(

@@ -34,7 +34,7 @@ export default function UnauthorizedPage() {
           <div className="space-y-3">
             <Link
               to="/login"
-              className="w-full bg-[#FE7C04] text-white py-3 rounded-lg font-semibold hover:bg-[#E56F03] transition-colors shadow-lg hover:shadow-xl block text-center"
+              className="w-full bg-brand text-white py-3 rounded-lg font-semibold hover:bg-brand-hover transition-colors shadow-lg hover:shadow-xl block text-center"
             >
               Se reconnecter
             </Link>

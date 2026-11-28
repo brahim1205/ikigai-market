@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuthStore as useAuth } from 'store/useAuthStore';
 import Navbar from 'pages/home/components/Navbar';
 import Footer from 'pages/home/components/Footer';
-import { API_CONFIG } from '../../lib/apiConfig';
+import { apiRequest, isAuthError } from '../../lib/apiClient';
 
 interface OrderItem {
   id: string;
@@ -78,37 +78,14 @@ export default function OrderDetailsPage() {
 
     setLoading(true);
     try {
-      // En mode admin, utiliser le token du store
-      let token = useAuth.getState().accessToken;
-      if (!token) {
-        token = localStorage.getItem('token');
-      }
-      
-      if (!token && !isAdminMode) {
+      const data = await apiRequest<{ data: any }>(`/orders/${id}`);
+      setOrder(data.data);
+    } catch (error) {
+      if (isAuthError(error) && !isAdminMode) {
         navigate('/login');
         return;
       }
-
-      const API_BASE = API_CONFIG.BASE_URL;
-      const response = await fetch(`${API_BASE}/orders/${id}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      if (!response.ok) {
-        if (response.status === 401 && !isAdminMode) {
-          navigate('/login');
-          return;
-        }
-        throw new Error('Erreur lors du chargement de la commande');
-      }
-
-      const data = await response.json();
-      setOrder(data.data);
-    } catch (error) {
-      // Error silently ignored;
+      console.error('Erreur chargement commande:', error);
     } finally {
       setLoading(false);
     }
@@ -176,7 +153,7 @@ export default function OrderDetailsPage() {
         <div className="min-h-screen bg-white pt-16 sm:pt-20 pb-16">
           <div className="max-w-4xl mx-auto px-4">
             <div className="flex items-center justify-center py-20">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#FE7C04]"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div>
             </div>
           </div>
         </div>
@@ -195,7 +172,7 @@ export default function OrderDetailsPage() {
               <p className="text-gray-600">Commande introuvable</p>
               <button
                 onClick={() => navigate(isAdminMode ? '/admin/inbox' : '/account')}
-                className="mt-4 px-6 py-2 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors cursor-pointer whitespace-nowrap"
+                className="mt-4 px-6 py-2 bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors cursor-pointer whitespace-nowrap"
               >
                 Retour {isAdminMode ? 'à la boîte de réception' : 'au compte'}
               </button>
@@ -216,7 +193,7 @@ export default function OrderDetailsPage() {
           <div className="mb-8">
             <button
               onClick={() => navigate(isAdminMode ? '/admin/inbox' : '/account')}
-              className="flex items-center text-gray-600 hover:text-[#FE7C04] transition-colors mb-4 cursor-pointer"
+              className="flex items-center text-gray-600 hover:text-brand transition-colors mb-4 cursor-pointer"
             >
               <i className="ri-arrow-left-line mr-2"></i>
               Retour {isAdminMode ? 'à la boîte de réception' : 'au compte'}
@@ -300,7 +277,7 @@ export default function OrderDetailsPage() {
               )}
               <div className="flex justify-between items-center pt-2 border-t border-gray-200">
                 <span className="text-lg font-semibold text-gray-900">Total</span>
-                <span className="text-2xl font-bold text-[#FE7C04]">{order.total.toLocaleString()} CFA</span>
+                <span className="text-2xl font-bold text-brand">{order.total.toLocaleString()} CFA</span>
               </div>
             </div>
           </div>
@@ -311,7 +288,7 @@ export default function OrderDetailsPage() {
               <div className="bg-white border border-gray-200 rounded-lg p-6">
                 <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
                   <div className="w-8 h-8 flex items-center justify-center mr-2">
-                    <i className="ri-map-pin-line text-[#FE7C04] text-xl"></i>
+                    <i className="ri-map-pin-line text-brand text-xl"></i>
                   </div>
                   Adresse de livraison
                 </h2>
@@ -321,7 +298,7 @@ export default function OrderDetailsPage() {
                   {order.delivery_latitude && order.delivery_longitude && (
                     <p className="flex items-center mt-2">
                       <div className="w-4 h-4 flex items-center justify-center mr-2">
-                        <i className="ri-map-pin-line text-[#FE7C04]"></i>
+                        <i className="ri-map-pin-line text-brand"></i>
                       </div>
                       {order.delivery_latitude.toFixed(6)}, {order.delivery_longitude.toFixed(6)}
                     </p>
@@ -344,7 +321,7 @@ export default function OrderDetailsPage() {
               <div className="bg-white border border-gray-200 rounded-lg p-6">
                 <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
                   <div className="w-8 h-8 flex items-center justify-center mr-2">
-                    <i className="ri-store-line text-[#FE7C04] text-xl"></i>
+                    <i className="ri-store-line text-brand text-xl"></i>
                   </div>
                   Retrait en magasin
                 </h2>
@@ -365,7 +342,7 @@ export default function OrderDetailsPage() {
           <div className="bg-white border border-gray-200 rounded-lg p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
               <div className="w-8 h-8 flex items-center justify-center mr-2">
-                <i className="ri-bank-card-line text-[#FE7C04] text-xl"></i>
+                <i className="ri-bank-card-line text-brand text-xl"></i>
               </div>
               Paiement
             </h2>

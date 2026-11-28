@@ -32,7 +32,6 @@ import { MonitoringService } from './core/services/monitoringService';
 import { swaggerUi, specs } from './core/config/swagger';
 import { prisma } from './core/prisma/client';
 import redisService from './core/services/redisService';
-import { FeatureFlagService } from './core/services/featureFlagService';
 import { TracingService } from './core/services/tracingService';
 import { config } from './core/config';
 import { adminSettingsController } from './api/v1/controllers/adminSettingsController';
@@ -113,8 +112,8 @@ app.use(
             fontSrc: ["'self'", 'https://fonts.gstatic.com'],
             scriptSrc: ["'self'", "'unsafe-inline'"],
             imgSrc: ["'self'", 'data:', 'https:'],
-            connectSrc: ["'self'", 'https://api.paydunya.com'],
-            frameSrc: ["'self'", 'https://app.paydunya.com'],
+            connectSrc: ["'self'", 'https://paytech.sn'],
+            frameSrc: ["'self'", 'https://paytech.sn'],
             objectSrc: ["'none'"],
             upgradeInsecureRequests: [],
           },
@@ -130,7 +129,16 @@ app.use(
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   })
 );
-app.use(compression());
+// Les flux SSE ne doivent pas être compressés : gzip met les événements en tampon
+// et le navigateur ne reçoit rien en temps réel.
+app.use(
+  compression({
+    filter: (req, res) =>
+      req.headers.accept === 'text/event-stream' || req.path.endsWith('/stream')
+        ? false
+        : compression.filter(req, res),
+  })
+);
 
 const envOrigins = (process.env.CORS_ORIGINS || '')
   .split(',')
@@ -215,8 +223,8 @@ app.use(cookieParser());
 app.use(csrfMiddleware);
 
 // Cache middleware pour les routes publiques
-app.use('/api/v1/products', cacheMiddleware(600)); // 10 minutes pour les produits
-app.use('/api/v1/categories', cacheMiddleware(1800)); // 30 minutes pour les catégories
+app.use('/api/v1/products', cacheMiddleware(60)); // 1 min (+ revalidation ETag par contenu)
+app.use('/api/v1/categories', cacheMiddleware(300)); // 5 min
 
 // Désactiver le cache pour les données sensibles
 app.use('/api/v1/orders', noCacheMiddleware);

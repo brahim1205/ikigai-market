@@ -148,7 +148,7 @@ export default function RegisterPage() {
                   name="fullName"
                   value={formData.fullName}
                   onChange={handleChange}
-                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent transition-all"
+                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent transition-all"
                   placeholder="Modou Diop"
                   disabled={loading}
                 />
@@ -173,7 +173,7 @@ export default function RegisterPage() {
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent transition-all"
+                  className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent transition-all"
                   placeholder="ikigai@example.com"
                   disabled={loading}
                 />
@@ -198,7 +198,7 @@ export default function RegisterPage() {
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
-                  className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent transition-all"
+                  className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent transition-all"
                   placeholder="+221 XX XXX XX XX"
                   disabled={loading}
                 />
@@ -225,7 +225,7 @@ export default function RegisterPage() {
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    className="block w-full pl-10 pr-12 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent transition-all"
+                    className="block w-full pl-10 pr-12 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent transition-all"
                     placeholder="••••••••"
                     disabled={loading}
                   />
@@ -257,7 +257,7 @@ export default function RegisterPage() {
                     name="confirmPassword"
                     value={formData.confirmPassword}
                     onChange={handleChange}
-                    className="block w-full pl-10 pr-12 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent transition-all"
+                    className="block w-full pl-10 pr-12 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent transition-all"
                     placeholder="••••••••"
                     disabled={loading}
                   />
@@ -283,16 +283,16 @@ export default function RegisterPage() {
                   name="acceptTerms"
                   checked={formData.acceptTerms}
                   onChange={handleChange}
-                  className="w-4 h-4 mt-1 text-[#FE7C04] border-gray-300 rounded focus:ring-[#FE7C04] cursor-pointer"
+                  className="w-4 h-4 mt-1 text-brand border-gray-300 rounded focus:ring-brand cursor-pointer"
                   disabled={loading}
                 />
                 <span className="ml-2 text-sm text-gray-600">
                   J'accepte les{' '}
-                  <a href="#" className="text-[#FE7C04] hover:text-[#E56F03] font-medium">
+                  <a href="#" className="text-brand hover:text-brand-hover font-medium">
                     conditions d'utilisation
                   </a>
                   {' '}et la{' '}
-                  <a href="#" className="text-[#FE7C04] hover:text-[#E56F03] font-medium">
+                  <a href="#" className="text-brand hover:text-brand-hover font-medium">
                     politique de confidentialité
                   </a>
                 </span>
@@ -306,7 +306,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#FE7C04] text-white py-2.5 rounded-lg font-semibold hover:bg-[#E56F03] transition-colors shadow-lg hover:shadow-xl whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-brand text-white py-2.5 rounded-lg font-semibold hover:bg-brand-hover transition-colors shadow-lg hover:shadow-xl whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -323,7 +323,7 @@ export default function RegisterPage() {
           {/* Login Link */}
           <p className="mt-4 text-center text-sm text-gray-600">
             Vous avez déjà un compte ?{' '}
-            <Link to="/login" className="text-[#FE7C04] hover:text-[#E56F03] font-semibold">
+            <Link to="/login" className="text-brand hover:text-brand-hover font-semibold">
               Se connecter
             </Link>
           </p>
@@ -331,7 +331,7 @@ export default function RegisterPage() {
 
         {/* Back to Home */}
         <div className="text-center mt-4">
-          <Link to="/" className="text-sm text-gray-600 hover:text-[#FE7C04] flex items-center justify-center gap-2">
+          <Link to="/" className="text-sm text-gray-600 hover:text-brand flex items-center justify-center gap-2">
             <i className="ri-arrow-left-line"></i>
             Retour à l'accueil
           </Link>

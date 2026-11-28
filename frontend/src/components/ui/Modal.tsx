@@ -206,7 +206,7 @@ export function ConfirmDialog({
   const variantStyles = {
     danger: 'bg-red-600 hover:bg-red-700 focus:ring-red-500',
     warning: 'bg-orange-500 hover:bg-orange-600 focus:ring-orange-500',
-    info: 'bg-[#FF6B35] hover:bg-[#E56F03] focus:ring-orange-500',
+    info: 'bg-brand hover:bg-brand-hover focus:ring-orange-500',
   };
 
   // Icônes selon la variante
@@ -341,7 +341,7 @@ export function SuccessDialog({
         {/* Bouton de fermeture */}
         <button
           onClick={onClose}
-          className="w-full px-4 py-2.5 bg-[#FE7C04] text-white rounded-lg font-medium hover:bg-[#E56D03] transition-colors cursor-pointer"
+          className="w-full px-4 py-2.5 bg-brand text-white rounded-lg font-medium hover:bg-brand-hover transition-colors cursor-pointer"
         >
           {closeText}
         </button>

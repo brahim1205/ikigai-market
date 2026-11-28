@@ -103,12 +103,12 @@ class PaymentsService {
     const accessToken = this.getAccessToken();
 
     const config: RequestInit = {
+      ...options,
       headers: {
-        'Content-Type': 'application/json',
+        ...(!(options.body instanceof FormData) && { 'Content-Type': 'application/json' }),
         ...(accessToken && { 'Authorization': `Bearer ${accessToken}` }),
         ...options.headers,
       },
-      ...options,
     };
 
     try {

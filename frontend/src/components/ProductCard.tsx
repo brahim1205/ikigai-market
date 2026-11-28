@@ -100,7 +100,7 @@ export default function ProductCard({ product, onAddToCart, onToggleFavorite, is
           </div>
 
           <div className="flex flex-col mb-4">
-            <span className="text-2xl font-bold text-[#FE7C04]">
+            <span className="text-2xl font-bold text-brand">
               {formatPricePerUnit(product.price, product.unit)}
             </span>
             {product.oldPrice && (
@@ -128,7 +128,7 @@ export default function ProductCard({ product, onAddToCart, onToggleFavorite, is
             onAddToCart(product.id);
           }}
           disabled={product.stock !== undefined && product.stock <= 0}
-          className="w-full bg-[#FE7C04] text-white py-3 rounded-lg hover:bg-[#E56F03] disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer whitespace-nowrap"
+          className="w-full bg-brand text-white py-3 rounded-lg hover:bg-brand-hover disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer whitespace-nowrap"
           aria-label={`Ajouter ${product.name} au panier`}
         >
           <i className="ri-shopping-cart-line mr-2"></i>

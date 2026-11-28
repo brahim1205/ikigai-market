@@ -25,21 +25,9 @@ export interface StoreSettings {
 }
 
 export interface PaymentSettings {
-  stripe_enabled: boolean;
-  stripe_public_key: string;
-  stripe_secret_key: string;
-  paypal_enabled: boolean;
-  paypal_client_id: string;
-  paypal_client_secret: string;
-  paydunya_enabled: boolean;
-  paydunya_master_key: string;
-  paydunya_private_key: string;
-  paydunya_token: string;
-  paydunya_test_mode: boolean;
   orange_money_enabled: boolean;
   wave_enabled: boolean;
   cash_on_delivery_enabled: boolean;
-  bank_transfer_enabled: boolean;
   bank_details?: {
     bank_name: string;
     account_holder: string;
@@ -149,12 +137,12 @@ class SettingsService {
     const accessToken = this.getAccessToken();
 
     const config: RequestInit = {
+      ...options,
       headers: {
-        'Content-Type': 'application/json',
+        ...(!(options.body instanceof FormData) && { 'Content-Type': 'application/json' }),
         ...(accessToken && { 'Authorization': `Bearer ${accessToken}` }),
         ...options.headers,
       },
-      ...options,
     };
 
     try {
@@ -268,15 +256,6 @@ class SettingsService {
     }
 
     return response.data;
-  }
-
-  // Tester la connexion PayDunya
-  async testPayDunyaConnection(): Promise<{ success: boolean; message: string }> {
-    const response = await this.request<{ success: boolean; message: string }>(`/settings/payments/test-paydunya`, {
-      method: 'POST',
-    });
-
-    return response;
   }
 
   // PARAMÈTRES DE NOTIFICATIONS

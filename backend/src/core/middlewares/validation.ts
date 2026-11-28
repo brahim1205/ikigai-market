@@ -11,7 +11,8 @@ export const validateRequest = (schema: ZodSchema, sanitize: boolean = true) => 
         req.body = Sanitizer.sanitizeUserInput(req.body);
       }
 
-      schema.parse(req.body);
+      // Express 5 laisse req.body à undefined pour une requête sans corps
+      schema.parse(req.body ?? {});
       next();
     } catch (error: any) {
        

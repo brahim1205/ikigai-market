@@ -10,18 +10,18 @@ import { API_CONFIG } from '../../lib/apiConfig';
 import { useCartStore } from '../../store/useCartStore';
 import { useWishlistStore } from '../../store/useWishlistStore';
 import { useAuthStore } from '../../store/useAuthStore';
-import { mockProducts, mockCategories, type Product } from '../../lib/data';
+import { type Product } from '../../lib/types';
 
 // API utility functions
 const API_BASE = API_CONFIG.BASE_URL;
 
 const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
   const response = await fetch(`${API_BASE}${endpoint}`, {
+    ...options,
     headers: {
-      'Content-Type': 'application/json',
+      ...(!(options.body instanceof FormData) && { 'Content-Type': 'application/json' }),
       ...options.headers,
     },
-    ...options,
   });
 
   if (!response.ok) {
@@ -44,6 +44,7 @@ export default function CatalogPage() {
   const [categories, setCategories] = useState<any[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [stockErrors, setStockErrors] = useState<Record<number, string>>({});
 
   // Filters
@@ -78,11 +79,11 @@ export default function CatalogPage() {
     try {
       const response = await apiRequest('/products/public?limit=100');
       setProducts(response.data || []);
+      setLoadError(false);
     } catch (err) {
-      // Error silently ignored;
-      // Fallback to mock data
-      const activeProducts = mockProducts.filter(product => product.is_active);
-      setProducts(activeProducts);
+      console.error('Erreur chargement produits:', err);
+      setProducts([]);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -93,9 +94,8 @@ export default function CatalogPage() {
       const response = await apiRequest('/categories/public');
       setCategories(response.data || []);
     } catch (err) {
-      // Error silently ignored;
-      // Fallback to mock data
-      setCategories(mockCategories);
+      console.error('Erreur chargement catégories:', err);
+      setCategories([]);
     }
   };
 
@@ -250,7 +250,7 @@ export default function CatalogPage() {
             {/* Header */}
             <div className="mb-6 sm:mb-8">
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-800 mb-2">
-                🛍️ Catalogue des produits
+                Catalogue des produits
               </h1>
               <p className="text-gray-600 text-sm sm:text-base">
                 Découvrez notre sélection complète de produits frais et bio
@@ -274,7 +274,7 @@ export default function CatalogPage() {
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
-                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
+                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                   >
                     <option value="name">Nom</option>
                     <option value="price-low">Prix croissant</option>
@@ -303,7 +303,7 @@ export default function CatalogPage() {
                       <select
                         value={selectedCategory}
                         onChange={(e) => setSelectedCategory(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                       >
                         <option value="all">Toutes les catégories</option>
                         {categories.map(category => (
@@ -357,7 +357,7 @@ export default function CatalogPage() {
                       onClick={() => setSelectedCategory('all')}
                       className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${
                         selectedCategory === 'all'
-                          ? 'bg-[#FE7C04] text-white'
+                          ? 'bg-brand text-white'
                           : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                       }`}
                     >
@@ -369,7 +369,7 @@ export default function CatalogPage() {
                         onClick={() => setSelectedCategory(category.id.toString())}
                         className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${
                           selectedCategory === category.id.toString()
-                            ? 'bg-[#FE7C04] text-white'
+                            ? 'bg-brand text-white'
                             : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                         }`}
                       >
@@ -382,7 +382,23 @@ export default function CatalogPage() {
             </div>
 
             {/* Products Grid */}
-{filteredProducts.length === 0 ? (
+{loadError ? (
+              <div role="alert" className="text-center py-12 bg-white rounded-xl">
+                <i className="ri-wifi-off-line text-6xl text-gray-300 mb-4"></i>
+                <h3 className="text-xl font-bold text-gray-800 mb-2">Impossible de charger les produits</h3>
+                <p className="text-gray-600 mb-6">Vérifiez votre connexion puis réessayez.</p>
+                <button
+                  onClick={() => {
+                    setLoading(true);
+                    loadProducts();
+                    loadCategories();
+                  }}
+                  className="px-6 py-3 bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors font-medium"
+                >
+                  Réessayer
+                </button>
+              </div>
+            ) : filteredProducts.length === 0 ? (
               <div className="text-center py-12 bg-white rounded-xl">
                 <i className="ri-shopping-bag-3-line text-6xl text-gray-300 mb-4"></i>
                 <h3 className="text-xl font-bold text-gray-800 mb-2">Aucun produit trouvé</h3>
@@ -446,7 +462,7 @@ export default function CatalogPage() {
 
                           {/* Prix */}
                           <div className="flex flex-col mb-2 sm:mb-3">
-                            <span className={`font-bold text-[#FE7C04] ${
+                            <span className={`font-bold text-brand ${
                               viewMode === 'grid' ? 'text-base sm:text-lg lg:text-2xl' : 'text-xl sm:text-2xl'
                             }`}>
                               {formatPricePerUnit(product.price, product.unit)}
@@ -464,7 +480,7 @@ export default function CatalogPage() {
                           {/* <div className="flex items-center gap-1 mb-2 sm:mb-3"> */}
                           {/*   <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2"> */}
                           {/*     <div */}
-                          {/*       className="bg-[#FE7C04] h-1.5 sm:h-2 rounded-full transition-all duration-300" */}
+                          {/*       className="bg-brand h-1.5 sm:h-2 rounded-full transition-all duration-300" */}
                           {/*       style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }} */}
                           {/*     ></div> */}
                           {/*   </div> */}
@@ -489,7 +505,7 @@ export default function CatalogPage() {
                             handleAddToCart(product);
                           }}
                           disabled={product.stock <= 0}
-                          className="w-full bg-[#FE7C04] text-white py-1.5 sm:py-2 lg:py-3 rounded-lg hover:bg-[#E56F03] disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer whitespace-nowrap text-xs sm:text-sm lg:text-base flex items-center justify-center gap-1 sm:gap-2"
+                          className="w-full bg-brand text-white py-1.5 sm:py-2 lg:py-3 rounded-lg hover:bg-brand-hover disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer whitespace-nowrap text-xs sm:text-sm lg:text-base flex items-center justify-center gap-1 sm:gap-2"
                         >
                           <ShoppingCart className="text-sm sm:text-base lg:text-lg" />
                           <span className="hidden sm:inline">{product.stock <= 0 ? 'Rupture de stock' : 'Ajouter'}</span>

@@ -214,7 +214,7 @@ export default function AdminInboxPage() {
     return (
       <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
         <div className="text-center">
-          <i className="ri-loader-4-line text-4xl text-[#FE7C04] animate-spin"></i>
+          <i className="ri-loader-4-line text-4xl text-brand animate-spin"></i>
           <p className="mt-4 text-gray-600 text-sm">Chargement...</p>
         </div>
       </div>
@@ -228,10 +228,10 @@ export default function AdminInboxPage() {
   return (
     <div className="space-y-8">
       {/* Section de bienvenue */}
-      <div className="bg-gradient-to-r from-[#FE7C04] to-[#E56D03] rounded-xl p-8 text-white shadow-lg">
+      <div className="bg-gradient-to-r from-brand to-brand-hover rounded-xl p-8 text-white shadow-lg">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Boîte de réception 📬</h1>
+            <h1 className="text-3xl font-bold mb-2">Boîte de réception</h1>
             <p className="text-orange-100 text-lg">Gérez les commandes et communications clients</p>
           </div>
           <div className="hidden md:block">
@@ -309,14 +309,14 @@ export default function AdminInboxPage() {
               placeholder="Rechercher par numéro, nom ou email..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand focus:border-transparent"
             />
           </div>
 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent cursor-pointer">
+            className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand focus:border-transparent cursor-pointer">
             {statusOptions.map(status => (
               <option key={status} value={status}>{status}</option>
             ))}

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { type Product } from '../../../lib/data';
+import { type Product } from '../../../lib/types';
 import { useWishlistStore } from '../../../store/useWishlistStore';
 import { useCartStore } from '../../../store/useCartStore';
 import { useAuthStore } from '../../../store/useAuthStore';
@@ -13,11 +13,11 @@ const API_BASE = API_CONFIG.BASE_URL;
 
 const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
   const response = await fetch(`${API_BASE}${endpoint}`, {
+    ...options,
     headers: {
-      'Content-Type': 'application/json',
+      ...(!(options.body instanceof FormData) && { 'Content-Type': 'application/json' }),
       ...options.headers,
     },
-    ...options,
   });
 
   if (!response.ok) {
@@ -142,7 +142,7 @@ export default function DailyDeals() {
         </div>
   
         {/* Section Produits Récents */}
-        <section className="mt-8 sm:mt-12">
+        <section className={`mt-8 sm:mt-12 ${recentProducts.length === 0 ? 'hidden' : ''}`}>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-3">
             <div>
               <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-800 mb-1 sm:mb-2">
@@ -151,31 +151,13 @@ export default function DailyDeals() {
               <p className="text-xs sm:text-sm text-gray-600">Découvrez nos dernières nouveautés</p>
             </div>
   
-            <div className="flex items-center gap-2 bg-green-600 text-white px-3 sm:px-4 py-2 sm:py-3 rounded-lg shadow-lg">
+            <div className="flex items-center gap-2 bg-brand-soft text-brand px-3 sm:px-4 py-2 sm:py-3 rounded-lg">
               <i className="ri-time-line text-lg sm:text-xl" />
               <span className="font-bold text-sm sm:text-base">Nouveautés</span>
             </div>
           </div>
   
-          {recentProducts.length === 0 ? (
-            <div className="text-center py-16 bg-green-50 rounded-xl border-2 border-dashed border-green-200">
-              <div className="max-w-md mx-auto">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <i className="ri-shopping-bag-3-line text-3xl text-green-600"></i>
-                </div>
-                <h3 className="text-lg sm:text-xl font-semibold text-gray-800 mb-3">
-                  Produits en préparation
-                </h3>
-                <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
-                  Nos nouveaux produits arrivent bientôt ! Restez à l'affût des dernières tendances.
-                </p>
-                <div className="mt-6 flex items-center justify-center gap-2 text-green-600">
-                  <i className="ri-refresh-line text-xl"></i>
-                  <span className="font-medium">Bientôt disponible</span>
-                </div>
-              </div>
-            </div>
-          ) : (
+          {recentProducts.length === 0 ? null : (
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
               {recentProducts.map((product) => (
                 <div
@@ -214,7 +196,7 @@ export default function DailyDeals() {
                       </h3>
   
                       <div className="flex items-center gap-1 sm:gap-2 mb-1 sm:mb-3">
-                        <span className="text-sm sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
+                        <span className="text-sm sm:text-lg lg:text-2xl font-bold text-brand">
                           {formatPricePerUnit(product.price, product.unit)}
                         </span>
                       </div>
@@ -225,7 +207,7 @@ export default function DailyDeals() {
                       {/* <div className="flex items-center gap-1 mb-2 sm:mb-3"> */}
                       {/*   <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2"> */}
                       {/*     <div */}
-                      {/*       className="bg-[#FE7C04] h-1.5 sm:h-2 rounded-full transition-all duration-300" */}
+                      {/*       className="bg-brand h-1.5 sm:h-2 rounded-full transition-all duration-300" */}
                       {/*       style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }} */}
                       {/*     ></div> */}
                       {/*   </div> */}
@@ -249,7 +231,7 @@ export default function DailyDeals() {
                         handleAddToCart(product);
                       }}
                       disabled={product.stock <= 0}
-                      className="w-full bg-[#FE7C04] text-white py-1 sm:py-2 lg:py-3 rounded-lg hover:bg-[#E56F03] disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer whitespace-nowrap text-[10px] sm:text-sm lg:text-base flex items-center justify-center gap-1 sm:gap-2"
+                      className="w-full bg-brand text-white py-1 sm:py-2 lg:py-3 rounded-lg hover:bg-brand-hover disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer whitespace-nowrap text-[10px] sm:text-sm lg:text-base flex items-center justify-center gap-1 sm:gap-2"
                     >
                       <ShoppingCart className="text-xs sm:text-base lg:text-lg" />
                       <span className="hidden sm:inline">{product.stock <= 0 ? 'Rupture de stock' : 'Ajouter'}</span>
@@ -342,7 +324,7 @@ export default function DailyDeals() {
 
                     {/* Prix */}
                     <div className="flex flex-col mb-2 sm:mb-3">
-                      <span className="text-base sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
+                      <span className="text-base sm:text-lg lg:text-2xl font-bold text-brand">
                         {formatPricePerUnit(product.price, product.unit)}
                       </span>
                       {product.original_price && (
@@ -358,7 +340,7 @@ export default function DailyDeals() {
                     {/* <div className="flex items-center gap-1 mb-2 sm:mb-3"> */}
                     {/*   <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2"> */}
                     {/*     <div */}
-                    {/*       className="bg-[#FE7C04] h-1.5 sm:h-2 rounded-full transition-all duration-300" */}
+                    {/*       className="bg-brand h-1.5 sm:h-2 rounded-full transition-all duration-300" */}
                     {/*       style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }} */}
                     {/*     ></div> */}
                     {/*   </div> */}
@@ -383,7 +365,7 @@ export default function DailyDeals() {
                       handleAddToCart(product);
                     }}
                     disabled={product.stock <= 0}
-                    className="w-full bg-[#FE7C04] text-white py-1.5 sm:py-2 lg:py-3 rounded-lg hover:bg-[#E56F03] disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer whitespace-nowrap text-xs sm:text-sm lg:text-base flex items-center justify-center gap-1 sm:gap-2"
+                    className="w-full bg-brand text-white py-1.5 sm:py-2 lg:py-3 rounded-lg hover:bg-brand-hover disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer whitespace-nowrap text-xs sm:text-sm lg:text-base flex items-center justify-center gap-1 sm:gap-2"
                   >
                     <ShoppingCart className="text-sm sm:text-base lg:text-lg" />
                     <span className="hidden sm:inline">{product.stock <= 0 ? 'Rupture de stock' : 'Ajouter'}</span>
@@ -397,7 +379,7 @@ export default function DailyDeals() {
       </section>
 
       {/* Section Produits Récents */}
-      <section className="mb-8 sm:mb-12">
+      <section className={`mb-8 sm:mb-12 ${recentProducts.length === 0 ? 'hidden' : ''}`}>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-3">
           <div>
             <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-800 mb-1 sm:mb-2">
@@ -406,31 +388,13 @@ export default function DailyDeals() {
             <p className="text-xs sm:text-sm text-gray-600">Découvrez nos dernières nouveautés</p>
           </div>
 
-          <div className="flex items-center gap-2 bg-green-600 text-white px-3 sm:px-4 py-2 sm:py-3 rounded-lg shadow-lg">
+          <div className="flex items-center gap-2 bg-brand-soft text-brand px-3 sm:px-4 py-2 sm:py-3 rounded-lg">
             <i className="ri-time-line text-lg sm:text-xl" />
             <span className="font-bold text-sm sm:text-base">Nouveautés</span>
           </div>
         </div>
 
-        {recentProducts.length === 0 ? (
-          <div className="text-center py-16 bg-green-50 rounded-xl border-2 border-dashed border-green-200">
-            <div className="max-w-md mx-auto">
-              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                <i className="ri-shopping-bag-3-line text-3xl text-green-600"></i>
-              </div>
-              <h3 className="text-lg sm:text-xl font-semibold text-gray-800 mb-3">
-                Produits en préparation
-              </h3>
-              <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
-                Nos nouveaux produits arrivent bientôt ! Restez à l'affût des dernières tendances.
-              </p>
-              <div className="mt-6 flex items-center justify-center gap-2 text-green-600">
-                <i className="ri-refresh-line text-xl"></i>
-                <span className="font-medium">Bientôt disponible</span>
-              </div>
-            </div>
-          </div>
-        ) : (
+        {recentProducts.length === 0 ? null : (
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
             {recentProducts.map((product) => (
               <div
@@ -469,7 +433,7 @@ export default function DailyDeals() {
                     </h3>
 
                     <div className="flex items-center gap-1 sm:gap-2 mb-1 sm:mb-3">
-                      <span className="text-sm sm:text-lg lg:text-2xl font-bold text-[#FE7C04]">
+                      <span className="text-sm sm:text-lg lg:text-2xl font-bold text-brand">
                         {formatPricePerUnit(product.price, product.unit)}
                       </span>
                     </div>
@@ -480,7 +444,7 @@ export default function DailyDeals() {
                     {/* <div className="flex items-center gap-1 mb-2 sm:mb-3"> */}
                     {/*   <div className="flex-1 bg-gray-200 rounded-full h-1.5 sm:h-2"> */}
                     {/*     <div */}
-                    {/*       className="bg-[#FE7C04] h-1.5 sm:h-2 rounded-full transition-all duration-300" */}
+                    {/*       className="bg-brand h-1.5 sm:h-2 rounded-full transition-all duration-300" */}
                     {/*       style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }} */}
                     {/*     ></div> */}
                     {/*   </div> */}
@@ -504,7 +468,7 @@ export default function DailyDeals() {
                       handleAddToCart(product);
                     }}
                     disabled={product.stock <= 0}
-                    className="w-full bg-[#FE7C04] text-white py-1.5 sm:py-2 lg:py-3 rounded-lg hover:bg-[#E56F03] disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer whitespace-nowrap text-xs sm:text-sm lg:text-base flex items-center justify-center gap-1 sm:gap-2"
+                    className="w-full bg-brand text-white py-1.5 sm:py-2 lg:py-3 rounded-lg hover:bg-brand-hover disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium cursor-pointer whitespace-nowrap text-xs sm:text-sm lg:text-base flex items-center justify-center gap-1 sm:gap-2"
                   >
                     <ShoppingCart className="text-sm sm:text-base lg:text-lg" />
                     <span className="hidden sm:inline">{product.stock <= 0 ? 'Rupture de stock' : 'Ajouter'}</span>

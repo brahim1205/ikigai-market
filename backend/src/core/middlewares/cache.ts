@@ -1,38 +1,27 @@
 import { Request, Response, NextFunction } from 'express';
-import crypto from 'crypto';
 
 /**
- * Middleware pour ajouter ETags et Cache-Control aux réponses
+ * Cache-Control pour les lectures publiques.
+ *
+ * - Seules les requêtes GET/HEAD anonymes sont cachables (`public`).
+ * - Toute requête authentifiée (header Authorization ou cookie de session) est
+ *   marquée `private, no-store` : les réponses admin ne doivent jamais être
+ *   conservées par un proxy/CDN ni servies périmées.
+ * - L'ETag est laissé à Express, qui le calcule sur le contenu de la réponse et
+ *   répond 304 uniquement si les données n'ont pas changé.
  */
-export const cacheMiddleware = (maxAge: number = 300) => {
+export const cacheMiddleware = (maxAge: number = 60) => {
   return (req: Request, res: Response, next: NextFunction) => {
-    // Générer ETag basé sur l'URL et les paramètres de requête
-     
-    const etagContent = `${req.method}-${req.originalUrl}-${JSON.stringify(req.query)}`;
-     
-    const etag = crypto.createHash('md5').update(etagContent).digest('hex');
+    const isRead = req.method === 'GET' || req.method === 'HEAD';
+    const isAuthenticated = Boolean(req.headers.authorization || req.cookies?.accessToken);
 
-    res.set('ETag', `"${etag}"`);
-
-    // Vérifier If-None-Match pour les requêtes conditionnelles
-     
-    const ifNoneMatch = req.headers['if-none-match'];
-    if (ifNoneMatch && ifNoneMatch.replace(/"/g, '') === etag) {
-      res.status(304).end();
-      return;
+    if (!isRead || isAuthenticated) {
+      res.set('Cache-Control', 'private, no-store');
+      return next();
     }
 
-    // Ajouter Cache-Control
-    res.set('Cache-Control', `public, max-age=${maxAge}`);
-
-    // Intercepter la réponse pour ajouter Last-Modified
-     
-    const originalSend = res.send;
-    res.send = function (body: any) {
-      res.set('Last-Modified', new Date().toUTCString());
-      return originalSend.call(this, body);
-    };
-
+    res.set('Cache-Control', `public, max-age=${maxAge}, stale-while-revalidate=${maxAge * 5}`);
+    res.vary('Accept-Language');
     next();
   };
 };

@@ -231,7 +231,7 @@ export default function AdminSalesPage() {
       render: (value: any, order: Order) => (
         <button
           onClick={() => window.open(`/admin/orders/${order.id}`, '_blank')}
-          className="text-[#FE7C04] hover:text-[#E56D03] text-sm font-medium"
+          className="text-brand hover:text-brand-hover text-sm font-medium"
         >
           Voir détails
         </button>
@@ -250,10 +250,10 @@ export default function AdminSalesPage() {
   return (
     <div className="space-y-8">
       {/* Welcome Section */}
-      <div className="bg-gradient-to-r from-[#FE7C04] to-[#E56D03] rounded-xl p-8 text-white shadow-lg">
+      <div className="bg-gradient-to-r from-brand to-brand-hover rounded-xl p-8 text-white shadow-lg">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Gestion des Ventes 📊</h1>
+            <h1 className="text-3xl font-bold mb-2">Gestion des ventes</h1>
             <p className="text-orange-100 text-lg">Suivez vos performances commerciales et gérez vos commandes</p>
           </div>
           <div className="hidden md:block">
@@ -273,7 +273,7 @@ export default function AdminSalesPage() {
               <div className="text-3xl font-bold text-gray-800 mt-1">{stats.totalOrders}</div>
             </div>
             <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-              <i className="ri-shopping-bag-line text-xl text-[#FE7C04]"></i>
+              <i className="ri-shopping-bag-line text-xl text-brand"></i>
             </div>
           </div>
           <div className="flex items-center gap-1 text-sm text-green-600">
@@ -333,7 +333,7 @@ export default function AdminSalesPage() {
         <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-gray-50 to-white">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-[#FE7C04] rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-brand rounded-lg flex items-center justify-center">
                 <i className="ri-shopping-bag-line text-xl text-white"></i>
               </div>
               <div>
@@ -345,7 +345,7 @@ export default function AdminSalesPage() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent cursor-pointer bg-white"
+                className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand focus:border-transparent cursor-pointer bg-white"
               >
                 {statusOptions.map(status => (
                   <option key={status} value={status}>
@@ -379,7 +379,7 @@ export default function AdminSalesPage() {
         <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
-              <i className="ri-line-chart-line text-xl text-[#FE7C04]"></i>
+              <i className="ri-line-chart-line text-xl text-brand"></i>
             </div>
             <div>
               <h3 className="text-lg font-bold text-gray-800">Évolution des ventes</h3>
@@ -455,7 +455,7 @@ export default function AdminSalesPage() {
                     <span className="text-sm font-bold text-gray-800">{count}</span>
                     <div className="w-20 bg-gray-200 rounded-full h-2">
                       <div
-                        className="bg-[#FE7C04] h-2 rounded-full transition-all duration-300"
+                        className="bg-brand h-2 rounded-full transition-all duration-300"
                         style={{ width: `${percentage}%` }}
                       ></div>
                     </div>

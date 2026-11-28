@@ -186,10 +186,10 @@ export default function AdminCustomersPage() {
   return (
     <div className="space-y-8">
       {/* Section de bienvenue */}
-      <div className="bg-gradient-to-r from-[#FE7C04] to-[#E56D03] rounded-xl p-8 text-white shadow-lg">
+      <div className="bg-gradient-to-r from-brand to-brand-hover rounded-xl p-8 text-white shadow-lg">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Clients 👥</h1>
+            <h1 className="text-3xl font-bold mb-2">Clients</h1>
             <p className="text-orange-100 text-lg">Gérez votre base de clients et prospects</p>
           </div>
           <div className="hidden md:block">

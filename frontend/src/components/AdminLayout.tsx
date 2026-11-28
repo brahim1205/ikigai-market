@@ -130,8 +130,8 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
                   flex items-center gap-3 px-3 py-2 rounded-lg text-sm
                   transition-colors whitespace-nowrap cursor-pointer
                   ${isActive(item.path)
-                    ? 'bg-[#FE7C04] text-white font-medium'
-                    : 'text-black hover:bg-gray-100 hover:text-[#FE7C04]'
+                    ? 'bg-brand text-white font-medium'
+                    : 'text-black hover:bg-gray-100 hover:text-brand'
                   }
                 `}
               >
@@ -153,8 +153,8 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
                     flex items-center gap-3 px-3 py-2 rounded-lg text-sm
                     transition-colors whitespace-nowrap cursor-pointer
                     ${isActive(item.path)
-                      ? 'bg-[#FE7C04] text-white font-medium'
-                      : 'text-black hover:bg-gray-100 hover:text-[#FE7C04]'
+                      ? 'bg-brand text-white font-medium'
+                      : 'text-black hover:bg-gray-100 hover:text-brand'
                     }
                   `}
                 >
@@ -206,12 +206,12 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
               <NotificationBell />
               <Link
                 to="/admin/settings"
-                className="w-10 h-10 flex items-center justify-center bg-[#FE7C04] hover:bg-[#e55a2b] rounded-lg transition-colors cursor-pointer"
+                className="w-10 h-10 flex items-center justify-center bg-brand hover:bg-[#e55a2b] rounded-lg transition-colors cursor-pointer"
                 aria-label="Paramètres"
               >
                 <i className="ri-settings-line text-xl text-white"></i>
               </Link>
-              <div className="w-10 h-10 bg-[#FE7C04] rounded-full flex items-center justify-center text-white font-bold cursor-pointer">
+              <div className="w-10 h-10 bg-brand rounded-full flex items-center justify-center text-white font-bold cursor-pointer">
                 {user?.email?.[0].toUpperCase() || 'A'}
               </div>
             </div>

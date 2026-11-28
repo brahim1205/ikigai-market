@@ -9,7 +9,7 @@ import { API_CONFIG } from '../../lib/apiConfig';
 import { useCartStore } from '../../store/useCartStore';
 import { useWishlistStore } from '../../store/useWishlistStore';
 import { useAuthStore } from '../../store/useAuthStore';
-import { mockProducts, mockCategories, type Product } from '../../lib/data';
+import { type Product } from '../../lib/types';
 import { Heart, ShoppingCart, Filter, SlidersHorizontal } from 'lucide-react';
 
 const API_BASE = API_CONFIG.BASE_URL;
@@ -79,9 +79,9 @@ export default function Promotions() {
       const response = await apiRequest('/products/public');
       const promotionsData = (response.data || []).filter((p: Product) => p.is_active && p.discount && parseFloat(p.discount.toString()) > 0);
       setProducts(promotionsData);
-    } catch {
-      const promotionsData = mockProducts.filter(p => p.is_active && p.discount && p.discount > 0);
-      setProducts(promotionsData);
+    } catch (err) {
+      console.error('Erreur chargement promotions:', err);
+      setProducts([]);
     } finally {
       setLoading(false);
     }
@@ -149,13 +149,13 @@ export default function Promotions() {
           <span className="text-xs text-gray-500">{(product.category as any)?.name || product.category}</span>
           <h3 className="text-sm font-semibold text-gray-800 line-clamp-2">{product.name}</h3>
           <div className="flex flex-col">
-            <span className="text-lg lg:text-2xl font-bold text-[#FE7C04]">{formatPricePerUnit(product.price, product.unit)}</span>
+            <span className="text-lg lg:text-2xl font-bold text-brand">{formatPricePerUnit(product.price, product.unit)}</span>
             {product.original_price && <span className="text-xs text-gray-400 line-through">{formatPricePerUnit(product.original_price, product.unit)}</span>}
           </div>
         </div>
       </Link>
       <div className="px-2 sm:px-3 lg:px-4 pb-2 sm:pb-3 lg:pb-4">
-        <button onClick={(e) => { e.preventDefault(); handleAddToCart(product); }} disabled={product.stock <= 0} className="w-full bg-[#FE7C04] text-white py-2 rounded-lg hover:bg-[#E56F03] disabled:bg-gray-400 font-medium text-sm flex items-center justify-center gap-2">
+        <button onClick={(e) => { e.preventDefault(); handleAddToCart(product); }} disabled={product.stock <= 0} className="w-full bg-brand text-white py-2 rounded-lg hover:bg-brand-hover disabled:bg-gray-400 font-medium text-sm flex items-center justify-center gap-2">
           <ShoppingCart className="w-4 h-4" />
           {product.stock <= 0 ? 'Rupture' : 'Ajouter'}
         </button>
@@ -181,22 +181,22 @@ export default function Promotions() {
           <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6">
             <div className="mb-8 sm:mb-12 mt-4">
               {searchQuery ? (
-                <><h1 className="text-xl sm:text-3xl lg:text-4xl font-bold text-gray-800 mb-3">🔍 Résultats de recherche</h1><p className="text-gray-600">{isSearching ? 'Recherche en cours...' : `${searchResults.length} résultat(s) pour "${searchQuery}"`}</p></>
+                <><h1 className="text-xl sm:text-3xl lg:text-4xl font-bold text-gray-800 mb-3">Résultats de recherche</h1><p className="text-gray-600">{isSearching ? 'Recherche en cours...' : `${searchResults.length} résultat(s) pour "${searchQuery}"`}</p></>
               ) : (
-                <><h1 className="text-xl sm:text-3xl lg:text-4xl font-bold text-gray-800 mb-3">🏷️ Promotions et offres spéciales</h1><p className="text-gray-600">Découvrez nos meilleures promotions</p></>
+                <><h1 className="text-xl sm:text-3xl lg:text-4xl font-bold text-gray-800 mb-3">Promotions et offres spéciales</h1><p className="text-gray-600">Découvrez nos meilleures promotions</p></>
               )}
             </div>
 
             {searchQuery ? (
               <div>
                 {isSearching ? (
-                  <div className="text-center py-12"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#FE7C04] mx-auto"></div><p className="mt-4 text-gray-600">Recherche en cours...</p></div>
+                  <div className="text-center py-12"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand mx-auto"></div><p className="mt-4 text-gray-600">Recherche en cours...</p></div>
                 ) : searchResults.length === 0 ? (
                   <div className="text-center py-12 bg-white rounded-xl">
                     <i className="ri-search-line text-6xl text-gray-300 mb-4"></i>
                     <h3 className="text-xl font-bold text-gray-800 mb-2">Aucun résultat trouvé</h3>
                     <p className="text-gray-600 mb-4">Aucun produit ne correspond à "{searchQuery}"</p>
-                    <Link to="/promotions" className="inline-block px-6 py-2 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56F03]">Voir toutes les promotions</Link>
+                    <Link to="/promotions" className="inline-block px-6 py-2 bg-brand text-white rounded-lg hover:bg-brand-hover">Voir toutes les promotions</Link>
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">{searchResults.map(renderProductCard)}</div>

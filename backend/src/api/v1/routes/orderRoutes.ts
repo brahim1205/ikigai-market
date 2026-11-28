@@ -62,6 +62,8 @@ router.get('/my-orders', orderController.getMyOrders);
  *         description: Commande non trouvée
  */
 // Route pour récupérer une commande par ID (utilisateur connecté - propre commande)
+// Doit être déclarée avant '/:id', sinon "stats" est interprété comme un identifiant de commande.
+router.get('/stats', authorize('admin'), orderController.getOrderStats);
 router.get('/:id', orderController.getOrderById);
 
 /**

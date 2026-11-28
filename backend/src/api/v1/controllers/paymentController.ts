@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import crypto from 'crypto';
 import { PayTechService } from '../../../core/services/payTechService';
 import { OrderService } from '../services/orderService';
 import { AppError } from '../../../core/errors/AppError';
@@ -46,22 +45,23 @@ export class PaymentController {
         throw new AppError('Méthode de paiement non supportée', ResponseCodes.BAD_REQUEST, 400);
       }
 
-      // Vérifier que PayDunya est configuré
-      if (!this.payTechService.isConfigured()) {
+      // Vérifier que PayTech est configuré
+      // Hors production, le service simule le paiement (développement local)
+      if (config.nodeEnv === 'production' && !this.payTechService.isConfigured()) {
         throw new AppError(
-          "Service de paiement PayDunya non configuré. Contactez l'administrateur.",
+          "Service de paiement non configuré. Contactez l'administrateur.",
           ResponseCodes.PAYMENT_FAILED,
           503
         );
       }
 
-      // Pour les paiements PayDunya (Orange Money, Wave)
+      // Paiements PayTech (Orange Money, Wave)
        
       const paymentData = {
         amount: Number(order.data.total),
         currency: 'XOF', // Franc CFA
         description: `Commande #${order.data.id} - Ikigai Market`,
-        callback_url: `${config.frontendUrl}/api/v1/payments/callback`,
+        callback_url: `${config.apiPublicUrl}/api/v1/payments/callback`,
         return_url: `${config.frontendUrl}/order-confirmation/${order_id}`,
         cancel_url: `${config.frontendUrl}/checkout`,
         channels: payment_method === 'orange_money' ? ['orange-money-senegal'] : ['wave-senegal'],
@@ -92,14 +92,9 @@ export class PaymentController {
           paymentResult.token
         );
 
-        // Générer l'URL de paiement selon la méthode
-         
-        let paymentUrl = paymentResult.payment_url;
-        if (payment_method === 'orange_money') {
-          paymentUrl = this.payTechService.getOrangeMoneyUrl(paymentResult.token);
-        } else if (payment_method === 'wave') {
-          paymentUrl = this.payTechService.getWaveUrl(paymentResult.token);
-        }
+        // URL renvoyée par PayTech (redirect_url) ou par la simulation locale
+        const paymentUrl =
+          paymentResult.payment_url ?? this.payTechService.getOrangeMoneyUrl(paymentResult.token);
 
         res.json(
           successResponse({
@@ -121,159 +116,101 @@ export class PaymentController {
     }
   };
 
-  // POST /api/v1/payments/callback
+  // POST /api/v1/payments/callback  (IPN PayTech, application/x-www-form-urlencoded)
   handleCallback = async (req: Request, res: Response) => {
+    let ipn: ReturnType<PayTechService['processCallback']>;
     try {
-       
-      const callbackData = req.body;
+      ipn = this.payTechService.processCallback(req.body);
+    } catch (error) {
+      console.warn(`🔒 IPN PayTech rejeté depuis ${req.ip}:`, (error as Error).message);
+      res.status(error instanceof AppError ? error.statusCode : 400).json({ success: false });
+      return;
+    }
 
-      console.log('PayDunya Callback:', callbackData);
+    try {
+      console.log(`IPN PayTech: ${ipn.status} token=${ipn.token} order=${ipn.orderId ?? '?'}`);
 
-      // 🔒 SÉCURITÉ: Vérifier la signature HMAC du callback
-      const signature = req.headers['x-paydunya-signature'] as string;
-      if (!this.verifyCallbackSignature(req.body, signature)) {
-        console.error('Signature HMAC invalide du callback PayDunya');
-        // Ne pas révéler que la signature est invalide pour éviter les attaques
-        res.status(200).json({ success: true, message: 'Callback reçu' });
+      if (!ipn.orderId) {
+        console.error('IPN PayTech sans order_id dans custom_field');
+        res.json({ success: true });
         return;
       }
 
-      // Traiter le callback
-       
-      const result = await this.payTechService.processCallback(callbackData, signature);
+      const order = await this.orderService.getOrderById(ipn.orderId);
 
-      if (result.success && callbackData.data?.custom_data?.order_id) {
-         
-        const orderId = callbackData.data.custom_data.order_id;
+      // Le token doit être celui émis pour cette commande à l'initialisation
+      if (order.data.payment_reference && order.data.payment_reference !== ipn.token) {
+        console.error(`IPN PayTech: token ne correspondant pas à la commande ${ipn.orderId}`);
+        res.json({ success: true });
+        return;
+      }
 
-        // Mettre à jour le statut de la commande
-        await this.orderService.updatePaymentStatus(
-          orderId,
-          result.status,
-          result.payment_reference,
-          result.transaction_id
-        );
-
-        // Si paiement réussi, mettre à jour le statut de la commande
-        if (result.status === 'completed') {
-          await this.orderService.updateOrderStatus(orderId, 'processing');
+      // Le montant payé doit correspondre au total de la commande
+      if (ipn.status === 'completed') {
+        const expected = Number(order.data.total);
+        if (ipn.amount === undefined || Math.abs(ipn.amount - expected) > 1) {
+          console.error(
+            `IPN PayTech: montant incohérent pour ${ipn.orderId} (reçu ${ipn.amount}, attendu ${expected})`
+          );
+          res.json({ success: true });
+          return;
         }
       }
 
-      // Répondre à PayDunya
+      // Idempotent : un callback rejoué ne redécrémente pas le stock
+      await this.orderService.updatePaymentStatus(
+        ipn.orderId,
+        ipn.status,
+        ipn.token,
+        ipn.refCommand ?? ipn.token
+      );
+
       res.json({ success: true });
     } catch (error) {
-      console.error('Erreur callback PayDunya:', error);
+      console.error('Erreur callback PayTech:', error);
       res.status(500).json({ success: false, error: 'Erreur interne' });
     }
   };
-
-  /**
-   * Vérifie la signature HMAC du callback PayDunya
-   */
-  private verifyCallbackSignature(body: any, signature?: string): boolean {
-    // Si pas de signature configurée, accepter le callback (mode développement)
-    const webhookSecret = config.paytech.webhookSecret;
-    if (!webhookSecret) {
-      console.log('Mode développement: signature non vérifiée');
-      return config.nodeEnv !== 'production';
-    }
-
-    // Si pas de signature dans la requête, rejeter
-    if (!signature) {
-      console.error('Pas de signature dans le callback');
-      return false;
-    }
-
-    try {
-      // Créer la signature à partir du body
-      const payload = JSON.stringify(body);
-      const expectedSignature = crypto
-        .createHmac('sha256', webhookSecret)
-        .update(payload)
-        .digest('hex');
-
-      // Comparer les signatures de manière constante pour éviter les attaques temporelles
-      return crypto.timingSafeEqual(
-        Buffer.from(signature),
-        Buffer.from(expectedSignature)
-      );
-    } catch (error) {
-      console.error('Erreur lors de la vérification de la signature:', error);
-      return false;
-    }
-  }
 
   // GET /api/v1/payments/status/:orderId
   checkPaymentStatus = async (req: Request, res: Response) => {
     try {
       const { orderId } = req.params;
-       
       const userId = (req as any).user.id;
 
       if (!orderId) {
         throw new AppError('ID de commande requis', ResponseCodes.BAD_REQUEST, 400);
       }
 
-      // Récupérer la commande
-       
       const order = await this.orderService.getOrderById(orderId);
 
-      // Vérifier que la commande appartient à l'utilisateur
       if (order.data.user.id !== userId) {
         throw new AppError('Accès non autorisé à cette commande', ResponseCodes.FORBIDDEN, 403);
       }
 
-      // Si paiement à la livraison, retourner le statut actuel
-      if (order.data.payment_method === 'cash_on_delivery') {
-        return res.json(
-          successResponse({
-            status: order.data.payment_status,
-            payment_method: 'cash_on_delivery',
-          })
-        );
-      }
-
-      // Pour les paiements PayDunya, vérifier le statut
-      if (order.data.payment_reference) {
-         
-        const statusResult = await this.payTechService.checkPaymentStatus(
-          order.data.payment_reference
-        );
-
-        // Mettre à jour le statut si nécessaire
-        if (
-          statusResult.success &&
-          statusResult.response?.invoice?.status !== order.data.payment_status
-        ) {
-           
-          let newStatus = 'failed';
-          if (statusResult.response.invoice.status === 'completed') {
-            newStatus = 'completed';
-          } else if (statusResult.response.invoice.status === 'pending') {
-            newStatus = 'processing';
-          } else if (statusResult.response.invoice.status === 'cancelled') {
-            newStatus = 'cancelled';
-          }
-
-          await this.orderService.updatePaymentStatus(orderId, newStatus);
+      // Le statut fait foi en base : il est mis à jour par l'IPN PayTech authentifié.
+      // On interroge PayTech uniquement à titre informatif, sans écraser le statut.
+      let details: unknown;
+      if (
+        order.data.payment_method !== 'cash_on_delivery' &&
+        order.data.payment_reference &&
+        order.data.payment_status !== 'completed'
+      ) {
+        try {
+          details = (await this.payTechService.checkPaymentStatus(order.data.payment_reference))
+            .response;
+        } catch {
+          details = undefined;
         }
-
-        res.json(
-          successResponse({
-            status: statusResult.response?.invoice?.status || order.data.payment_status,
-            payment_method: order.data.payment_method,
-            details: statusResult.response,
-          })
-        );
-      } else {
-        res.json(
-          successResponse({
-            status: order.data.payment_status,
-            payment_method: order.data.payment_method,
-          })
-        );
       }
+
+      res.json(
+        successResponse({
+          status: order.data.payment_status,
+          payment_method: order.data.payment_method,
+          ...(details !== undefined && { details }),
+        })
+      );
     } catch (error) {
       this.handleError(error, res);
     }

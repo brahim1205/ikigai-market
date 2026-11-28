@@ -184,7 +184,7 @@ async function main() {
     const discount = hasDiscount ? Math.floor(Math.random() * 20) + 10 : null;
     const originalPrice = hasDiscount ? Number(prod.price) : null;
     const price = hasDiscount ? Number(prod.price) * (1 - discount! / 100) : Number(prod.price);
-    const hasVariants = prod.colors || prod.sizes;
+    const hasVariants = Boolean(prod.colors || prod.sizes);
     
     await prisma.product.create({
       data: {
@@ -236,7 +236,7 @@ const adminPhone = '+221787152818';
         role: 'admin',
       },
     });
-    console.log('  ✅ Admin créé: +221771234567 / Admin123!');
+    console.log(`  ✅ Admin créé: ${adminPhone} / Admin123! (à changer hors développement)`);
   } else {
     console.log('  ⏭️ Admin existe déjà');
   }

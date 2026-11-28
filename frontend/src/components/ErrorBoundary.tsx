@@ -81,7 +81,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button
                 onClick={this.resetError}
-                className="px-6 py-3 bg-[#FF6B35] text-white rounded-lg font-medium hover:bg-[#E56F03] transition-colors cursor-pointer"
+                className="px-6 py-3 bg-brand text-white rounded-lg font-medium hover:bg-brand-hover transition-colors cursor-pointer"
               >
                 Réessayer
               </button>

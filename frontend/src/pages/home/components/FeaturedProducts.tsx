@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { type Product } from '../../../lib/data';
+import { type Product } from '../../../lib/types';
 import { useWishlistStore } from '../../../store/useWishlistStore';
 import { useCartStore } from '../../../store/useCartStore';
 import { useAuthStore } from '../../../store/useAuthStore';
@@ -13,11 +13,11 @@ const API_BASE = API_CONFIG.BASE_URL;
 
 const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
   const response = await fetch(`${API_BASE}${endpoint}`, {
+    ...options,
     headers: {
-      'Content-Type': 'application/json',
+      ...(!(options.body instanceof FormData) && { 'Content-Type': 'application/json' }),
       ...options.headers,
     },
-    ...options,
   });
 
   if (!response.ok) {

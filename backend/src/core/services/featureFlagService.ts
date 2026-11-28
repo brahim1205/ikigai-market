@@ -25,7 +25,7 @@ export class FeatureFlagService {
       {
         name: 'new_payment_flow',
         enabled: false,
-        description: 'Nouveau flux de paiement avec PayDunya amélioré',
+        description: 'Nouveau flux de paiement PayTech amélioré',
         rolloutPercentage: 0,
       },
       {

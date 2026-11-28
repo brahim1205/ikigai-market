@@ -128,7 +128,7 @@ export default function LoginPage() {
                   id="identifier"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent transition-all"
+                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent transition-all"
                   placeholder="+221 XX XXX XX XX"
                   disabled={loading}
                 />
@@ -152,7 +152,7 @@ export default function LoginPage() {
                   id="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent transition-all"
+                  className="block w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent transition-all"
                   placeholder="••••••••"
                   disabled={loading}
                 />
@@ -176,11 +176,11 @@ export default function LoginPage() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 text-[#FE7C04] border-gray-300 rounded focus:ring-[#FE7C04] cursor-pointer"
+                  className="w-4 h-4 text-brand border-gray-300 rounded focus:ring-brand cursor-pointer"
                 />
                 <span className="ml-2 text-sm text-gray-600">Se souvenir de moi</span>
               </label>
-              <Link to="/reset-password" className="text-sm text-[#FE7C04] hover:text-[#E56F03] font-medium">
+              <Link to="/reset-password" className="text-sm text-brand hover:text-brand-hover font-medium">
                 Mot de passe oublié ?
               </Link>
             </div>
@@ -189,7 +189,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#FE7C04] text-white py-3 rounded-lg font-semibold hover:bg-[#E56F03] transition-colors shadow-lg hover:shadow-xl whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-brand text-white py-3 rounded-lg font-semibold hover:bg-brand-hover transition-colors shadow-lg hover:shadow-xl whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -216,7 +216,7 @@ export default function LoginPage() {
           {/* Sign Up Link */}
           <p className="mt-6 text-center text-sm text-gray-600">
             Pas encore de compte ?{' '}
-            <Link to="/register" className="text-[#FE7C04] hover:text-[#E56F03] font-semibold">
+            <Link to="/register" className="text-brand hover:text-brand-hover font-semibold">
               Créer un compte
             </Link>
           </p>
@@ -224,7 +224,7 @@ export default function LoginPage() {
 
         {/* Back to Home */}
         <div className="text-center mt-4">
-          <Link to="/" className="text-sm text-gray-600 hover:text-[#FE7C04] flex items-center justify-center gap-2">
+          <Link to="/" className="text-sm text-gray-600 hover:text-brand flex items-center justify-center gap-2">
             <i className="ri-arrow-left-line"></i>
             Retour à l'accueil
           </Link>

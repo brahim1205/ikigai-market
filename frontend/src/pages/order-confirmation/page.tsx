@@ -29,6 +29,16 @@ interface Order {
   }>;
 }
 
+const PAYMENT_STATUS: Record<string, { label: string; className: string }> = {
+  pending: { label: 'En attente', className: 'bg-yellow-100 text-yellow-800' },
+  processing: { label: 'Paiement en cours', className: 'bg-blue-100 text-blue-800' },
+  completed: { label: 'Payé', className: 'bg-green-100 text-green-800' },
+  failed: { label: 'Échoué', className: 'bg-red-100 text-red-800' },
+  cancelled: { label: 'Annulé', className: 'bg-gray-100 text-gray-800' },
+  refunded: { label: 'Remboursé', className: 'bg-purple-100 text-purple-800' },
+};
+const DEFAULT_PAYMENT_STATUS = { className: 'bg-gray-100 text-gray-800' };
+
 export default function OrderConfirmationPage() {
   const { orderId } = useParams<{ orderId: string }>();
   const navigate = useNavigate();
@@ -154,7 +164,7 @@ export default function OrderConfirmationPage() {
               <p className="text-gray-600 mb-6">{error}</p>
               <button
                 onClick={() => navigate('/')}
-                className="px-6 py-3 bg-[#FF6B35] text-white rounded-lg hover:bg-[#E55A24] transition-colors font-medium"
+                className="px-6 py-3 bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors font-medium"
               >
                 Retour à l'accueil
               </button>
@@ -234,13 +244,9 @@ export default function OrderConfirmationPage() {
                 <div className="flex justify-between items-center py-3 border-b border-gray-100">
                   <span className="text-gray-600">Statut du paiement</span>
                   <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                    order?.payment_status === 'completed' ? 'bg-green-100 text-green-800' :
-                    order?.payment_status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                    'bg-gray-100 text-gray-800'
+                    (PAYMENT_STATUS[order?.payment_status ?? ''] ?? DEFAULT_PAYMENT_STATUS).className
                   }`}>
-                    {order?.payment_status === 'completed' ? 'Payé' : 
-                     order?.payment_status === 'pending' ? 'En attente' : 
-                     order?.payment_status}
+                    {(PAYMENT_STATUS[order?.payment_status ?? ''] ?? { label: order?.payment_status }).label}
                   </span>
                 </div>
                 
@@ -289,7 +295,7 @@ export default function OrderConfirmationPage() {
               <div className="border-t border-gray-200 mt-4 pt-4">
                 <div className="flex justify-between items-center">
                   <span className="text-lg font-bold text-gray-800">Total</span>
-                  <span className="text-xl font-bold text-[#FF6B35]">
+                  <span className="text-xl font-bold text-brand">
                     {order?.total.toLocaleString()} CFA
                   </span>
                 </div>
@@ -300,7 +306,7 @@ export default function OrderConfirmationPage() {
             <div className="flex flex-col sm:flex-row gap-4">
               <button
                 onClick={() => navigate('/account')}
-                className="flex-1 px-6 py-3 bg-[#FF6B35] text-white rounded-lg hover:bg-[#E55A24] transition-colors font-medium text-center"
+                className="flex-1 px-6 py-3 bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors font-medium text-center"
               >
                 <i className="ri-shopping-bag-line mr-2"></i>
                 Mes commandes

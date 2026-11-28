@@ -114,7 +114,7 @@ export default function Footer() {
         {/* Copyright */}
         <div className="border-t border-white/20 pt-6 text-center">
           <p className="text-sm text-white/90">
-            © 2025 IKIGAÏ Market. Tous droits réservés.
+            © {new Date().getFullYear()} IKIGAÏ Market. Tous droits réservés.
           </p>
         </div>
       </div>

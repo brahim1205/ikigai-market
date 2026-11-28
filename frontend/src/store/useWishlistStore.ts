@@ -1,3 +1,4 @@
+import { sanitizePersistedItems } from './persistGuards';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useAuthStore } from './useAuthStore';
@@ -171,6 +172,12 @@ export const useWishlistStore = create<WishlistState>()(
     }),
     {
       name: 'wishlist-storage',
+      partialize: (state) => ({ items: state.items }),
+      // Ignore une liste sauvegardée invalide plutôt que de faire planter toute l'application
+      merge: (persisted, current) => ({
+        ...current,
+        items: sanitizePersistedItems<WishlistItem>(persisted),
+      }),
     }
   )
 );

@@ -82,6 +82,9 @@ interface AuthState {
 /**
  * Store Zustand pour la gestion de l'authentification
  */
+/** Refresh en cours, partagé par tous les appelants (voir refreshAccessToken). */
+let inFlightRefresh: Promise<{ error: ApiError | null }> | null = null;
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
@@ -251,19 +254,31 @@ export const useAuthStore = create<AuthState>()(
       /**
         * Refresh le token d'accès
         */
-      refreshAccessToken: async () => {
-        try {
-          const tokens = await getAuthService().refreshToken();
-          set({
-            accessToken: tokens.accessToken,
-            refreshToken: null,
-          });
-          return { error: null };
-        } catch (error: any) {
-          // En cas d'erreur de refresh, déconnecter l'utilisateur
-          get().signOut();
-          return { error: error as ApiError };
+      refreshAccessToken: () => {
+        // Un seul refresh à la fois : le serveur fait tourner le refresh token à chaque
+        // appel, donc deux appels simultanés feraient échouer le second (et déconnecter).
+        if (inFlightRefresh) {
+          return inFlightRefresh;
         }
+
+        inFlightRefresh = (async () => {
+          try {
+            const tokens = await getAuthService().refreshToken();
+            set({
+              accessToken: tokens.accessToken,
+              refreshToken: null,
+            });
+            return { error: null };
+          } catch (error: any) {
+            // En cas d'erreur de refresh, déconnecter l'utilisateur
+            get().signOut();
+            return { error: error as ApiError };
+          } finally {
+            inFlightRefresh = null;
+          }
+        })();
+
+        return inFlightRefresh;
       },
 
       /**

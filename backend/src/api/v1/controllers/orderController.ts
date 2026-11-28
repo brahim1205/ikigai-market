@@ -167,6 +167,7 @@ export class OrderController {
         payment_method: validationResult.data.payment_method,
         delivery_option: validationResult.data.delivery_option,
         delivery_address: validationResult.data.delivery_address || '',
+        delivery_zone: validationResult.data.delivery_zone,
         delivery_notes: validationResult.data.delivery_notes || '',
         promo_code: promoCode,
         cart_items: cartItems,

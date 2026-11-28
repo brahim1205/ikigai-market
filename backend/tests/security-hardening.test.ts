@@ -65,3 +65,15 @@ describe('Security hardening', () => {
     expect(next).not.toHaveBeenCalled();
   });
 });
+
+describe('Refresh de session', () => {
+  it('accepte une requête de refresh sans corps (token lu depuis le cookie httpOnly)', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { validateRequest } = require('../src/core/middlewares/validation');
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { refreshTokenSchema } = require('../src/api/v1/validators/authValidators');
+    const next = jest.fn();
+    validateRequest(refreshTokenSchema)({ body: undefined } as any, {} as any, next);
+    expect(next).toHaveBeenCalledWith();
+  });
+});

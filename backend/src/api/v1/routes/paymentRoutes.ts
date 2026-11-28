@@ -60,7 +60,7 @@ router.use(authenticate);
  *                   properties:
  *                     payment_url:
  *                       type: string
- *                       description: URL de paiement PayDunya
+ *                       description: URL de paiement PayTech
  *                     token:
  *                       type: string
  *                       description: Token de paiement

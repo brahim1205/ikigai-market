@@ -38,13 +38,13 @@ export default function Navbar({ onMenuClick, cartItemsCount }: NavbarProps) {
 
             {/* Navigation Desktop */}
             <div className="hidden lg:flex items-center gap-8">
-              <a href="/" className="text-gray-700 hover:text-[#FF6B35] font-medium transition-colors cursor-pointer whitespace-nowrap">
+              <a href="/" className="text-gray-700 hover:text-brand font-medium transition-colors cursor-pointer whitespace-nowrap">
                 Accueil
               </a>
-              <a href="/promotions" className="text-gray-700 hover:text-[#FF6B35] font-medium transition-colors cursor-pointer whitespace-nowrap">
+              <a href="/promotions" className="text-gray-700 hover:text-brand font-medium transition-colors cursor-pointer whitespace-nowrap">
                 Promotions
               </a>
-              <a href="/contact" className="text-gray-700 hover:text-[#FF6B35] font-medium transition-colors cursor-pointer whitespace-nowrap">
+              <a href="/contact" className="text-gray-700 hover:text-brand font-medium transition-colors cursor-pointer whitespace-nowrap">
                 Contact
               </a>
             </div>
@@ -77,7 +77,7 @@ export default function Navbar({ onMenuClick, cartItemsCount }: NavbarProps) {
               >
                 <ShoppingCart className="text-xl sm:text-2xl text-gray-700" />
                 {cartItemsCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#FF6B35] text-white text-xs font-bold rounded-full flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-brand text-white text-xs font-bold rounded-full flex items-center justify-center">
                     {cartItemsCount > 9 ? '9+' : cartItemsCount}
                   </span>
                 )}

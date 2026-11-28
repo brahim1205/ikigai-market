@@ -1,7 +1,5 @@
 import { Router } from 'express';
 import { authenticate, authorize } from '../../../core/middlewares/auth';
-import { FeatureFlagService } from '../../../core/services/featureFlagService';
-import { CircuitBreakerService } from '../../../core/services/circuitBreakerService';
 import { TracingService } from '../../../core/services/tracingService';
 import { MonitoringService } from '../../../core/services/monitoringService';
 import { adminSettingsController } from '../controllers/adminSettingsController';
@@ -12,241 +10,6 @@ const router = Router();
 // Toutes les routes admin nécessitent authentification + rôle admin
 router.use(authenticate);
 router.use(authorize('admin'));
-
-/**
- * @swagger
- * /api/v1/admin/feature-flags:
- *   get:
- *     summary: Récupérer toutes les feature flags (Admin)
- *     tags: [Administration]
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: Liste des feature flags
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 data:
- *                   type: object
- *                   additionalProperties:
- *                     type: boolean
- *                 timestamp:
- *                   type: string
- *                   format: date-time
- */
-router.get('/feature-flags', (req, res) => {
-  try {
-    const flags = FeatureFlagService.getAllFlags();
-    res.json({
-      success: true,
-      data: flags,
-      timestamp: new Date().toISOString(),
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Erreur lors de la récupération des feature flags',
-      error: error instanceof Error ? error.message : 'Unknown error',
-    });
-  }
-});
-
-/**
- * @swagger
- * /api/v1/admin/feature-flags/{flagName}:
- *   put:
- *     summary: Activer/désactiver une feature flag (Admin)
- *     tags: [Administration]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: flagName
- *         required: true
- *         schema:
- *           type: string
- *         description: Nom de la feature flag
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - enabled
- *             properties:
- *               enabled:
- *                 type: boolean
- *                 description: État de la feature flag
- *     responses:
- *       200:
- *         description: Feature flag modifiée
- *       400:
- *         description: Données invalides
- */
-router.put('/feature-flags/:flagName', async (req, res) => {
-  try {
-    const { flagName } = req.params;
-    const { enabled } = req.body;
-
-    if (typeof enabled !== 'boolean') {
-      return res.status(400).json({
-        success: false,
-        message: 'Le champ "enabled" doit être un booléen',
-      });
-    }
-
-    await FeatureFlagService.setFlag(flagName, enabled);
-
-    res.json({
-      success: true,
-      message: `Feature flag "${flagName}" ${enabled ? 'activée' : 'désactivée'}`,
-      data: { flagName, enabled },
-      timestamp: new Date().toISOString(),
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Erreur lors de la modification de la feature flag',
-      error: error instanceof Error ? error.message : 'Unknown error',
-    });
-  }
-});
-
-/**
- * @swagger
- * /api/v1/admin/circuit-breakers:
- *   get:
- *     summary: État de tous les circuit breakers (Admin)
- *     tags: [Administration]
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: État des circuit breakers
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 data:
- *                   type: object
- *                   additionalProperties:
- *                     type: object
- *                     properties:
- *                       state:
- *                         type: string
- *                         enum: [CLOSED, OPEN, HALF_OPEN]
- *                       failures:
- *                         type: integer
- *                       lastFailureTime:
- *                         type: string
- *                         format: date-time
- *                 timestamp:
- *                   type: string
- *                   format: date-time
- */
-router.get('/circuit-breakers', (req, res) => {
-  try {
-    const status = CircuitBreakerService.getStatus();
-    res.json({
-      success: true,
-      data: status,
-      timestamp: new Date().toISOString(),
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Erreur lors de la récupération du statut des circuit breakers',
-      error: error instanceof Error ? error.message : 'Unknown error',
-    });
-  }
-});
-
-/**
- * @swagger
- * /api/v1/admin/circuit-breakers/{serviceName}/close:
- *   post:
- *     summary: Forcer la fermeture d'un circuit breaker (Admin)
- *     tags: [Administration]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: serviceName
- *         required: true
- *         schema:
- *           type: string
- *         description: Nom du service
- *     responses:
- *       200:
- *         description: Circuit breaker fermé
- */
-router.post('/circuit-breakers/:serviceName/close', (req, res) => {
-  try {
-    const { serviceName } = req.params;
-    CircuitBreakerService.close(serviceName);
-
-    res.json({
-      success: true,
-      message: `Circuit breaker "${serviceName}" fermé manuellement`,
-      timestamp: new Date().toISOString(),
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Erreur lors de la fermeture du circuit breaker',
-      error: error instanceof Error ? error.message : 'Unknown error',
-    });
-  }
-});
-
-/**
- * @swagger
- * /api/v1/admin/circuit-breakers/{serviceName}/open:
- *   post:
- *     summary: Forcer l'ouverture d'un circuit breaker (Admin)
- *     tags: [Administration]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: serviceName
- *         required: true
- *         schema:
- *           type: string
- *         description: Nom du service
- *     responses:
- *       200:
- *         description: Circuit breaker ouvert
- */
-router.post('/circuit-breakers/:serviceName/open', (req, res) => {
-  try {
-    const { serviceName } = req.params;
-    CircuitBreakerService.open(serviceName);
-
-    res.json({
-      success: true,
-      message: `Circuit breaker "${serviceName}" ouvert manuellement`,
-      timestamp: new Date().toISOString(),
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Erreur lors de l'ouverture du circuit breaker",
-      error: error instanceof Error ? error.message : 'Unknown error',
-    });
-  }
-});
 
 /**
  * @swagger
@@ -435,10 +198,6 @@ router.get('/metrics/business', (req, res) => {
  *                       type: string
  *                     nodeVersion:
  *                       type: string
- *                     featureFlags:
- *                       type: object
- *                     circuitBreakers:
- *                       type: object
  *                     activeTraces:
  *                       type: integer
  *                 timestamp:
@@ -455,8 +214,6 @@ router.get('/system/status', (req, res) => {
       cpu: process.cpuUsage(),
       platform: process.platform,
       nodeVersion: process.version,
-      featureFlags: FeatureFlagService.getAllFlags(),
-      circuitBreakers: CircuitBreakerService.getStatus(),
       activeTraces: TracingService.getActiveTraces().length,
     };
 

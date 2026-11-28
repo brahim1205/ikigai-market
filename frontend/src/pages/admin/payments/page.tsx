@@ -3,9 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore as useAuth } from 'store/useAuthStore';
 import { usePopup } from '@/hooks/usePopup';
 import { AdminTable } from 'components/admin';
-import { API_CONFIG } from '../../../lib/apiConfig';
+import { apiRequest, isAuthError } from '../../../lib/apiClient';
 
-const API_BASE = API_CONFIG.BASE_URL;
 
 interface Payment {
   id: string;
@@ -79,20 +78,7 @@ export default function AdminPaymentsPage() {
 
   const loadPayments = async () => {
     try {
-      const token = useAuth.getState().accessToken;
-      if (!token) return;
-
-      const response = await fetch(`${API_BASE}/orders?page=1&limit=100`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-      if (!response.ok) {
-        throw new Error('Erreur lors du chargement des paiements');
-      }
-
-      const payload = await response.json();
+      const payload = await apiRequest<{ data: unknown }>('/orders?page=1&limit=100');
       const orders = Array.isArray(payload.data) ? payload.data : [];
       
       // Afficher toutes les commandes (y compris retraits en magasin)
@@ -145,37 +131,18 @@ export default function AdminPaymentsPage() {
   // Fonction pour valider un paiement en attente
   const validatePayment = async (orderId: string) => {
     try {
-      // Essayer d'abord avec le token du store, puis localStorage
-      let token = useAuth.getState().accessToken;
-      if (!token) {
-        token = localStorage.getItem('token');
-      }
-      
-      if (!token) {
-        showError('Erreur', 'Vous devez être connecté');
-        return;
-      }
-
-      const response = await fetch(`${API_BASE}/orders/${orderId}/payment-status`, {
+      await apiRequest(`/orders/${orderId}/payment-status`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ payment_status: 'completed' })
+        body: JSON.stringify({ payment_status: 'completed' }),
       });
-      
-      if (response.ok) {
-        // Recharger les paiements
-        loadPayments();
-      } else if (response.status === 401) {
+      loadPayments();
+    } catch (err) {
+      console.error('Erreur validation paiement:', err);
+      if (isAuthError(err)) {
         showError('Erreur', 'Session expirée. Veuillez vous reconnecter.');
       } else {
         showError('Erreur', 'Impossible de valider le paiement');
       }
-    } catch (err) {
-      console.error('Erreur validation paiement:', err);
-      showError('Erreur', 'Impossible de valider le paiement');
     }
   };
 
@@ -184,7 +151,7 @@ export default function AdminPaymentsPage() {
     return (
       <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
         <div className="text-center">
-          <i className="ri-loader-4-line text-4xl text-[#FE7C04] animate-spin"></i>
+          <i className="ri-loader-4-line text-4xl text-brand animate-spin"></i>
           <p className="mt-4 text-gray-600 text-sm">Chargement...</p>
         </div>
       </div>
@@ -198,10 +165,10 @@ export default function AdminPaymentsPage() {
   return (
     <div className="space-y-8">
       {/* Section de bienvenue */}
-      <div className="bg-gradient-to-r from-[#FE7C04] to-[#E56D03] rounded-xl p-8 text-white shadow-lg">
+      <div className="bg-gradient-to-r from-brand to-brand-hover rounded-xl p-8 text-white shadow-lg">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Paiements 💳</h1>
+            <h1 className="text-3xl font-bold mb-2">Paiements</h1>
             <p className="text-orange-100 text-lg">Gérez les transactions et méthodes de paiement</p>
           </div>
           <div className="hidden md:block">
@@ -279,14 +246,14 @@ export default function AdminPaymentsPage() {
               placeholder="Rechercher par ID, client ou transaction..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand focus:border-transparent"
             />
           </div>
 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent cursor-pointer">
+            className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand focus:border-transparent cursor-pointer">
             {statusOptions.map(status => (
               <option key={status} value={status}>{status}</option>
             ))}
@@ -367,7 +334,7 @@ export default function AdminPaymentsPage() {
         <p className="text-sm text-gray-600 mb-6">Configurez les méthodes de paiement acceptées sur votre boutique</p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-[#FE7C04] transition-colors">
+          <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-brand transition-colors">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
                 <i className="ri-bank-card-line text-2xl text-purple-600"></i>
@@ -382,7 +349,7 @@ export default function AdminPaymentsPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-[#FE7C04] transition-colors">
+          <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-brand transition-colors">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
                 <i className="ri-paypal-line text-2xl text-blue-600"></i>
@@ -397,7 +364,7 @@ export default function AdminPaymentsPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-[#FE7C04] transition-colors">
+          <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-brand transition-colors">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
                 <i className="ri-money-euro-circle-line text-2xl text-green-600"></i>
@@ -412,10 +379,10 @@ export default function AdminPaymentsPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-[#FE7C04] transition-colors">
+          <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-brand transition-colors">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-                <i className="ri-bank-line text-2xl text-[#FE7C04]"></i>
+                <i className="ri-bank-line text-2xl text-brand"></i>
               </div>
               <div>
                 <h4 className="font-semibold text-gray-800">Virement bancaire</h4>
@@ -430,9 +397,9 @@ export default function AdminPaymentsPage() {
 
         <div className="mt-6 pt-6 border-t border-gray-200 flex justify-between items-center">
           <div className="text-sm text-gray-600">
-            💡 Configurez vos méthodes de paiement dans les paramètres
+            Configurez vos méthodes de paiement dans les paramètres
           </div>
-          <button className="px-6 py-3 bg-[#FE7C04] text-white rounded-lg font-semibold hover:bg-[#E56F03] transition-colors cursor-pointer whitespace-nowrap">
+          <button className="px-6 py-3 bg-brand text-white rounded-lg font-semibold hover:bg-brand-hover transition-colors cursor-pointer whitespace-nowrap">
             Configurer
           </button>
         </div>

@@ -26,8 +26,10 @@ export const loginSchema = z
     message: "Le numéro de téléphone ou l'email est requis",
   });
 
+// Le refresh token est normalement lu depuis le cookie httpOnly (inaccessible au JS) :
+// le corps est donc optionnel. Le contrôleur rejette la requête si aucun des deux n'est fourni.
 export const refreshTokenSchema = z.object({
-  refreshToken: z.string().min(1, 'Le token de rafraîchissement est requis'),
+  refreshToken: z.string().min(1).optional(),
 });
 
 // Schema for requesting password reset (by phone)

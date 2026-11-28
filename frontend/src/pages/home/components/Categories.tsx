@@ -194,35 +194,11 @@ export default function Categories() {
     );
   }
 
+  // Pas de catégorie publiée : la section est masquée plutôt que d'afficher un encadré vide.
   if (categories.length === 0) {
-    return (
-      <section className="mb-8 sm:mb-12">
-        <div className="flex items-center justify-between mb-6 sm:mb-8">
-          <div>
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-800 mb-1 sm:mb-2">Nos Catégories</h2>
-            <p className="text-xs sm:text-sm text-gray-600">Découvrez notre sélection de produits frais et bio</p>
-          </div>
-        </div>
-        <div className="text-center py-16 bg-blue-50 rounded-xl border-2 border-dashed border-blue-200">
-          <div className="max-w-md mx-auto">
-            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <ShoppingBasket className="text-3xl text-blue-600" />
-            </div>
-            <h3 className="text-lg sm:text-xl font-semibold text-gray-800 mb-3">
-              Catégories en préparation
-            </h3>
-            <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
-              Nos catégories de produits arrivent bientôt ! Découvrez notre large sélection de produits frais et bio.
-            </p>
-            <div className="mt-6 flex items-center justify-center gap-2 text-blue-600">
-              <ShoppingBasket className="text-xl" />
-              <span className="font-medium">Découvrez nos produits</span>
-            </div>
-          </div>
-        </div>
-      </section>
-    );
+    return null;
   }
+
 
   return (
     <section className="mb-8 sm:mb-12">
@@ -240,7 +216,7 @@ export default function Categories() {
             className={`group cursor-pointer block ${index >= 4 && !showAllCategories ? 'hidden sm:block' : ''} ${index >= 7 && !showAllCategories ? 'lg:hidden' : ''}`}
             title={category.name}
           >
-            <div className="rounded-2xl sm:rounded-3xl hover:shadow-lg transition-all duration-300 transform hover:scale-110 aspect-square flex flex-col items-center justify-center p-2 sm:p-3 bg-white border border-gray-100 hover:border-[#FF6B35]">
+            <div className="rounded-2xl sm:rounded-3xl hover:shadow-lg transition-all duration-300 transform hover:scale-110 aspect-square flex flex-col items-center justify-center p-2 sm:p-3 bg-white border border-gray-100 hover:border-brand">
               {/* Image ou icône */}
               {category.image ? (
                 <img
@@ -257,7 +233,7 @@ export default function Categories() {
               )}
 
               {/* Nom de la catégorie */}
-              <span className="text-[10px] sm:text-sm font-medium text-gray-700 group-hover:text-[#FF6B35] transition-colors text-center leading-tight line-clamp-2">
+              <span className="text-[10px] sm:text-sm font-medium text-gray-700 group-hover:text-brand transition-colors text-center leading-tight line-clamp-2">
                 {category.name}
               </span>
             </div>
@@ -269,11 +245,11 @@ export default function Categories() {
             onClick={() => setShowAllCategories(true)}
             className="group cursor-pointer hidden sm:block"
           >
-            <div className="rounded-2xl sm:rounded-3xl hover:shadow-lg transition-all duration-300 transform hover:scale-110 aspect-square flex flex-col items-center justify-center p-3 bg-white border border-gray-100 hover:border-[#FF6B35]">
+            <div className="rounded-2xl sm:rounded-3xl hover:shadow-lg transition-all duration-300 transform hover:scale-110 aspect-square flex flex-col items-center justify-center p-3 bg-white border border-gray-100 hover:border-brand">
               <div className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 bg-orange-500 rounded-lg flex items-center justify-center mb-2">
                 <span className="text-lg sm:text-xl lg:text-2xl text-white font-bold">+</span>
               </div>
-              <span className="text-xs sm:text-sm font-medium text-gray-700 group-hover:text-[#FF6B35] transition-colors text-center leading-tight">
+              <span className="text-xs sm:text-sm font-medium text-gray-700 group-hover:text-brand transition-colors text-center leading-tight">
                 Voir plus
               </span>
             </div>

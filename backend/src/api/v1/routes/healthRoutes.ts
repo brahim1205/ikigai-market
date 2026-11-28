@@ -1,8 +1,8 @@
 import { Router } from 'express';
+import { authenticate, authorize } from '../../../core/middlewares/auth';
 import { prisma } from '../../../core/prisma/client';
 import redisService from '../../../core/services/redisService';
 import { config } from '../../../core/config';
-import { RollbackService } from '../../../core/services/rollbackService';
 import os from 'os';
 import fs from 'fs';
 import path from 'path';
@@ -95,7 +95,7 @@ router.get('/health', async (req, res) => {
  *                   items:
  *                     type: string
  */
-router.get('/health/detailed', async (req, res) => {
+router.get('/health/detailed', authenticate, authorize('admin'), async (req, res) => {
   const startTime = Date.now();
   const checks = {
     database: false,
@@ -115,11 +115,9 @@ router.get('/health/detailed', async (req, res) => {
     await prisma.$queryRaw`SELECT 1`;
     const dbTime = Date.now() - dbStart;
     checks.database = true;
-    RollbackService.recordHealthCheck('database', 'healthy', dbTime);
   } catch (error) {
     overallStatus = 'error';
     errors.push('Database connection failed');
-    RollbackService.recordHealthCheck('database', 'unhealthy', 0);
   }
 
   // Vérification Redis
@@ -128,11 +126,9 @@ router.get('/health/detailed', async (req, res) => {
     await redisService.get('health_check');
     const redisTime = Date.now() - redisStart;
     checks.redis = true;
-    RollbackService.recordHealthCheck('redis', 'healthy', redisTime);
   } catch (error) {
     overallStatus = 'error';
     errors.push('Redis connection failed');
-    RollbackService.recordHealthCheck('redis', 'unhealthy', 0);
   }
 
   // Vérification système de fichiers
@@ -142,11 +138,9 @@ router.get('/health/detailed', async (req, res) => {
     await fs.promises.access(logsDir, fs.constants.W_OK);
     const fsTime = Date.now() - fsStart;
     checks.filesystem = true;
-    RollbackService.recordHealthCheck('filesystem', 'healthy', fsTime);
   } catch (error) {
     overallStatus = 'warning';
     errors.push('Filesystem write access failed');
-    RollbackService.recordHealthCheck('filesystem', 'warning', 0);
   }
 
   // Vérification mémoire
@@ -159,17 +153,9 @@ router.get('/health/detailed', async (req, res) => {
   if (!checks.memory) {
     overallStatus = 'warning';
     errors.push('High memory usage detected');
-    RollbackService.recordHealthCheck('memory', 'warning', 0);
-  } else {
-    RollbackService.recordHealthCheck('memory', 'healthy', 0);
   }
 
   const responseTime = Date.now() - startTime;
-  RollbackService.recordHealthCheck(
-    'health_check_endpoint',
-    overallStatus === 'ok' ? 'healthy' : 'unhealthy',
-    responseTime
-  );
 
   // Métriques système
   const systemInfo = {

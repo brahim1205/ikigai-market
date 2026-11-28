@@ -17,13 +17,10 @@ export class NotificationController {
         return;
       }
 
-      // CORS headers for SSE - Utiliser l'origine dynamique
-      const origin = req.headers.origin || '*';
+      // En-têtes CORS gérés par le middleware cors global (origines autorisées uniquement)
       res.setHeader('Content-Type', 'text/event-stream');
       res.setHeader('Cache-Control', 'no-cache');
       res.setHeader('Connection', 'keep-alive');
-      res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Access-Control-Allow-Credentials', 'true');
 
       // Générer un ID unique pour ce client
       const clientId = `admin_${req.user.id}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;

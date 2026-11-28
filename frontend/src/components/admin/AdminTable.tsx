@@ -103,7 +103,7 @@ export function AdminTable<T extends Record<string, any>>({
                   type="checkbox"
                   checked={selectedItems.length === data.length && data.length > 0}
                   onChange={handleSelectAll}
-                  className="w-4 h-4 text-[#FE7C04] border-gray-300 rounded focus:ring-[#FE7C04] cursor-pointer"
+                  className="w-4 h-4 text-brand border-gray-300 rounded focus:ring-brand cursor-pointer"
                 />
               </th>
             )}
@@ -127,7 +127,7 @@ export function AdminTable<T extends Record<string, any>>({
                     type="checkbox"
                     checked={selectedItems.some(selected => getItemId(selected) === getItemId(item))}
                     onChange={() => handleSelectItem(item)}
-                    className="w-4 h-4 text-[#FE7C04] border-gray-300 rounded focus:ring-[#FE7C04] cursor-pointer"
+                    className="w-4 h-4 text-brand border-gray-300 rounded focus:ring-brand cursor-pointer"
                   />
                 </td>
               )}

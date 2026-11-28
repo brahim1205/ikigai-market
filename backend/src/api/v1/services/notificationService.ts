@@ -154,8 +154,9 @@ export class NotificationService {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       Connection: 'keep-alive',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Headers': 'Cache-Control',
+      // Pas d'en-têtes CORS ici : le middleware cors global pose l'origine autorisée
+      // et Allow-Credentials. Un '*' ferait rejeter le flux par le navigateur (cookies).
+      'X-Accel-Buffering': 'no',
     });
 
     // Envoyer un message de connexion

@@ -132,7 +132,7 @@ export default function Cart() {
               <p className="text-sm sm:text-base text-gray-600 mb-4 sm:mb-6">Découvrez nos produits et commencez vos achats</p>
               <button
                 onClick={() => navigate('/')}
-                className="px-5 sm:px-6 py-2.5 sm:py-3 bg-[#FF6B35] text-white rounded-lg hover:bg-[#E55A24] transition-colors font-medium cursor-pointer whitespace-nowrap text-sm sm:text-base"
+                className="px-5 sm:px-6 py-2.5 sm:py-3 bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors font-medium cursor-pointer whitespace-nowrap text-sm sm:text-base"
               >
                 Continuer mes achats
               </button>
@@ -188,7 +188,7 @@ export default function Cart() {
                               </div>
 
                               <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto justify-between sm:justify-end">
-                                <span className="text-lg sm:text-xl font-bold text-[#FF6B35]">
+                                <span className="text-lg sm:text-xl font-bold text-brand">
                                   {(Number(item.product_price) * item.quantity).toFixed(0)} FCFA
                                 </span>
                                 <button
@@ -228,7 +228,7 @@ export default function Cart() {
 
                 <button
                   onClick={() => navigate('/')}
-                  className="mt-3 sm:mt-4 text-[#FF6B35] hover:text-[#E55A24] font-medium flex items-center gap-2 cursor-pointer whitespace-nowrap text-sm sm:text-base"
+                  className="mt-3 sm:mt-4 text-brand hover:text-brand-hover font-medium flex items-center gap-2 cursor-pointer whitespace-nowrap text-sm sm:text-base"
                 >
                   <i className="ri-arrow-left-line"></i>
                   Continuer mes achats
@@ -246,13 +246,13 @@ export default function Cart() {
                         value={promoCode}
                         onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                         placeholder="Entrez votre code"
-                        className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
+                        className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
                         onKeyPress={(e) => e.key === 'Enter' && handleApplyPromo()}
                       />
                       <button
                         onClick={handleApplyPromo}
                         disabled={promoLoading || !promoCode.trim()}
-                        className="px-4 py-2 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56F03] disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium text-sm"
+                        className="px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-hover disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium text-sm"
                       >
                         {promoLoading ? '...' : 'Appliquer'}
                       </button>
@@ -304,20 +304,20 @@ export default function Cart() {
                   <div className="border-t border-gray-200 pt-3 sm:pt-4 mb-4 sm:mb-6">
                     <div className="flex items-center justify-between">
                       <span className="text-base sm:text-lg font-bold text-gray-800">Total</span>
-                      <span className="text-xl sm:text-2xl font-bold text-[#FF6B35]">{total.toFixed(0)} FCFA</span>
+                      <span className="text-xl sm:text-2xl font-bold text-brand">{total.toFixed(0)} FCFA</span>
                     </div>
                   </div>
 
                   <button
                     onClick={handleCheckout}
-                    className="w-full bg-[#FF6B35] text-white py-2.5 sm:py-3 rounded-lg hover:bg-[#E55A24] transition-colors font-medium cursor-pointer whitespace-nowrap mb-2 sm:mb-3 text-sm sm:text-base"
+                    className="w-full bg-brand text-white py-2.5 sm:py-3 rounded-lg hover:bg-brand-hover transition-colors font-medium cursor-pointer whitespace-nowrap mb-2 sm:mb-3 text-sm sm:text-base"
                   >
                     <i className="ri-secure-payment-line mr-1 sm:mr-2"></i>
                     Passer la commande
                   </button>
 
                   <div className="flex items-center justify-center gap-2 text-xs sm:text-sm text-gray-500">
-                    <i className="ri-shield-check-line text-[#FF6B35]"></i>
+                    <i className="ri-shield-check-line text-brand"></i>
                     <span>Paiement 100% sécurisé</span>
                   </div>
                 </div>

@@ -4,6 +4,7 @@ import { apiRequest } from 'lib/apiClient';
 import SEOHead from 'components/SEOHead';
 import CommonNavbar from 'components/CommonNavbar';
 import { ConfirmDialog, SuccessDialog, ErrorDialog } from 'components/ui/Modal';
+import PromoCodeFormModal, { type PromoCodeFormData } from './components/PromoCodeFormModal';
 
 interface PromoCode {
   id: number;
@@ -39,9 +40,9 @@ export default function AdminPromoCodesPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<PromoCodeFormData>({
     code: '',
-    discount_type: 'percentage' as 'percentage' | 'fixed',
+    discount_type: 'percentage',
     discount_value: '',
     minimum_amount: '',
     maximum_discount: '',
@@ -285,7 +286,7 @@ export default function AdminPromoCodesPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#FE7C04]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div>
       </div>
     );
   }
@@ -311,7 +312,7 @@ export default function AdminPromoCodesPage() {
                 </div>
                 <button
                   onClick={openCreateModal}
-                  className="bg-[#FE7C04] text-white px-6 py-3 rounded-lg hover:bg-[#E56D03] transition-colors font-semibold flex items-center gap-2 cursor-pointer"
+                  className="bg-brand text-white px-6 py-3 rounded-lg hover:bg-brand-hover transition-colors font-semibold flex items-center gap-2 cursor-pointer"
                 >
                   <i className="ri-add-line"></i>
                   Nouveau code promo
@@ -381,14 +382,14 @@ export default function AdminPromoCodesPage() {
                     placeholder="Rechercher un code promo..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                   />
                 </div>
                 <div className="sm:w-48">
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                   >
                     <option value="all">Tous les statuts</option>
                     <option value="active">Actifs</option>
@@ -429,8 +430,8 @@ export default function AdminPromoCodesPage() {
                       <tr key={promo.id} className="hover:bg-gray-50">
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center">
-                            <div className="w-10 h-10 bg-[#FEF1E1] rounded-full flex items-center justify-center mr-3">
-                              <i className="ri-coupon-line text-[#FE7C04]"></i>
+                            <div className="w-10 h-10 bg-brand-soft rounded-full flex items-center justify-center mr-3">
+                              <i className="ri-coupon-line text-brand"></i>
                             </div>
                             <div>
                               <div className="text-sm font-medium text-gray-900">{promo.code}</div>
@@ -525,205 +526,18 @@ export default function AdminPromoCodesPage() {
           </div>
         </main>
 
-        {/* Create/Edit Modal */}
         {(showCreateModal || showEditModal) && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-2xl font-bold text-gray-800">
-                    {editingCode ? 'Modifier le code promo' : 'Créer un code promo'}
-                  </h2>
-                  <button
-                    onClick={() => {
-                      setShowCreateModal(false);
-                      setShowEditModal(false);
-                    }}
-                    className="text-gray-400 hover:text-gray-600 cursor-pointer"
-                  >
-                    <i className="ri-close-line text-2xl"></i>
-                  </button>
-                </div>
-
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Code promo <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.code}
-                        onChange={(e) => setFormData(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent uppercase font-mono"
-                        placeholder="ETE2024"
-                      />
-                      {formErrors.code && (
-                        <p className="text-red-500 text-xs mt-1">{formErrors.code}</p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Type de remise <span className="text-red-500">*</span>
-                      </label>
-                      <select
-                        value={formData.discount_type}
-                        onChange={(e) => setFormData(prev => ({ ...prev, discount_type: e.target.value as 'percentage' | 'fixed' }))}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
-                      >
-                        <option value="percentage">Pourcentage (%)</option>
-                        <option value="fixed">Montant fixe (FCFA)</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Valeur de remise <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="number"
-                        value={formData.discount_value}
-                        onChange={(e) => setFormData(prev => ({ ...prev, discount_value: e.target.value }))}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
-                        placeholder={formData.discount_type === 'percentage' ? '15' : '5000'}
-                        min="0"
-                        step={formData.discount_type === 'percentage' ? '0.01' : '1'}
-                      />
-                      {formErrors.discount_value && (
-                        <p className="text-red-500 text-xs mt-1">{formErrors.discount_value}</p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Montant minimum d'achat
-                      </label>
-                      <input
-                        type="number"
-                        value={formData.minimum_amount}
-                        onChange={(e) => setFormData(prev => ({ ...prev, minimum_amount: e.target.value }))}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
-                        placeholder="10000"
-                        min="0"
-                      />
-                      {formErrors.minimum_amount && (
-                        <p className="text-red-500 text-xs mt-1">{formErrors.minimum_amount}</p>
-                      )}
-                    </div>
-                  </div>
-
-                  {formData.discount_type === 'percentage' && (
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Remise maximum (FCFA)
-                      </label>
-                      <input
-                        type="number"
-                        value={formData.maximum_discount}
-                        onChange={(e) => setFormData(prev => ({ ...prev, maximum_discount: e.target.value }))}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
-                        placeholder="10000"
-                        min="0"
-                      />
-                      {formErrors.maximum_discount && (
-                        <p className="text-red-500 text-xs mt-1">{formErrors.maximum_discount}</p>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Limite d'utilisation
-                      </label>
-                      <input
-                        type="number"
-                        value={formData.usage_limit}
-                        onChange={(e) => setFormData(prev => ({ ...prev, usage_limit: e.target.value }))}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
-                        placeholder="100"
-                        min="1"
-                      />
-                      {formErrors.usage_limit && (
-                        <p className="text-red-500 text-xs mt-1">{formErrors.usage_limit}</p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Statut
-                      </label>
-                      <div className="flex items-center gap-3 mt-3">
-                        <label className="flex items-center gap-2 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={formData.is_active}
-                            onChange={(e) => setFormData(prev => ({ ...prev, is_active: e.target.checked }))}
-                            className="w-4 h-4 text-[#FE7C04] border-gray-300 rounded focus:ring-[#FE7C04]"
-                          />
-                          <span className="text-sm text-gray-700">Actif</span>
-                        </label>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Date de début <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="datetime-local"
-                        value={formData.valid_from}
-                        onChange={(e) => setFormData(prev => ({ ...prev, valid_from: e.target.value }))}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
-                      />
-                      {formErrors.valid_from && (
-                        <p className="text-red-500 text-xs mt-1">{formErrors.valid_from}</p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Date de fin <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="datetime-local"
-                        value={formData.valid_until}
-                        onChange={(e) => setFormData(prev => ({ ...prev, valid_until: e.target.value }))}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent"
-                      />
-                      {formErrors.valid_until && (
-                        <p className="text-red-500 text-xs mt-1">{formErrors.valid_until}</p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex justify-end gap-4 pt-6 border-t border-gray-200">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowCreateModal(false);
-                        setShowEditModal(false);
-                      }}
-                      className="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
-                    >
-                      Annuler
-                    </button>
-                    <button
-                      type="submit"
-                      className="px-6 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-semibold cursor-pointer"
-                    >
-                      {editingCode ? 'Modifier' : 'Créer'}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          </div>
+          <PromoCodeFormModal
+            isEditing={!!editingCode}
+            formData={formData}
+            setFormData={setFormData}
+            formErrors={formErrors}
+            onSubmit={handleSubmit}
+            onClose={() => {
+              setShowCreateModal(false);
+              setShowEditModal(false);
+            }}
+          />
         )}
 
         {/* Popups pour les alertes et confirmations */}

@@ -1,5 +1,14 @@
 # 🚀 Fonctionnalités Enterprise - IKIGA Market Backend
 
+> **Mise à jour 2026-11-27 — fonctionnalités retirées.** Le circuit breaker, le rollback
+> automatique, les feature flags, le service de récupération d'erreurs, la 2FA (routes jamais
+> montées) et OpenTelemetry ont été supprimés : ils n'étaient pas utilisés par le code métier,
+> et le rollback automatique pouvait exécuter `git reset --hard` / `pkill` en production depuis
+> l'API, déclenché par la route publique `/health/detailed`. Les sections correspondantes
+> ci-dessous sont obsolètes. Le rollback doit se faire via le pipeline de déploiement.
+> `/api/v1/health/detailed` est désormais réservé aux admins.
+
+
 ## Vue d'ensemble
 
 Le backend IKIGA Market a été transformé en **plateforme enterprise-grade** avec des fonctionnalités avancées de sécurité, observabilité et résilience. Ce document détaille toutes les améliorations implémentées.

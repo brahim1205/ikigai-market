@@ -32,24 +32,11 @@ function getTimeRemaining(targetDate: Date | null, now: number) {
   };
 }
 
-const fallbackPromo: PromoCampaign = {
-  id: 'fallback-home-promo',
-  name: 'Offre spéciale de la semaine',
-  title: 'Promo flash sur les fruits de mer',
-  description: 'Profitez d’une remise limitée sur une sélection fraîche du jour avant la fin du chrono.',
-  discount: '-25%',
-  oldPrice: '12 000 CFA',
-  newPrice: '9 000 CFA',
-  code: 'IKIGAI25',
-  ctaLabel: 'Voir l’offre',
-  linkUrl: '/promotions',
-  endsAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000 + 8 * 60 * 60 * 1000).toISOString(),
-  status: 'fallback',
-};
 
 export default function PromoCountdownSection() {
   const [now, setNow] = useState(Date.now());
-  const [promo, setPromo] = useState<PromoCampaign>(fallbackPromo);
+  // Aucune promo inventée : la section n'apparaît que si une campagne réelle est active.
+  const [promo, setPromo] = useState<PromoCampaign | null>(null);
 
   useEffect(() => {
     const loadPromo = async () => {
@@ -60,13 +47,10 @@ export default function PromoCountdownSection() {
         );
 
         if (response?.data?.campaign) {
-          setPromo({
-            ...fallbackPromo,
-            ...response.data.campaign,
-          });
+          setPromo(response.data.campaign);
         }
       } catch {
-        setPromo(fallbackPromo);
+        setPromo(null);
       }
     };
 
@@ -81,8 +65,13 @@ export default function PromoCountdownSection() {
     return () => clearInterval(interval);
   }, []);
 
-  const endsAt = useMemo(() => (promo.endsAt ? new Date(promo.endsAt) : null), [promo.endsAt]);
+  const endsAt = useMemo(() => (promo?.endsAt ? new Date(promo.endsAt) : null), [promo?.endsAt]);
   const time = getTimeRemaining(endsAt, now);
+
+  // Pas de campagne, ou campagne expirée : on n'affiche rien.
+  if (!promo || (endsAt && endsAt.getTime() <= now)) {
+    return null;
+  }
 
   return (
     <section className="mb-8 sm:mb-12">
@@ -91,7 +80,7 @@ export default function PromoCountdownSection() {
 
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
-            <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#FE7C04] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white">
+            <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-brand px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white">
               <i className="ri-fire-line"></i>
               Promotion limitée
             </span>
@@ -104,7 +93,7 @@ export default function PromoCountdownSection() {
               <div className="rounded-2xl bg-white px-4 py-2 shadow-sm ring-1 ring-orange-100">
                 <p className="text-[11px] uppercase tracking-[0.16em] text-gray-400">Prix promo</p>
                 <div className="flex items-end gap-2">
-                  <span className="text-xl font-bold text-[#FE7C04]">{promo.newPrice}</span>
+                  <span className="text-xl font-bold text-brand">{promo.newPrice}</span>
                   {promo.oldPrice ? (
                     <span className="text-sm text-gray-400 line-through">{promo.oldPrice}</span>
                   ) : null}
@@ -117,7 +106,7 @@ export default function PromoCountdownSection() {
                 </div>
               ) : null}
               {promo.discount ? (
-                <div className="rounded-2xl bg-[#FEF1E1] px-4 py-2 text-lg font-bold text-[#FE7C04]">
+                <div className="rounded-2xl bg-brand-soft px-4 py-2 text-lg font-bold text-brand">
                   {promo.discount}
                 </div>
               ) : null}
@@ -158,7 +147,7 @@ export default function PromoCountdownSection() {
               ) : null}
               <a
                 href={promo.linkUrl || '/promotions'}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#FE7C04] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#E56D03]"
+                className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-hover"
               >
                 {promo.ctaLabel || 'Voir l’offre'}
                 <i className="ri-arrow-right-line"></i>

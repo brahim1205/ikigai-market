@@ -131,7 +131,7 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
                   onFocus={() => setShowSuggestions(true)}
                   onBlur={handleSearchBlur}
                   placeholder={t('search.searchPlaceholder')}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FF6B35] focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent"
                 />
                 {showSuggestions && suggestions.length > 0 && (
                   <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-64 overflow-y-auto">
@@ -187,7 +187,7 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
               >
                 <Heart size={20} className="sm:w-6 sm:h-6 text-gray-700" />
                 {wishlistCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#FF6B35] text-white text-xs font-bold rounded-full flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-brand text-white text-xs font-bold rounded-full flex items-center justify-center">
                     {wishlistCount > 9 ? '9+' : wishlistCount}
                   </span>
                 )}
@@ -201,7 +201,7 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
               >
                 <ShoppingCart size={20} className="sm:w-6 sm:h-6 text-gray-700" />
                 {cartItemsCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#FF6B35] text-white text-xs font-bold rounded-full flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-brand text-white text-xs font-bold rounded-full flex items-center justify-center">
                     {cartItemsCount > 9 ? '9+' : cartItemsCount}
                   </span>
                 )}
@@ -242,7 +242,7 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
               onFocus={() => setShowSuggestions(true)}
               onBlur={handleSearchBlur}
               placeholder={t('search.searchPlaceholder')}
-              className="w-full pl-10 pr-4 py-2 bg-gray-100 rounded-lg text-gray-500 text-sm border-none focus:outline-none focus:ring-2 focus:ring-[#FF6B35]"
+              className="w-full pl-10 pr-4 py-2 bg-gray-100 rounded-lg text-gray-500 text-sm border-none focus:outline-none focus:ring-2 focus:ring-brand"
             />
             {showSuggestions && suggestions.length > 0 && (
               <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
@@ -337,7 +337,7 @@ export default function CommonNavbar({ cartItemsCount = 0 }: CommonNavbarProps) 
               </nav>
               <div className="p-4 sm:p-6 border-t border-gray-200">
                 <div className="flex items-center gap-3 text-sm text-gray-600 mb-3">
-                  <MapPin size={20} className="text-[#FF6B35]" />
+                  <MapPin size={20} className="text-brand" />
                   <div>
                     <p className="font-medium text-gray-800">Guediawaye</p>
                     <p className="text-xs">Cité Serigne Saliou</p>

@@ -4,6 +4,11 @@ import { API_CONFIG } from './apiConfig';
 
 export { ApiError }; // Export ApiError for use in components
 
+/** Vrai si l'erreur correspond à une session absente ou expirée. */
+export const isAuthError = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  (Number(error.code) === 401 || /UNAUTHORIZED|TOKEN/i.test(String(error.code)));
+
 export interface RequestOptions extends RequestInit {
   timeout?: number; // Timeout en millisecondes, défaut 10000ms
   skipAuth?: boolean; // Skip automatic token refresh for this request

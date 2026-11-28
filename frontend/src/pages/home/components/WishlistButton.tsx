@@ -13,7 +13,7 @@ export default function WishlistButton() {
     >
       <i className="ri-heart-line text-xl text-gray-700"></i>
       {getCount() > 0 && (
-        <span className="absolute -top-1 -right-1 bg-[#FE7C04] text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+        <span className="absolute -top-1 -right-1 bg-brand text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
           {getCount() > 9 ? '9+' : getCount()}
         </span>
       )}

@@ -1,3 +1,4 @@
+import { sanitizePersistedItems } from './persistGuards';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { usePromoStore } from './usePromoStore';
@@ -5,7 +6,7 @@ import { usePromoStore } from './usePromoStore';
 /**
  * Représente un article dans le panier
  */
-interface CartItem {
+export interface CartItem {
   /** ID unique de l'article en base (optionnel pour les nouveaux articles) */
   id?: string;
   /** ID du produit */
@@ -272,6 +273,11 @@ export const useCartStore = create<CartState>()(
     {
       name: 'cart-storage',
       partialize: (state) => ({ items: state.items }),
+      // Ignore un panier sauvegardé invalide plutôt que de faire planter toute l'application
+      merge: (persisted, current) => ({
+        ...current,
+        items: sanitizePersistedItems<CartItem>(persisted, (item) => Number(item.quantity) > 0),
+      }),
     }
   )
 );

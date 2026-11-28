@@ -1,5 +1,5 @@
 import axios, { AxiosResponse } from 'axios';
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import { config } from '../config';
 import { AppError } from '../errors/AppError';
 import { ResponseCodes } from '../enums/responseCodes';
@@ -54,18 +54,15 @@ export class PayTechService {
       console.warn('   Variables requises: PAYTECH_API_KEY, PAYTECH_SECRET_KEY');
     }
 
-    if (!this.config.webhookSecret) {
-      console.warn(
-        '⚠️ PAYTECH_WEBHOOK_SECRET non configuré - La vérification de signature des webhooks sera désactivée'
-      );
-    }
   }
 
   /**
    * Vérifie si PayTech est correctement configuré
    */
   isConfigured(): boolean {
-    return !!(this.config.apiKey && this.config.secretKey);
+    // Les valeurs d'exemple des fichiers .env (your_..., votre_...) ne comptent pas comme configurées.
+    const isReal = (value: string) => !!value && !/^(your|votre)_/i.test(value);
+    return isReal(this.config.apiKey) && isReal(this.config.secretKey);
   }
 
   /**
@@ -73,8 +70,10 @@ export class PayTechService {
    */
   async initializePayment(paymentData: PaymentData): Promise<PayTechResponse> {
     try {
-      // 🚨 DÉVELOPPEMENT : Bypass seulement si PayTech n'est pas configuré
-      if (!this.isConfigured()) {
+      // Hors production, on simule le paiement si PayTech n'est pas configuré ou si l'IPN
+      // n'est pas joignable en HTTPS (PayTech l'exige) : cas typique du développement local.
+      const cannotReachIpn = !paymentData.callback_url.startsWith('https://');
+      if (!this.isConfigured() || (config.nodeEnv !== 'production' && cannotReachIpn)) {
         if (config.nodeEnv === 'production') {
           throw new AppError(
             'Service de paiement PayTech non configuré',
@@ -83,13 +82,13 @@ export class PayTechService {
           );
         }
 
-        console.warn('🚨 PAYTECH NON CONFIGURÉ : Paiement simulé pour les tests');
+        console.warn('⚠️ Paiement simulé (développement local) : aucune transaction PayTech réelle');
         return {
           success: true,
           response_code: '00',
           response_text: 'Paiement simulé (PayTech non configuré)',
           token: `DEV-${Date.now()}`,
-          payment_url: `${config.frontendUrl || 'http://localhost:3000'}/order-success/dev-${Date.now()}`,
+          payment_url: `${config.frontendUrl || 'http://localhost:3000'}/order-confirmation/${paymentData.custom_data?.order_id ?? ''}`,
         };
       }
 
@@ -98,7 +97,7 @@ export class PayTechService {
         item_name: paymentData.description,
         item_price: paymentData.amount,
         currency: paymentData.currency,
-        ref_command: `CMD-${Date.now()}`,
+        ref_command: `CMD-${paymentData.custom_data?.order_id ?? 'X'}-${Date.now()}`,
         command_name: paymentData.description,
         env: config.nodeEnv === 'production' ? 'prod' : 'test',
         success_url: paymentData.return_url,
@@ -188,108 +187,97 @@ export class PayTechService {
   }
 
   /**
-   * Vérifie la signature HMAC du webhook PayTech
-   * PROTECTION CONTRE LES APPELS FRAUDULEUX
+   * Vérifie l'authenticité d'une notification IPN PayTech.
+   *
+   * PayTech n'envoie pas d'en-tête de signature : l'authentification se fait
+   * dans le corps de la requête, de deux manières (on accepte l'une ou l'autre) :
+   *  - `hmac_compute` = HMAC-SHA256(`${montant}|${ref_command}|${api_key}`, api_secret)
+   *  - `api_key_sha256` / `api_secret_sha256` = SHA256 des clés API du marchand
    */
-  verifyWebhookSignature(payload: any, signature: string | undefined): boolean {
-    // Si pas de webhookSecret configuré, on log un avertissement
-    if (!this.config.webhookSecret) {
-      console.warn('⚠️ Vérification de signature webhooks désactivée (pas de webhookSecret)');
+  verifyIpn(payload: any): boolean {
+    if (!this.isConfigured()) {
+      console.warn('⚠️ IPN PayTech reçu alors que PayTech n\'est pas configuré');
       return config.nodeEnv !== 'production';
     }
+    if (!payload || typeof payload !== 'object') return false;
 
-    // Si pas de signature fournie, rejeter
-    if (!signature) {
-      console.warn('⚠️ Webhook PayTech sans signature - rejet');
-      return false;
+    const safeEqual = (a: string, b: string): boolean => {
+      const ba = Buffer.from(String(a));
+      const bb = Buffer.from(String(b));
+      return ba.length === bb.length && timingSafeEqual(ba, bb);
+    };
+
+    if (payload.hmac_compute) {
+      const amount = payload.final_item_price ?? payload.item_price;
+      const message = `${amount}|${payload.ref_command}|${this.config.apiKey}`;
+      const expected = createHmac('sha256', this.config.secretKey).update(message).digest('hex');
+      if (safeEqual(payload.hmac_compute, expected)) return true;
     }
 
-    // Créer la signature attendue
-    const payloadString = JSON.stringify(payload);
-    const expectedSignature = createHmac('sha256', this.config.webhookSecret)
-      .update(payloadString)
-      .digest('hex');
-
-    // Comparaison timing-safe
-    const signatureBuffer = Buffer.from(signature);
-    const expectedBuffer = Buffer.from(expectedSignature);
-
-    if (signatureBuffer.length !== expectedBuffer.length) {
-      console.warn('⚠️ Longueur de signature webhook invalide');
-      return false;
+    if (payload.api_key_sha256 && payload.api_secret_sha256) {
+      const keyHash = createHash('sha256').update(this.config.apiKey).digest('hex');
+      const secretHash = createHash('sha256').update(this.config.secretKey).digest('hex');
+      return safeEqual(payload.api_key_sha256, keyHash) && safeEqual(payload.api_secret_sha256, secretHash);
     }
 
-    return timingSafeEqual(signatureBuffer, expectedBuffer);
+    return false;
   }
 
   /**
-   * Génère une signature pour un webhook (utile pour les tests)
+   * Décode le champ `custom_field` (JSON brut ou JSON encodé en base64).
    */
-  generateWebhookSignature(payload: any): string {
-    const payloadString = JSON.stringify(payload);
-    return createHmac('sha256', this.config.webhookSecret || 'dev-secret')
-      .update(payloadString)
-      .digest('hex');
-  }
-
-  /**
-   * Traite le callback PayTech avec vérification de signature
-   */
-  async processCallback(
-    callbackData: any,
-    signature?: string
-  ): Promise<{
-    success: boolean;
-    status: string;
-    transaction_id?: string;
-    payment_reference?: string;
-  }> {
+  parseCustomField(raw: unknown): Record<string, any> {
+    if (!raw) return {};
+    if (typeof raw === 'object') return raw as Record<string, any>;
+    const text = String(raw);
     try {
-      // 🚨 SÉCURITÉ: Vérifier la signature du webhook
-      const isValidSignature = this.verifyWebhookSignature(callbackData, signature);
-
-      if (!isValidSignature) {
-        console.error('🔒 Tentative de webhook frauduleux détectée');
-        throw new AppError('Signature webhook invalide', ResponseCodes.UNAUTHORIZED, 401);
+      return JSON.parse(text);
+    } catch {
+      try {
+        return JSON.parse(Buffer.from(text, 'base64').toString('utf8'));
+      } catch {
+        return {};
       }
-
-      // PayTech envoie les données dans le corps de la requête
-      const { type_event, token, custom_field } = callbackData;
-
-      if (!type_event || !token) {
-        throw new AppError('Données de callback invalides', ResponseCodes.BAD_REQUEST, 400);
-      }
-
-      let paymentStatus = 'failed';
-      if (type_event === 'sale_complete') {
-        paymentStatus = 'completed';
-      } else if (type_event === 'sale_pending') {
-        paymentStatus = 'processing';
-      } else if (type_event === 'sale_canceled') {
-        paymentStatus = 'cancelled';
-      }
-
-      console.log(`✅ Webhook PayTech traité: ${type_event} pour commande ${token}`);
-
-      return {
-        success: paymentStatus === 'completed',
-        status: paymentStatus,
-        transaction_id: token,
-        payment_reference: token,
-      };
-    } catch (error: any) {
-      console.error('Erreur PayTech processCallback:', error);
-
-      if (error instanceof AppError) {
-        throw error;
-      }
-
-      throw new AppError(
-        'Erreur lors du traitement du callback PayTech',
-        ResponseCodes.PAYMENT_FAILED,
-        500
-      );
     }
+  }
+
+  /**
+   * Vérifie et interprète une notification IPN PayTech.
+   * Lève une AppError 401 si la notification n'est pas authentique.
+   */
+  processCallback(callbackData: any): {
+    status: 'completed' | 'cancelled' | 'failed' | 'processing';
+    token: string;
+    orderId?: string;
+    amount?: number;
+    refCommand?: string;
+  } {
+    if (!this.verifyIpn(callbackData)) {
+      throw new AppError('Notification de paiement non authentique', ResponseCodes.UNAUTHORIZED, 401);
+    }
+
+    const { type_event, token, ref_command } = callbackData;
+    if (!type_event || !token) {
+      throw new AppError('Données de callback invalides', ResponseCodes.BAD_REQUEST, 400);
+    }
+
+    const statusByEvent: Record<string, 'completed' | 'cancelled' | 'processing'> = {
+      sale_complete: 'completed',
+      sale_canceled: 'cancelled',
+      sale_cancelled: 'cancelled',
+      sale_pending: 'processing',
+    };
+
+    const custom = this.parseCustomField(callbackData.custom_field);
+    const rawAmount = callbackData.initial_item_price ?? callbackData.item_price;
+
+    return {
+      status: statusByEvent[type_event] ?? 'failed',
+      token: String(token),
+      orderId: custom.order_id ? String(custom.order_id) : undefined,
+      amount: rawAmount !== undefined ? Number(rawAmount) : undefined,
+      refCommand: ref_command ? String(ref_command) : undefined,
+    };
   }
 
   /**

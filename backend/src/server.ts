@@ -3,8 +3,6 @@ import { config } from './core/config';
 import { prisma } from './core/prisma/client';
 import redisService from './core/services/redisService';
 import { MonitoringService } from './core/services/monitoringService';
-import { FeatureFlagService } from './core/services/featureFlagService';
-import { RollbackService } from './core/services/rollbackService';
 
  
 const startServer = async () => {
@@ -34,21 +32,23 @@ const startServer = async () => {
       console.log('⚠️ Redis not available, running without cache');
     }
 
-    // Initialize feature flags
-    FeatureFlagService.initialize();
-    console.log('✅ Feature flags initialized');
 
-    // Record deployment for rollback monitoring
-    const version = process.env.npm_package_version || '1.0.0';
-    const commitHash = process.env.GIT_COMMIT || 'unknown';
-    RollbackService.recordDeployment(version, commitHash);
-    console.log(`✅ Deployment recorded: ${version} (${commitHash})`);
 
      
     const server = app.listen(config.port, () => {
       console.log(`🚀 Server running on port ${config.port}`);
       console.log(`📊 Environment: ${config.nodeEnv}`);
       console.log(`📈 Monitoring: http://localhost:${config.port}/metrics`);
+    });
+
+    // Échec d'écoute (ex. port déjà utilisé) : arrêter clairement au lieu d'afficher "running"
+    server.on('error', (error: NodeJS.ErrnoException) => {
+      console.error(
+        error.code === 'EADDRINUSE'
+          ? `❌ Le port ${config.port} est déjà utilisé par un autre processus.`
+          : `❌ Impossible de démarrer le serveur: ${error.message}`
+      );
+      process.exit(1);
     });
 
     // Démarrer la collecte périodique des métriques

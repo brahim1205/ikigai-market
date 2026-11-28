@@ -122,7 +122,7 @@ export default function AdminAnalyticsPage() {
     return (
       <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
         <div className="text-center">
-          <i className="ri-loader-4-line text-4xl text-[#FE7C04] animate-spin"></i>
+          <i className="ri-loader-4-line text-4xl text-brand animate-spin"></i>
           <p className="mt-4 text-gray-600 text-sm">Chargement des analyses...</p>
         </div>
       </div>
@@ -137,10 +137,10 @@ export default function AdminAnalyticsPage() {
   return (
     <div className="space-y-8">
       {/* Section de bienvenue */}
-      <div className="bg-gradient-to-r from-[#FE7C04] to-[#E56D03] rounded-xl p-8 text-white shadow-lg">
+      <div className="bg-gradient-to-r from-brand to-brand-hover rounded-xl p-8 text-white shadow-lg">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Analyses 📊</h1>
+            <h1 className="text-3xl font-bold mb-2">Analyses</h1>
             <p className="text-orange-100 text-lg">Suivez les performances de votre boutique en ligne</p>
           </div>
           <div className="hidden md:block">
@@ -159,7 +159,7 @@ export default function AdminAnalyticsPage() {
             <select
               value={timeRange}
               onChange={(e) => setTimeRange(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent cursor-pointer bg-white"
+              className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand focus:border-transparent cursor-pointer bg-white"
             >
               <option value="7d">7 derniers jours</option>
               <option value="30d">30 derniers jours</option>
@@ -196,7 +196,7 @@ export default function AdminAnalyticsPage() {
               <div className="text-3xl font-bold text-gray-800 mt-1">{analyticsData?.totalOrders || 0}</div>
             </div>
             <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-              <i className="ri-shopping-bag-line text-xl text-[#FE7C04]"></i>
+              <i className="ri-shopping-bag-line text-xl text-brand"></i>
             </div>
           </div>
         </div>
@@ -232,7 +232,7 @@ export default function AdminAnalyticsPage() {
         <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
-              <i className="ri-line-chart-line text-xl text-[#FE7C04]"></i>
+              <i className="ri-line-chart-line text-xl text-brand"></i>
             </div>
             <div>
               <h3 className="text-lg font-bold text-gray-800">Évolution des ventes</h3>
@@ -345,7 +345,7 @@ export default function AdminAnalyticsPage() {
                   </div>
                   <div className="w-16 bg-gray-200 rounded-full h-2">
                     <div
-                      className="bg-[#FE7C04] h-2 rounded-full transition-all duration-300"
+                      className="bg-brand h-2 rounded-full transition-all duration-300"
                       style={{ width: `${source.percentage}%` }}
                     ></div>
                   </div>
@@ -373,7 +373,7 @@ export default function AdminAnalyticsPage() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="text-center p-3 bg-gray-50 rounded-lg">
-                <div className="text-2xl font-bold text-[#FE7C04]">{(analyticsData?.retentionRate || 0).toFixed(1)}%</div>
+                <div className="text-2xl font-bold text-brand">{(analyticsData?.retentionRate || 0).toFixed(1)}%</div>
                 <div className="text-xs text-gray-600">Taux de rétention</div>
               </div>
               <div className="text-center p-3 bg-gray-50 rounded-lg">
@@ -399,7 +399,7 @@ export default function AdminAnalyticsPage() {
             {analyticsData?.topProducts?.slice(0, 5).map((product, index) => (
               <div key={index} className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-[#FE7C04] rounded-lg flex items-center justify-center text-white text-xs font-bold">
+                  <div className="w-8 h-8 bg-brand rounded-lg flex items-center justify-center text-white text-xs font-bold">
                     {index + 1}
                   </div>
                   <div>
@@ -407,7 +407,7 @@ export default function AdminAnalyticsPage() {
                     <div className="text-xs text-gray-500">{product.sales} ventes</div>
                   </div>
                 </div>
-                <div className="text-sm font-bold text-[#FE7C04]">{product.revenue.toLocaleString()} FCFA</div>
+                <div className="text-sm font-bold text-brand">{product.revenue.toLocaleString()} FCFA</div>
               </div>
             ))}
           </div>

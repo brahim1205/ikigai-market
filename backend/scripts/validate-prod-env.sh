@@ -26,11 +26,11 @@ strict_prod_keys=(
   CLOUDINARY_API_SECRET
   PAYTECH_API_KEY
   PAYTECH_SECRET_KEY
-  PAYTECH_WEBHOOK_SECRET
 )
 
 placeholder_patterns=(
   "your_"
+  "votre_"
   "change-me"
   "changeme"
   "default"

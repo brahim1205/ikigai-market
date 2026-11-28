@@ -2,9 +2,27 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/useAuthStore';
 import { usePopup } from '@/hooks/usePopup';
-import { API_CONFIG } from '../../../lib/apiConfig';
+import { apiRequest } from '../../../lib/apiClient';
+import ProfileSettingsTab from './components/ProfileSettingsTab';
+import StoreSettingsTab from './components/StoreSettingsTab';
+import PaymentSettingsTab from './components/PaymentSettingsTab';
+import PreferencesSettingsTab from './components/PreferencesSettingsTab';
+import SecuritySettingsTab from './components/SecuritySettingsTab';
+import {
+  DEFAULT_PAYMENT_TOGGLES,
+  DEFAULT_PREFERENCES,
+  DEFAULT_PROFILE,
+  DEFAULT_STORE_SETTINGS,
+  EMPTY_PASSWORD,
+  pickPaymentToggles,
+  type AdminPreferences,
+  type PasswordData,
+  type PaymentToggles,
+  type ProfileData,
+  type StoreSettings,
+} from './settingsTypes';
 
-const API_BASE = API_CONFIG.BASE_URL;
+
 
 export default function AdminSettingsPage() {
   const navigate = useNavigate();
@@ -15,65 +33,18 @@ export default function AdminSettingsPage() {
   const [settingsTab, setSettingsTab] = useState('profile');
   const [saving, setSaving] = useState(false);
 
-  const [profileData, setProfileData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    address: '',
-    city: '',
-    postalCode: '',
-    country: 'France'
-  });
+  const [profileData, setProfileData] = useState<ProfileData>(DEFAULT_PROFILE);
 
-  const [storeSettings, setStoreSettings] = useState({
-    storeName: 'Ikigai Market',
-    storeEmail: 'contact@ikigaimarket.com',
-    storePhone: '+221 77 123 45 67',
-    currency: 'FCFA',
-    timezone: 'Africa/Dakar',
-    maintenance: false,
-    maintenanceMessage:
-      'Le site est actuellement en mode maintenance. Nous revenons très bientôt.'
-  });
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
 
-  const [preferences, setPreferences] = useState({
-    language: 'fr',
-    notifications: {
-      email: true,
-      push: false,
-      sms: false,
-      orders: true,
-      marketing: false
-    },
-    theme: 'light',
-    dashboard: {
-      defaultView: 'analytics',
-      itemsPerPage: 20,
-      autoRefresh: true
-    }
-  });
+  const [preferences, setPreferences] = useState<AdminPreferences>(DEFAULT_PREFERENCES);
 
   // État pour afficher l'UI une fois les préférences chargées
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
 
-  const [paymentSettings, setPaymentSettings] = useState({
-    stripeEnabled: true,
-    paypalEnabled: false,
-    bankTransferEnabled: true,
-    cashEnabled: true,
-    orangeMoneyEnabled: true,
-    waveEnabled: true,
-    stripePublicKey: '',
-    stripeSecretKey: '',
-    paypalClientId: ''
-  });
+  const [paymentSettings, setPaymentSettings] = useState<PaymentToggles>(DEFAULT_PAYMENT_TOGGLES);
 
-  const [passwordData, setPasswordData] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: ''
-  });
+  const [passwordData, setPasswordData] = useState<PasswordData>(EMPTY_PASSWORD);
 
   // Vérifier si l'utilisateur est admin
   useEffect(() => {
@@ -114,39 +85,21 @@ export default function AdminSettingsPage() {
     }
   }, [user, isAdmin]);
 
-  const getAuthHeaders = () => {
-    const token = useAuthStore.getState().accessToken;
-    return {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    };
-  };
-
+  // Client partagé : cookie de session, CSRF et rafraîchissement du token
   const fetchSetting = async (key: string): Promise<string | null> => {
-    const response = await fetch(`${API_BASE}/admin/settings/${key}`, {
-      headers: getAuthHeaders(),
-    });
-    if (!response.ok) {
+    try {
+      const payload = await apiRequest<{ data?: { value?: string } }>(`/admin/settings/${key}`);
+      return payload?.data?.value ?? null;
+    } catch {
       return null;
     }
-    const payload = await response.json();
-    return payload?.data?.value ?? null;
   };
 
   const saveSetting = async (key: string, value: unknown, description: string, category: string) => {
-    const response = await fetch(`${API_BASE}/admin/settings`, {
+    await apiRequest('/admin/settings', {
       method: 'PUT',
-      headers: getAuthHeaders(),
-      body: JSON.stringify({
-        key,
-        value: JSON.stringify(value),
-        description,
-        category,
-      }),
+      body: JSON.stringify({ key, value: JSON.stringify(value), description, category }),
     });
-    if (!response.ok) {
-      throw new Error('Échec de sauvegarde');
-    }
   };
 
   const loadProfile = async () => {
@@ -164,7 +117,7 @@ export default function AdminSettingsPage() {
         address: '',
         city: '',
         postalCode: '',
-        country: 'France'
+        country: 'Sénégal'
       });
     } catch (err) {
       console.error('Erreur:', err);
@@ -206,37 +159,38 @@ export default function AdminSettingsPage() {
 
   const loadPaymentSettings = async () => {
     try {
+      // Nettoyage des anciennes données locales (pouvaient contenir des clés API)
+      localStorage.removeItem('paymentSettings');
       const serverValue = await fetchSetting('payment_settings');
-      const saved = serverValue || localStorage.getItem('paymentSettings');
-      if (saved) {
-        setPaymentSettings(JSON.parse(saved));
+      if (serverValue) {
+        setPaymentSettings(pickPaymentToggles(JSON.parse(serverValue)));
       }
     } catch (err) {
       console.error('Erreur lors du chargement des paramètres paiement:', err);
     }
   };
 
-  const handleInputChange = (field: string, value: string) => {
+  const handleInputChange = (field: keyof ProfileData, value: string) => {
     setProfileData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleStoreChange = (field: string, value: any) => {
+  const handleStoreChange = <K extends keyof StoreSettings>(field: K, value: StoreSettings[K]) => {
     setStoreSettings(prev => ({ ...prev, [field]: value }));
   };
 
-  const handlePreferenceChange = (field: string, value: any) => {
+  const handlePreferenceChange = <K extends keyof AdminPreferences>(field: K, value: AdminPreferences[K]) => {
     setPreferences(prev => ({ ...prev, [field]: value }));
   };
 
-  const handlePaymentChange = (field: string, value: any) => {
+  const handlePaymentChange = (field: keyof PaymentToggles, value: boolean) => {
     setPaymentSettings(prev => ({ ...prev, [field]: value }));
   };
 
-  const handlePasswordChange = (field: string, value: string) => {
+  const handlePasswordChange = (field: keyof PasswordData, value: string) => {
     setPasswordData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleNotificationChange = (type: string, value: boolean) => {
+  const handleNotificationChange = (type: keyof AdminPreferences['notifications'], value: boolean) => {
     setPreferences(prev => ({
       ...prev,
       notifications: { ...prev.notifications, [type]: value }
@@ -289,17 +243,17 @@ export default function AdminSettingsPage() {
 
   const handleSavePayments = async () => {
     try {
+      // N'enregistre que les booléens : écrase d'éventuelles anciennes clés API stockées
       await saveSetting(
         'payment_settings',
-        paymentSettings,
+        pickPaymentToggles(paymentSettings),
         'Paramètres de paiement admin',
         'payment'
       );
-      localStorage.setItem('paymentSettings', JSON.stringify(paymentSettings));
       showSuccess('Succès', 'Paramètres de paiement sauvegardés');
     } catch (err) {
-      localStorage.setItem('paymentSettings', JSON.stringify(paymentSettings));
-      showError('Erreur', 'Sauvegarde backend échouée, sauvegarde locale effectuée');
+      console.error('Erreur sauvegarde paramètres paiement:', err);
+      showError('Erreur', 'Impossible de sauvegarder les paramètres de paiement');
     }
   };
 
@@ -317,11 +271,7 @@ export default function AdminSettingsPage() {
     setSaving(true);
     try {
       showInfo('Information', 'Changement de mot de passe backend non implémenté pour le moment.');
-      setPasswordData({
-        currentPassword: '',
-        newPassword: '',
-        confirmPassword: ''
-      });
+      setPasswordData(EMPTY_PASSWORD);
     } catch (err: any) {
       console.error('Erreur:', err);
       showError('Erreur', 'Erreur lors de la mise à jour du mot de passe');
@@ -334,7 +284,7 @@ export default function AdminSettingsPage() {
     return (
       <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
         <div className="text-center">
-          <i className="ri-loader-4-line text-4xl text-[#FE7C04] animate-spin"></i>
+          <i className="ri-loader-4-line text-4xl text-brand animate-spin"></i>
           <p className="mt-4 text-gray-600 text-sm">Chargement des paramètres...</p>
         </div>
       </div>
@@ -348,10 +298,10 @@ export default function AdminSettingsPage() {
   return (
     <div className="space-y-8">
       {/* Section de bienvenue */}
-      <div className="bg-gradient-to-r from-[#FE7C04] to-[#E56D03] rounded-xl p-8 text-white shadow-lg">
+      <div className="bg-gradient-to-r from-brand to-brand-hover rounded-xl p-8 text-white shadow-lg">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Paramètres ⚙️</h1>
+            <h1 className="text-3xl font-bold mb-2">Paramètres</h1>
             <p className="text-orange-100 text-lg">Configurez votre boutique et vos préférences</p>
           </div>
           <div className="hidden md:block">
@@ -378,7 +328,7 @@ export default function AdminSettingsPage() {
                 onClick={() => setSettingsTab(tab.id)}
                 className={`flex-1 min-w-0 px-4 py-4 text-center font-medium transition-colors ${
                   settingsTab === tab.id
-                    ? 'text-[#FE7C04] border-b-2 border-[#FE7C04] bg-orange-50'
+                    ? 'text-brand border-b-2 border-brand bg-orange-50'
                     : 'text-gray-600 hover:text-gray-800 hover:bg-gray-50'
                 }`}
               >
@@ -392,592 +342,25 @@ export default function AdminSettingsPage() {
         {/* Contenu des onglets */}
         <div className="p-6">
           {settingsTab === 'profile' && (
-            <div className="space-y-8">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-[#FE7C04] rounded-full flex items-center justify-center">
-                  <i className="ri-user-line text-2xl text-white"></i>
-                </div>
-                <div>
-                  <h3 className="text-2xl font-bold text-gray-800">Informations Personnelles</h3>
-                  <p className="text-gray-600">Gérez vos informations de profil administrateur</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">Prénom</label>
-                  <input
-                    type="text"
-                    value={profileData.firstName}
-                    onChange={(e) => handleInputChange('firstName', e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">Nom</label>
-                  <input
-                    type="text"
-                    value={profileData.lastName}
-                    onChange={(e) => handleInputChange('lastName', e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">Email</label>
-                  <input
-                    type="email"
-                    value={profileData.email}
-                    onChange={(e) => handleInputChange('email', e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                    disabled
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">Téléphone</label>
-                  <input
-                    type="tel"
-                    value={profileData.phone}
-                    onChange={(e) => handleInputChange('phone', e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-6 border-t border-gray-200">
-                <button
-                  onClick={handleSaveProfile}
-                  disabled={saving}
-                  className="px-8 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-medium cursor-pointer whitespace-nowrap disabled:opacity-50"
-                >
-                  {saving ? (
-                    <span className="flex items-center gap-2">
-                      <i className="ri-loader-4-line animate-spin"></i>
-                      Enregistrement...
-                    </span>
-                  ) : (
-                    <>
-                      <i className="ri-save-line mr-2"></i>
-                      Enregistrer les modifications
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
+            <ProfileSettingsTab profile={profileData} saving={saving} onChange={handleInputChange} onSave={handleSaveProfile} />
           )}
 
           {settingsTab === 'store' && (
-            <div className="space-y-8">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center">
-                  <i className="ri-store-3-line text-2xl text-white"></i>
-                </div>
-                <div>
-                  <h3 className="text-2xl font-bold text-gray-800">Paramètres de la Boutique</h3>
-                  <p className="text-gray-600">Configurez les informations générales de votre boutique</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">Nom de la boutique</label>
-                  <input
-                    type="text"
-                    value={storeSettings.storeName}
-                    onChange={(e) => handleStoreChange('storeName', e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">Email de contact</label>
-                  <input
-                    type="email"
-                    value={storeSettings.storeEmail}
-                    onChange={(e) => handleStoreChange('storeEmail', e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">Téléphone</label>
-                  <input
-                    type="tel"
-                    value={storeSettings.storePhone}
-                    onChange={(e) => handleStoreChange('storePhone', e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">Devise</label>
-                  <select
-                    value={storeSettings.currency}
-                    onChange={(e) => handleStoreChange('currency', e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                  >
-                    <option value="FCFA">FCFA (Franc CFA)</option>
-                    <option value="EUR">EUR (Euro)</option>
-                    <option value="USD">USD (Dollar)</option>
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">Fuseau horaire</label>
-                  <select
-                    value={storeSettings.timezone}
-                    onChange={(e) => handleStoreChange('timezone', e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                  >
-                    <option value="Africa/Dakar">Africa/Dakar (GMT+0)</option>
-                    <option value="Europe/Paris">Europe/Paris (GMT+1)</option>
-                    <option value="America/New_York">America/New_York (GMT-5)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <i className="ri-tools-line text-xl text-yellow-600"></i>
-                    <div>
-                      <p className="text-sm font-medium text-yellow-800">Mode maintenance</p>
-                      <p className="text-xs text-yellow-700">Affiche temporairement un message aux visiteurs du site public</p>
-                    </div>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={storeSettings.maintenance}
-                      onChange={(e) => handleStoreChange('maintenance', e.target.checked)}
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-yellow-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-yellow-500"></div>
-                  </label>
-                </div>
-                <div className="mt-4 space-y-2">
-                  <label className="block text-sm font-medium text-yellow-800">Message affiché aux visiteurs</label>
-                  <textarea
-                    value={storeSettings.maintenanceMessage}
-                    onChange={(e) => handleStoreChange('maintenanceMessage', e.target.value)}
-                    rows={3}
-                    className="w-full px-4 py-3 border border-yellow-200 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent text-sm text-gray-800"
-                    placeholder="Le site est actuellement en mode maintenance. Nous revenons très bientôt."
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-6 border-t border-gray-200">
-                <button
-                  onClick={handleSaveStore}
-                  className="px-8 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-medium cursor-pointer whitespace-nowrap"
-                >
-                  <i className="ri-save-line mr-2"></i>
-                  Sauvegarder les paramètres
-                </button>
-              </div>
-            </div>
+            <StoreSettingsTab settings={storeSettings} onChange={handleStoreChange} onSave={handleSaveStore} />
           )}
 
           {settingsTab === 'payments' && (
-            <div className="space-y-8">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center">
-                  <i className="ri-money-dollar-circle-line text-2xl text-white"></i>
-                </div>
-                <div>
-                  <h3 className="text-2xl font-bold text-gray-800">Paramètres de Paiement</h3>
-                  <p className="text-gray-600">Configurez vos méthodes de paiement et passerelles</p>
-                </div>
-              </div>
-
-              <div className="space-y-6">
-                {/* Stripe */}
-                <div className="bg-white border border-gray-200 rounded-lg p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
-                        <i className="ri-stripe-line text-white"></i>
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-800">Stripe</h4>
-                        <p className="text-sm text-gray-600">Paiements par carte bancaire</p>
-                      </div>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={paymentSettings.stripeEnabled}
-                        onChange={(e) => handlePaymentChange('stripeEnabled', e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-500"></div>
-                    </label>
-                  </div>
-                  {paymentSettings.stripeEnabled && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">Clé publique</label>
-                        <input
-                          type="password"
-                          value={paymentSettings.stripePublicKey}
-                          onChange={(e) => handlePaymentChange('stripePublicKey', e.target.value)}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                          placeholder="pk_test_..."
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">Clé secrète</label>
-                        <input
-                          type="password"
-                          value={paymentSettings.stripeSecretKey}
-                          onChange={(e) => handlePaymentChange('stripeSecretKey', e.target.value)}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                          placeholder="sk_test_..."
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* PayPal */}
-                <div className="bg-white border border-gray-200 rounded-lg p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-                        <i className="ri-paypal-line text-white"></i>
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-800">PayPal</h4>
-                        <p className="text-sm text-gray-600">Paiements via PayPal</p>
-                      </div>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={paymentSettings.paypalEnabled}
-                        onChange={(e) => handlePaymentChange('paypalEnabled', e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                    </label>
-                  </div>
-                  {paymentSettings.paypalEnabled && (
-                    <div className="space-y-2">
-                      <label className="block text-sm font-medium text-gray-700">Client ID</label>
-                      <input
-                        type="text"
-                        value={paymentSettings.paypalClientId}
-                        onChange={(e) => handlePaymentChange('paypalClientId', e.target.value)}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-transparent text-sm"
-                        placeholder="AZ..."
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* Virement bancaire */}
-                <div className="bg-white border border-gray-200 rounded-lg p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center">
-                        <i className="ri-bank-line text-white"></i>
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-800">Virement bancaire</h4>
-                        <p className="text-sm text-gray-600">Paiements par virement bancaire</p>
-                      </div>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={paymentSettings.bankTransferEnabled}
-                        onChange={(e) => handlePaymentChange('bankTransferEnabled', e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
-                    </label>
-                  </div>
-                </div>
-
-                {/* Espèces */}
-                <div className="bg-white border border-gray-200 rounded-lg p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-yellow-500 rounded-lg flex items-center justify-center">
-                        <i className="ri-money-dollar-circle-line text-white"></i>
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-800">Espèces</h4>
-                        <p className="text-sm text-gray-600">Paiement à la livraison</p>
-                      </div>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={paymentSettings.cashEnabled}
-                        onChange={(e) => handlePaymentChange('cashEnabled', e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-yellow-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-yellow-500"></div>
-                    </label>
-                  </div>
-                </div>
-
-                {/* Orange Money */}
-                <div className="bg-white border border-gray-200 rounded-lg p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center">
-                        <i className="ri-mobile-line text-white"></i>
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-800">Orange Money</h4>
-                        <p className="text-sm text-gray-600">Paiement mobile Orange</p>
-                      </div>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={paymentSettings.orangeMoneyEnabled}
-                        onChange={(e) => handlePaymentChange('orangeMoneyEnabled', e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-orange-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-500"></div>
-                    </label>
-                  </div>
-                </div>
-
-                {/* Wave */}
-                <div className="bg-white border border-gray-200 rounded-lg p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-purple-500 rounded-lg flex items-center justify-center">
-                        <i className="ri-pay-fill text-white"></i>
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-800">Wave</h4>
-                        <p className="text-sm text-gray-600">Paiement mobile Wave</p>
-                      </div>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={paymentSettings.waveEnabled}
-                        onChange={(e) => handlePaymentChange('waveEnabled', e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-500"></div>
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-6 border-t border-gray-200">
-                <button
-                  onClick={handleSavePayments}
-                  className="px-8 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-medium cursor-pointer whitespace-nowrap"
-                >
-                  <i className="ri-save-line mr-2"></i>
-                  Sauvegarder les paramètres
-                </button>
-              </div>
-            </div>
+            <PaymentSettingsTab settings={paymentSettings} onChange={handlePaymentChange} onSave={handleSavePayments} />
           )}
 
           {settingsTab === 'preferences' && (
-            <div className="space-y-8">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-purple-500 rounded-full flex items-center justify-center">
-                  <i className="ri-settings-2-line text-2xl text-white"></i>
-                </div>
-                <div>
-                  <h3 className="text-2xl font-bold text-gray-800">Préférences</h3>
-                  <p className="text-gray-600">Personnalisez votre expérience d'administration</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-gray-700">Langue</label>
-                    <select
-                      value={preferences.language}
-                      onChange={(e) => handlePreferenceChange('language', e.target.value)}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                    >
-                      <option value="fr">Français</option>
-                      <option value="en">English</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-gray-700">Thème</label>
-                    <select
-                      value={preferences.theme}
-                      onChange={(e) => handlePreferenceChange('theme', e.target.value)}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                    >
-                      <option value="light">Clair</option>
-                      <option value="dark">Sombre</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-gray-700">Vue par défaut</label>
-                    <select
-                      value={preferences.dashboard.defaultView}
-                      onChange={(e) => handlePreferenceChange('dashboard', { ...preferences.dashboard, defaultView: e.target.value })}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                    >
-                      <option value="analytics">Analyses</option>
-                      <option value="orders">Commandes</option>
-                      <option value="products">Produits</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="space-y-6">
-                  <div className="space-y-4">
-                    <h4 className="font-semibold text-gray-800">Notifications</h4>
-                    {[
-                      { key: 'email', label: 'Email', icon: 'ri-mail-line' },
-                      { key: 'push', label: 'Notifications push', icon: 'ri-notification-line' },
-                      { key: 'sms', label: 'SMS', icon: 'ri-phone-line' },
-                      { key: 'orders', label: 'Nouvelles commandes', icon: 'ri-shopping-bag-line' },
-                      { key: 'marketing', label: 'Campagnes marketing', icon: 'ri-megaphone-line' }
-                    ].map((notif) => (
-                      <div key={notif.key} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <i className={`${notif.icon} text-gray-600`}></i>
-                          <span className="text-sm font-medium text-gray-700">{notif.label}</span>
-                        </div>
-                        <label className="relative inline-flex items-center cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={preferences.notifications[notif.key as keyof typeof preferences.notifications]}
-                            onChange={(e) => handleNotificationChange(notif.key, e.target.checked)}
-                            className="sr-only peer"
-                          />
-                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#FE7C04]/25 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FE7C04]"></div>
-                        </label>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-6 border-t border-gray-200">
-                <button
-                  onClick={handleSavePreferences}
-                  className="px-8 py-3 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-medium cursor-pointer whitespace-nowrap"
-                >
-                  <i className="ri-save-line mr-2"></i>
-                  Sauvegarder les préférences
-                </button>
-              </div>
-            </div>
+            <PreferencesSettingsTab preferences={preferences} onChange={handlePreferenceChange} onNotificationChange={handleNotificationChange} onSave={handleSavePreferences} />
           )}
 
           {settingsTab === 'security' && (
-            <div className="space-y-8">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-red-500 rounded-full flex items-center justify-center">
-                  <i className="ri-lock-line text-2xl text-white"></i>
-                </div>
-                <div>
-                  <h3 className="text-2xl font-bold text-gray-800">Sécurité</h3>
-                  <p className="text-gray-600">Protégez votre compte administrateur</p>
-                </div>
-              </div>
-
-              <div className="space-y-6">
-                <div className="bg-white border border-gray-200 rounded-lg p-6">
-                  <h4 className="text-lg font-semibold text-gray-800 mb-4">Changer le mot de passe</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="space-y-2">
-                      <label className="block text-sm font-medium text-gray-700">Mot de passe actuel</label>
-                      <input
-                        type="password"
-                        value={passwordData.currentPassword}
-                        onChange={(e) => handlePasswordChange('currentPassword', e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                        placeholder="••••••••"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="block text-sm font-medium text-gray-700">Nouveau mot de passe</label>
-                      <input
-                        type="password"
-                        value={passwordData.newPassword}
-                        onChange={(e) => handlePasswordChange('newPassword', e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                        placeholder="••••••••"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="block text-sm font-medium text-gray-700">Confirmer</label>
-                      <input
-                        type="password"
-                        value={passwordData.confirmPassword}
-                        onChange={(e) => handlePasswordChange('confirmPassword', e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent text-sm"
-                        placeholder="••••••••"
-                      />
-                    </div>
-                  </div>
-                  <div className="flex justify-end mt-4">
-                    <button
-                      onClick={handleChangePassword}
-                      disabled={saving}
-                      className="px-6 py-2 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors font-medium cursor-pointer whitespace-nowrap disabled:opacity-50"
-                    >
-                      {saving ? (
-                        <span className="flex items-center gap-2">
-                          <i className="ri-loader-4-line animate-spin"></i>
-                          Mise à jour...
-                        </span>
-                      ) : (
-                        <>
-                          <i className="ri-lock-line mr-2"></i>
-                          Mettre à jour le mot de passe
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="bg-white border border-gray-200 rounded-lg p-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center">
-                        <i className="ri-shield-check-line text-xl text-white"></i>
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-800">Authentification à deux facteurs</h4>
-                        <p className="text-sm text-gray-600">Ajoutez une couche de sécurité supplémentaire</p>
-                      </div>
-                    </div>
-                    <button className="px-6 py-2 bg-[#FE7C04] text-white rounded-lg hover:bg-[#E56D03] transition-colors cursor-pointer whitespace-nowrap text-sm font-medium">
-                      Activer
-                    </button>
-                  </div>
-                </div>
-
-                <div className="bg-white border border-gray-200 rounded-lg p-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center">
-                        <i className="ri-history-line text-xl text-white"></i>
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-800">Historique des connexions</h4>
-                        <p className="text-sm text-gray-600">Consultez vos dernières sessions</p>
-                      </div>
-                    </div>
-                    <button className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer whitespace-nowrap text-sm font-medium">
-                      Voir l'historique
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <SecuritySettingsTab passwordData={passwordData} saving={saving} onChange={handlePasswordChange} onSave={handleChangePassword} />
           )}
+
         </div>
       </div>
     </div>

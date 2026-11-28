@@ -13,32 +13,6 @@ interface CustomerReview {
   verified?: boolean;
 }
 
-const fallbackReviews: CustomerReview[] = [
-  {
-    id: 'fallback-1',
-    name: 'Aminata Sarr',
-    role: 'Cliente fidèle',
-    comment:
-      "Les produits arrivent toujours frais et bien emballés. J'aime surtout la qualité des fruits et la rapidité de livraison.",
-    rating: 5,
-  },
-  {
-    id: 'fallback-2',
-    name: 'Mamadou Ndiaye',
-    role: 'Client régulier',
-    comment:
-      "Le site est simple à utiliser et les prix restent corrects. Les épices et les fruits de mer sont vraiment de bonne qualité.",
-    rating: 5,
-  },
-  {
-    id: 'fallback-3',
-    name: 'Fatou Diop',
-    role: 'Nouvelle cliente',
-    comment:
-      "Très belle expérience d'achat. J'ai commandé pour la maison et tout était conforme, frais et livré à temps.",
-    rating: 4,
-  },
-];
 
 interface ReviewsApiResponse {
   success: boolean;
@@ -83,7 +57,7 @@ function ReviewSkeleton() {
 }
 
 export default function CustomerReviews() {
-  const [reviews, setReviews] = useState<CustomerReview[]>(fallbackReviews);
+  const [reviews, setReviews] = useState<CustomerReview[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -123,9 +97,7 @@ export default function CustomerReviews() {
           setReviews(dynamicReviews);
         }
       } catch (error) {
-        if (active) {
-          setReviews(fallbackReviews);
-        }
+        console.error('Erreur chargement avis clients:', error);
       } finally {
         if (active) {
           setLoading(false);
@@ -139,6 +111,11 @@ export default function CustomerReviews() {
       active = false;
     };
   }, []);
+
+  // Uniquement de vrais avis : sans avis publiés, la section est masquée.
+  if (!loading && reviews.length === 0) {
+    return null;
+  }
 
   return (
     <section className="mb-8 sm:mb-12">

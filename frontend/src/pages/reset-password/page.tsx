@@ -112,7 +112,7 @@ export default function ResetPasswordPage() {
                         id="phone"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent transition-all"
+                        className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent transition-all"
                         placeholder="+221 XX XXX XX XX"
                         required
                         disabled={loading}
@@ -124,7 +124,7 @@ export default function ResetPasswordPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-[#FE7C04] text-white py-3 rounded-lg font-semibold hover:bg-[#E56F03] transition-colors shadow-lg hover:shadow-xl whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full bg-brand text-white py-3 rounded-lg font-semibold hover:bg-brand-hover transition-colors shadow-lg hover:shadow-xl whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading ? (
                       <span className="flex items-center justify-center gap-2">
@@ -154,7 +154,7 @@ export default function ResetPasswordPage() {
                       id="verificationCode"
                       value={verificationCode}
                       onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      className="block w-full px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent transition-all text-center text-2xl tracking-widest"
+                      className="block w-full px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent transition-all text-center text-2xl tracking-widest"
                       placeholder="123456"
                       maxLength={6}
                       required
@@ -176,7 +176,7 @@ export default function ResetPasswordPage() {
                         id="newPassword"
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent transition-all"
+                        className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent transition-all"
                         placeholder="Nouveau mot de passe"
                         required
                         disabled={loading}
@@ -201,7 +201,7 @@ export default function ResetPasswordPage() {
                         id="confirmPassword"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FE7C04] focus:border-transparent transition-all"
+                        className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent transition-all"
                         placeholder="Confirmer le mot de passe"
                         required
                         disabled={loading}
@@ -213,7 +213,7 @@ export default function ResetPasswordPage() {
                   <button
                     type="submit"
                     disabled={loading || verificationCode.length !== 6}
-                    className="w-full bg-[#FE7C04] text-white py-3 rounded-lg font-semibold hover:bg-[#E56F03] transition-colors shadow-lg hover:shadow-xl whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full bg-brand text-white py-3 rounded-lg font-semibold hover:bg-brand-hover transition-colors shadow-lg hover:shadow-xl whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading ? (
                       <span className="flex items-center justify-center gap-2">
@@ -229,7 +229,7 @@ export default function ResetPasswordPage() {
                   <button
                     type="button"
                     onClick={handleResend}
-                    className="w-full text-[#FE7C04] hover:text-[#E56F03] font-medium text-sm"
+                    className="w-full text-brand hover:text-brand-hover font-medium text-sm"
                   >
                     Renvoyer le code
                   </button>
@@ -247,7 +247,7 @@ export default function ResetPasswordPage() {
               </p>
               <button
                 onClick={handleResend}
-                className="text-[#FE7C04] hover:text-[#E56F03] font-medium text-sm cursor-pointer"
+                className="text-brand hover:text-brand-hover font-medium text-sm cursor-pointer"
               >
                 Renvoyer le code
               </button>
@@ -256,7 +256,7 @@ export default function ResetPasswordPage() {
 
           {/* Back to Login */}
           <div className="mt-6 text-center">
-            <Link to="/login" className="text-sm text-gray-600 hover:text-[#FE7C04] flex items-center justify-center gap-2">
+            <Link to="/login" className="text-sm text-gray-600 hover:text-brand flex items-center justify-center gap-2">
               <i className="ri-arrow-left-line"></i>
               Retour à la connexion
             </Link>
@@ -265,7 +265,7 @@ export default function ResetPasswordPage() {
 
         {/* Back to Home */}
         <div className="text-center mt-6">
-          <Link to="/" className="text-sm text-gray-600 hover:text-[#FE7C04] flex items-center justify-center gap-2">
+          <Link to="/" className="text-sm text-gray-600 hover:text-brand flex items-center justify-center gap-2">
             <i className="ri-home-line"></i>
             Retour à l'accueil
           </Link>

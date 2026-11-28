@@ -97,7 +97,7 @@ export function Pagination({
                   onClick={() => onPageChange(page as number)}
                   className={`relative inline-flex items-center px-4 py-2 text-sm font-medium border ${
                     page === currentPage
-                      ? 'z-10 bg-[#FE7C04] border-[#FE7C04] text-white'
+                      ? 'z-10 bg-brand border-brand text-white'
                       : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
                   }`}
                 >

@@ -53,8 +53,9 @@ const getSingletonEventSource = (onMessage?: (notification: NotificationData) =>
     return null;
   }
   
-  console.log('[Notifications] Connexion au stream SSE avec token');
-  const es = new EventSource(`${baseUrl}/admin/notifications/stream?token=${token}`);
+  // Authentification par le cookie httpOnly de session : un token dans l'URL
+  // fuiterait dans les journaux, et le backend le refuse.
+  const es = new EventSource(`${baseUrl}/admin/notifications/stream`, { withCredentials: true });
 
   es.onopen = () => {
     sharedIsConnected = true;

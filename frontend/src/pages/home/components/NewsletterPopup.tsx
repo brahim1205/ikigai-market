@@ -165,14 +165,14 @@ export default function NewsletterPopup() {
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="exemple@email.com"
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-[#FE7C04] focus:bg-white focus:ring-2 focus:ring-orange-100"
+                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-orange-100"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FE7C04] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#E56D03] disabled:cursor-not-allowed disabled:opacity-70"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-70"
               >
                 <i className="ri-send-plane-line"></i>
                 {submitting ? 'Enregistrement...' : "S'abonner à la newsletter"}
