@@ -7,7 +7,6 @@ import { ResponseCodes } from '../enums/responseCodes';
 interface PayTechConfig {
   apiKey: string;
   secretKey: string;
-  webhookSecret: string;
   baseUrl: string;
 }
 
@@ -43,7 +42,6 @@ export class PayTechService {
     this.config = {
       apiKey: config.paytech?.apiKey || '',
       secretKey: config.paytech?.secretKey || '',
-      webhookSecret: config.paytech?.webhookSecret || '',
       baseUrl: config.paytech?.baseUrl || 'https://paytech.sn/api',
     };
 

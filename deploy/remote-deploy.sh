@@ -26,8 +26,12 @@ CURRENT="$APP_ROOT/current"
 REL="$RELEASES/$RELEASE_ID"
 KEEP_RELEASES=5
 HEALTH_URL="http://127.0.0.1:3000/health"
+PREFLIGHT_PORT=3999
 
 log() { printf '\n==> %s\n' "$*"; }
+
+# Release actuellement servie (vide au tout premier déploiement)
+current_release() { if [ -L "$CURRENT" ]; then readlink -f "$CURRENT" || true; fi; }
 
 prepare() {
   [ -f "$SHARED/backend.env" ] || { echo "Fichier $SHARED/backend.env introuvable" >&2; exit 1; }
@@ -43,7 +47,7 @@ prepare() {
   ln -sfn "$SHARED/logs" logs
 
   local prev
-  prev="$(readlink -f "$CURRENT" 2>/dev/null || true)"
+  prev="$(current_release)"
   if [ -n "$prev" ] && [ -d "$prev/backend/node_modules" ] && cmp -s "$prev/backend/package-lock.json" package-lock.json; then
     log "Dépendances inchangées : réutilisation de node_modules"
     cp -a "$prev/backend/node_modules" .
@@ -55,6 +59,28 @@ prepare() {
   log "Génération du client Prisma et migrations"
   npx --no-install prisma generate >/dev/null
   npx --no-install prisma migrate deploy
+
+  preflight
+}
+
+# Démarre la nouvelle release sur un port temporaire : une erreur de configuration ou de
+# démarrage est détectée ici, avant toute bascule, sans coupure du service en ligne.
+preflight() {
+  log "Pré-démarrage de la release sur le port $PREFLIGHT_PORT"
+  ( cd "$REL/backend" && PORT="$PREFLIGHT_PORT" NODE_ENV=production exec node dist/server.js ) > "$REL/preflight.log" 2>&1 &
+  local pid=$! ok=1
+  for _ in $(seq 1 40); do
+    if curl -fsS --max-time 3 "http://127.0.0.1:$PREFLIGHT_PORT/health" >/dev/null 2>&1; then ok=0; break; fi
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1
+  done
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  if [ "$ok" -ne 0 ]; then
+    echo "La nouvelle release ne démarre pas : déploiement annulé, la version en ligne n'a pas changé." >&2
+    tail -n 40 "$REL/preflight.log" >&2
+    exit 1
+  fi
 }
 
 healthy() {
@@ -74,7 +100,7 @@ switch_to() {
 activate() {
   [ -d "$REL/backend/node_modules" ] || { echo "Release $RELEASE_ID non préparée" >&2; exit 1; }
   local prev
-  prev="$(readlink -f "$CURRENT" 2>/dev/null || true)"
+  prev="$(current_release)"
 
   log "Bascule vers $RELEASE_ID"
   switch_to "$REL"

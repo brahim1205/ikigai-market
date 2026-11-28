@@ -21,7 +21,6 @@ const REQUIRED_PRODUCTION_SECRETS = [
   'CSRF_SECRET',
   'PAYTECH_API_KEY',
   'PAYTECH_SECRET_KEY',
-  'PAYTECH_WEBHOOK_SECRET',
 ];
 
 const OPTIONAL_SECRETS = [
@@ -124,7 +123,6 @@ export const config = {
   paytech: {
     apiKey: process.env.PAYTECH_API_KEY || '',
     secretKey: process.env.PAYTECH_SECRET_KEY || '',
-    webhookSecret: process.env.PAYTECH_WEBHOOK_SECRET || '',
     baseUrl: process.env.PAYTECH_BASE_URL || 'https://paytech.sn/api',
   },
   rateLimiting: {
